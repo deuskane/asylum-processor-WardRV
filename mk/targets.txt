@@ -137,6 +137,45 @@ sim_compliance_act4_zicsr_csrrs_00    : ACT4 Zicsr-csrrs-00 testcase
 sim_compliance_act4_zicsr_csrrsi_00   : ACT4 Zicsr-csrrsi-00 testcase
 sim_compliance_act4_zicsr_csrrw_00    : ACT4 Zicsr-csrrw-00 testcase
 sim_compliance_act4_zicsr_csrrwi_00   : ACT4 Zicsr-csrrwi-00 testcase
+sim_compliance_act4e_add_00           : ACT4 RV32E E-add-00 testcase
+sim_compliance_act4e_addi_00          : ACT4 RV32E E-addi-00 testcase
+sim_compliance_act4e_and_00           : ACT4 RV32E E-and-00 testcase
+sim_compliance_act4e_andi_00          : ACT4 RV32E E-andi-00 testcase
+sim_compliance_act4e_auipc_00         : ACT4 RV32E E-auipc-00 testcase
+sim_compliance_act4e_beq_00           : ACT4 RV32E E-beq-00 testcase
+sim_compliance_act4e_bge_00           : ACT4 RV32E E-bge-00 testcase
+sim_compliance_act4e_bgeu_00          : ACT4 RV32E E-bgeu-00 testcase
+sim_compliance_act4e_blt_00           : ACT4 RV32E E-blt-00 testcase
+sim_compliance_act4e_bltu_00          : ACT4 RV32E E-bltu-00 testcase
+sim_compliance_act4e_bne_00           : ACT4 RV32E E-bne-00 testcase
+sim_compliance_act4e_fence_00         : ACT4 RV32E E-fence-00 testcase
+sim_compliance_act4e_jal_00           : ACT4 RV32E E-jal-00 testcase
+sim_compliance_act4e_jalr_00          : ACT4 RV32E E-jalr-00 testcase
+sim_compliance_act4e_lb_00            : ACT4 RV32E E-lb-00 testcase
+sim_compliance_act4e_lbu_00           : ACT4 RV32E E-lbu-00 testcase
+sim_compliance_act4e_lh_00            : ACT4 RV32E E-lh-00 testcase
+sim_compliance_act4e_lhu_00           : ACT4 RV32E E-lhu-00 testcase
+sim_compliance_act4e_lui_00           : ACT4 RV32E E-lui-00 testcase
+sim_compliance_act4e_lw_00            : ACT4 RV32E E-lw-00 testcase
+sim_compliance_act4e_nop_00           : ACT4 RV32E E-nop-00 testcase
+sim_compliance_act4e_or_00            : ACT4 RV32E E-or-00 testcase
+sim_compliance_act4e_ori_00           : ACT4 RV32E E-ori-00 testcase
+sim_compliance_act4e_sb_00            : ACT4 RV32E E-sb-00 testcase
+sim_compliance_act4e_sh_00            : ACT4 RV32E E-sh-00 testcase
+sim_compliance_act4e_sll_00           : ACT4 RV32E E-sll-00 testcase
+sim_compliance_act4e_slli_00          : ACT4 RV32E E-slli-00 testcase
+sim_compliance_act4e_slt_00           : ACT4 RV32E E-slt-00 testcase
+sim_compliance_act4e_slti_00          : ACT4 RV32E E-slti-00 testcase
+sim_compliance_act4e_sltiu_00         : ACT4 RV32E E-sltiu-00 testcase
+sim_compliance_act4e_sltu_00          : ACT4 RV32E E-sltu-00 testcase
+sim_compliance_act4e_sra_00           : ACT4 RV32E E-sra-00 testcase
+sim_compliance_act4e_srai_00          : ACT4 RV32E E-srai-00 testcase
+sim_compliance_act4e_srl_00           : ACT4 RV32E E-srl-00 testcase
+sim_compliance_act4e_srli_00          : ACT4 RV32E E-srli-00 testcase
+sim_compliance_act4e_sub_00           : ACT4 RV32E E-sub-00 testcase
+sim_compliance_act4e_sw_00            : ACT4 RV32E E-sw-00 testcase
+sim_compliance_act4e_xor_00           : ACT4 RV32E E-xor-00 testcase
+sim_compliance_act4e_xori_00          : ACT4 RV32E E-xori-00 testcase
 sim_dbg_dm                            : Debug - Debug Module - build and elaboration of tb_WardRV_dbg_dm (base of sim_dbg_dm_*, WardRV_dbg_dm unit test)
 sim_dbg_dm_abstract                   : Debug - Debug Module - abstract command programs (GPR / CSR read and write), postexec, program buffer, data registers
 sim_dbg_dm_autoexec                   : Debug - Debug Module - abstractauto on data and program buffer accesses

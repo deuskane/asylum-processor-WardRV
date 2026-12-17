@@ -37,6 +37,7 @@
 [![ACT3 RV32I](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdeuskane%2Fasylum-processor-WardRV%2Fbadges%2Fact3_rv32i.json)](#architecture-tests)
 [![ACT3 RV32E](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdeuskane%2Fasylum-processor-WardRV%2Fbadges%2Fact3_rv32e.json)](#architecture-tests)
 [![ACT4 RV32I](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdeuskane%2Fasylum-processor-WardRV%2Fbadges%2Fact4_rv32i.json)](#architecture-tests)
+[![ACT4 RV32E](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdeuskane%2Fasylum-processor-WardRV%2Fbadges%2Fact4_rv32e.json)](#architecture-tests)
 [![ACT4 Zicsr](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdeuskane%2Fasylum-processor-WardRV%2Fbadges%2Fact4_zicsr.json)](#architecture-tests)
 
 # WardRV
@@ -80,7 +81,7 @@ WardRV is a RISC-V processor written for teaching and for the Asylum SoC ([PicoS
 - Configurable reset address and width / alignment of the instruction address
 - Optional debug unit, every option a generic and off by default (the core is then unchanged): JTAG TAP and DTM, Debug Module (halt, resume, single step, abstract register access, program buffer, System Bus Access), triggers (hardware breakpoints / watchpoints, optionally address ranges), breakpoint exception, halt on reset
 - Simulation only: execution trace (`exec_fsm.log`) and instruction statistics
-- Verified with the RISC-V architecture tests (ACT3 with signature comparison: 39 tests RV32I, 37 tests RV32E; ACT4: 45 self-checking tests), a C test, an interrupt test, unit and system tests of the debug unit and an OpenOCD + GDB co-simulation
+- Verified with the RISC-V architecture tests (ACT3 with signature comparison: 39 tests RV32I, 37 tests RV32E; self-checking ACT4: 45 tests RV32I and Zicsr, 39 tests RV32E), a C test, an interrupt test, unit and system tests of the debug unit and an OpenOCD + GDB co-simulation
 
 ## Block Diagram
 
@@ -494,9 +495,10 @@ The RISC-V architecture tests ([riscv-arch-test](https://github.com/riscv/riscv-
 | ACT3 RV32I (riscv-arch-test 3.10.0, `rv32i_m/I`) | `sim_compliance_act3_<test>` | 39 | `tohost = 1` and signature identical to the Sail reference model |
 | ACT3 RV32E (riscv-arch-test 3.10.0, `rv32e_m/E`) | `sim_compliance_act3e_<test>` | 37 | the same, core with `RV32E`, signatures of Sail with `base.E` |
 | ACT4 RV32I (riscv-arch-test 4.1.0) | `sim_compliance_act4_i_<instruction>_00` | 39 | self-checking program, PASS written at `0x20000000` |
+| ACT4 RV32E (riscv-arch-test 4.1.0, `rv32e/E`) | `sim_compliance_act4e_<instruction>_00` | 39 | the same, core with `RV32E`, expected values of Sail with `base.E` |
 | ACT4 Zicsr (riscv-arch-test 4.1.0) | `sim_compliance_act4_zicsr_<instruction>_00` | 6 | self-checking program |
 
-The programs of the RV32E suite (`make full BASE=rv32e`, directory `benchs_rv32e`, 1.5 MB) are sparse files: [bin2hex_sparse.py](esw/compliance_act3/bin2hex_sparse.py) skips the long runs of 0 and `nop` that are never executed, with a line `@<byte address>` before the next word. `jal-01` (jumps of 1 MB: 15 MB of filler for 1205 useful words) is the only test that checks the high bits of the JAL offset on an `RV32E` core.
+The programs of the RV32E suites (`make full BASE=rv32e` in each directory, results in `benchs_rv32e`, 10 MB) are sparse files: [bin2hex_sparse.py](esw/bin2hex_sparse.py) skips the long runs of 0 and `nop` that are never executed, with a line `@<byte address>` before the next word. `jal-01` of ACT3 (jumps of 1 MB: 15 MB of filler for 1205 useful words) is the only test that checks the high bits of the JAL offset on an `RV32E` core. ACT4 4.1.0 does not fully support the base E: the [Makefile](esw/compliance_act4/Makefile) validates the configuration with the base I, then selects the tests of `rv32e/E`, and corrects the failure report of the tests, which uses `x16` to `x31`.
 
 The programs and reference signatures are committed in `esw/compliance_act3/benchs` and `esw/compliance_act4/benchs`: a simulation needs neither a toolchain nor Sail. `make full` in [esw/compliance_act3](esw/compliance_act3/) or [esw/compliance_act4](esw/compliance_act4/) downloads the pinned tools (xPack GCC, Sail 0.13.1, riscv-arch-test) and rebuilds them, byte identical; their `docker/` directory builds an Ubuntu 24.04 image with these tools for a generation without network.
 
@@ -605,7 +607,7 @@ A campaign of RTL mutants (scratch copies of the RTL, never committed) checks th
 | `default` | `sbi_WardRV_fsm` | HDL fileset only |
 | `sim` | `tb_WardRV` | Base of the firmware targets (do not run) |
 | `sim_basic`, `sim_irq` | `tb_WardRV` | Firmware tests |
-| `sim_compliance_act3_<test>` (39), `sim_compliance_act3e_<test>` (37), `sim_compliance_act4_i_<test>` (39), `sim_compliance_act4_zicsr_<test>` (6) | `tb_WardRV` | Architecture tests, one per target |
+| `sim_compliance_act3_<test>` (39), `sim_compliance_act3e_<test>` (37), `sim_compliance_act4_i_<test>` (39), `sim_compliance_act4e_<test>` (39), `sim_compliance_act4_zicsr_<test>` (6) | `tb_WardRV` | Architecture tests, one per target |
 | `sim_bridge_imem2sbi` | `tb_imem2sbi` | `imem2sbi` bridge (434 checks) |
 | `sim_pkg_vote` | `tb_pkg` | `vote` of the four interface records of `WardRV_pkg` (96 checks) |
 | `sim_dbg_jtag`, `sim_dbg_dm`, `sim_dbg_system` | `tb_WardRV_dbg_jtag`, `tb_WardRV_dbg_dm`, `tb_WardRV_debug` | Reference configurations of the debug testbenches: build and elaboration only (`TESTS_LIST` empty), base of the scenario targets and of the list runs |
@@ -665,4 +667,4 @@ Used by [asylum-soc-picosoc](https://github.com/deuskane/asylum-soc-picosoc) (wi
 
 Apache License 2.0, see [LICENSE](LICENSE).
 
-Exceptions: the architecture test programs in `esw/compliance_act3/benchs`, `esw/compliance_act3/benchs_rv32e` and `esw/compliance_act4/benchs` (`.hex`, `.lst`, reference `.signature`) are built from [riscv-arch-test](https://github.com/riscv/riscv-arch-test) and keep the license of that project; [esw/compliance_act4/config/wardrv/wardrv.yaml](esw/compliance_act4/config/wardrv/wardrv.yaml) keeps its header (Apache-2.0 WITH SHL-2.1, 10xEngineers, Harvey Mudd College and Eclipse Foundation). They are only used by the `sim_compliance_*` targets and are not part of the IP.
+Exceptions: the architecture test programs in `esw/compliance_act3/benchs`, `esw/compliance_act4/benchs` and their `benchs_rv32e` (`.hex`, `.lst`, reference `.signature`) are built from [riscv-arch-test](https://github.com/riscv/riscv-arch-test) and keep the license of that project; [esw/compliance_act4/config/wardrv/wardrv.yaml](esw/compliance_act4/config/wardrv/wardrv.yaml) keeps its header (Apache-2.0 WITH SHL-2.1, 10xEngineers, Harvey Mudd College and Eclipse Foundation). They are only used by the `sim_compliance_*` targets and are not part of the IP.

@@ -10,7 +10,7 @@
 #   make full        : toolchain + sail + fetch + all + check
 #
 # RV32E suite (16 registers) : the same targets with BASE=rv32e. Its programs
-# are sparse files (bin2hex_sparse.py) without .lst : small, and jal-01 (jumps
+# are sparse files (../bin2hex_sparse.py) without .lst : small, and jal-01 (jumps
 # of 1 MB, 15 MB of filler) runs in the testbench
 
 # -----------------------------------------------------------------------------
@@ -184,8 +184,8 @@ $(BUILD_DIR)/%.bin: $(BUILD_DIR)/%.elf
 ifeq ($(BASE),rv32e)
 LSTS         =
 
-$(BUILD_DIR)/%.hex: $(BUILD_DIR)/%.bin bin2hex_sparse.py
-	python3 bin2hex_sparse.py $< 0x80000000 > $@
+$(BUILD_DIR)/%.hex: $(BUILD_DIR)/%.bin ../bin2hex_sparse.py
+	python3 ../bin2hex_sparse.py $< 0x80000000 > $@
 else
 $(BUILD_DIR)/%.hex: $(BUILD_DIR)/%.bin $(BUILD_DIR)/%.lst
 	hexdump -v -e '1/4 "%08x\n"' $< > $@

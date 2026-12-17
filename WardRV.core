@@ -797,6 +797,162 @@ filesets:
     files:
       - esw/compliance_act4/benchs/I-xori-00.hex : {file_type : user, copyto : act4/I-xori-00.hex}
 
+  files_act4e_add_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-add-00.hex : {file_type : user, copyto : act4_rv32e/E-add-00.hex}
+
+  files_act4e_addi_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-addi-00.hex : {file_type : user, copyto : act4_rv32e/E-addi-00.hex}
+
+  files_act4e_and_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-and-00.hex : {file_type : user, copyto : act4_rv32e/E-and-00.hex}
+
+  files_act4e_andi_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-andi-00.hex : {file_type : user, copyto : act4_rv32e/E-andi-00.hex}
+
+  files_act4e_auipc_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-auipc-00.hex : {file_type : user, copyto : act4_rv32e/E-auipc-00.hex}
+
+  files_act4e_beq_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-beq-00.hex : {file_type : user, copyto : act4_rv32e/E-beq-00.hex}
+
+  files_act4e_bge_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-bge-00.hex : {file_type : user, copyto : act4_rv32e/E-bge-00.hex}
+
+  files_act4e_bgeu_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-bgeu-00.hex : {file_type : user, copyto : act4_rv32e/E-bgeu-00.hex}
+
+  files_act4e_blt_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-blt-00.hex : {file_type : user, copyto : act4_rv32e/E-blt-00.hex}
+
+  files_act4e_bltu_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-bltu-00.hex : {file_type : user, copyto : act4_rv32e/E-bltu-00.hex}
+
+  files_act4e_bne_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-bne-00.hex : {file_type : user, copyto : act4_rv32e/E-bne-00.hex}
+
+  files_act4e_fence_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-fence-00.hex : {file_type : user, copyto : act4_rv32e/E-fence-00.hex}
+
+  files_act4e_jal_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-jal-00.hex : {file_type : user, copyto : act4_rv32e/E-jal-00.hex}
+
+  files_act4e_jalr_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-jalr-00.hex : {file_type : user, copyto : act4_rv32e/E-jalr-00.hex}
+
+  files_act4e_lb_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-lb-00.hex : {file_type : user, copyto : act4_rv32e/E-lb-00.hex}
+
+  files_act4e_lbu_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-lbu-00.hex : {file_type : user, copyto : act4_rv32e/E-lbu-00.hex}
+
+  files_act4e_lh_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-lh-00.hex : {file_type : user, copyto : act4_rv32e/E-lh-00.hex}
+
+  files_act4e_lhu_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-lhu-00.hex : {file_type : user, copyto : act4_rv32e/E-lhu-00.hex}
+
+  files_act4e_lui_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-lui-00.hex : {file_type : user, copyto : act4_rv32e/E-lui-00.hex}
+
+  files_act4e_lw_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-lw-00.hex : {file_type : user, copyto : act4_rv32e/E-lw-00.hex}
+
+  files_act4e_nop_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-nop-00.hex : {file_type : user, copyto : act4_rv32e/E-nop-00.hex}
+
+  files_act4e_or_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-or-00.hex : {file_type : user, copyto : act4_rv32e/E-or-00.hex}
+
+  files_act4e_ori_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-ori-00.hex : {file_type : user, copyto : act4_rv32e/E-ori-00.hex}
+
+  files_act4e_sb_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-sb-00.hex : {file_type : user, copyto : act4_rv32e/E-sb-00.hex}
+
+  files_act4e_sh_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-sh-00.hex : {file_type : user, copyto : act4_rv32e/E-sh-00.hex}
+
+  files_act4e_sll_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-sll-00.hex : {file_type : user, copyto : act4_rv32e/E-sll-00.hex}
+
+  files_act4e_slli_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-slli-00.hex : {file_type : user, copyto : act4_rv32e/E-slli-00.hex}
+
+  files_act4e_slt_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-slt-00.hex : {file_type : user, copyto : act4_rv32e/E-slt-00.hex}
+
+  files_act4e_slti_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-slti-00.hex : {file_type : user, copyto : act4_rv32e/E-slti-00.hex}
+
+  files_act4e_sltiu_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-sltiu-00.hex : {file_type : user, copyto : act4_rv32e/E-sltiu-00.hex}
+
+  files_act4e_sltu_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-sltu-00.hex : {file_type : user, copyto : act4_rv32e/E-sltu-00.hex}
+
+  files_act4e_sra_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-sra-00.hex : {file_type : user, copyto : act4_rv32e/E-sra-00.hex}
+
+  files_act4e_srai_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-srai-00.hex : {file_type : user, copyto : act4_rv32e/E-srai-00.hex}
+
+  files_act4e_srl_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-srl-00.hex : {file_type : user, copyto : act4_rv32e/E-srl-00.hex}
+
+  files_act4e_srli_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-srli-00.hex : {file_type : user, copyto : act4_rv32e/E-srli-00.hex}
+
+  files_act4e_sub_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-sub-00.hex : {file_type : user, copyto : act4_rv32e/E-sub-00.hex}
+
+  files_act4e_sw_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-sw-00.hex : {file_type : user, copyto : act4_rv32e/E-sw-00.hex}
+
+  files_act4e_xor_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-xor-00.hex : {file_type : user, copyto : act4_rv32e/E-xor-00.hex}
+
+  files_act4e_xori_00:
+    files:
+      - esw/compliance_act4/benchs_rv32e/E-xori-00.hex : {file_type : user, copyto : act4_rv32e/E-xori-00.hex}
+
   files_act4_zicsr_csrrc_00:
     files:
       - esw/compliance_act4/benchs/Zicsr-csrrc-00.hex : {file_type : user, copyto : act4/Zicsr-csrrc-00.hex}
@@ -2077,6 +2233,240 @@ targets:
     filesets_append : [files_sim, files_act4_i_xori_00]
     description: ACT4 I-xori-00 testcase
     parameters: [FIRMWARE_FILE=act4/I-xori-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_add_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_add_00]
+    description: ACT4 RV32E E-add-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-add-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_addi_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_addi_00]
+    description: ACT4 RV32E E-addi-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-addi-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_and_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_and_00]
+    description: ACT4 RV32E E-and-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-and-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_andi_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_andi_00]
+    description: ACT4 RV32E E-andi-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-andi-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_auipc_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_auipc_00]
+    description: ACT4 RV32E E-auipc-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-auipc-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_beq_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_beq_00]
+    description: ACT4 RV32E E-beq-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-beq-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_bge_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_bge_00]
+    description: ACT4 RV32E E-bge-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-bge-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_bgeu_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_bgeu_00]
+    description: ACT4 RV32E E-bgeu-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-bgeu-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_blt_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_blt_00]
+    description: ACT4 RV32E E-blt-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-blt-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_bltu_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_bltu_00]
+    description: ACT4 RV32E E-bltu-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-bltu-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_bne_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_bne_00]
+    description: ACT4 RV32E E-bne-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-bne-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_fence_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_fence_00]
+    description: ACT4 RV32E E-fence-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-fence-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_jal_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_jal_00]
+    description: ACT4 RV32E E-jal-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-jal-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_jalr_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_jalr_00]
+    description: ACT4 RV32E E-jalr-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-jalr-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_lb_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_lb_00]
+    description: ACT4 RV32E E-lb-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-lb-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_lbu_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_lbu_00]
+    description: ACT4 RV32E E-lbu-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-lbu-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_lh_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_lh_00]
+    description: ACT4 RV32E E-lh-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-lh-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_lhu_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_lhu_00]
+    description: ACT4 RV32E E-lhu-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-lhu-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_lui_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_lui_00]
+    description: ACT4 RV32E E-lui-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-lui-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_lw_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_lw_00]
+    description: ACT4 RV32E E-lw-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-lw-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_nop_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_nop_00]
+    description: ACT4 RV32E E-nop-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-nop-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_or_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_or_00]
+    description: ACT4 RV32E E-or-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-or-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_ori_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_ori_00]
+    description: ACT4 RV32E E-ori-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-ori-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_sb_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_sb_00]
+    description: ACT4 RV32E E-sb-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-sb-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_sh_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_sh_00]
+    description: ACT4 RV32E E-sh-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-sh-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_sll_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_sll_00]
+    description: ACT4 RV32E E-sll-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-sll-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_slli_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_slli_00]
+    description: ACT4 RV32E E-slli-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-slli-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_slt_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_slt_00]
+    description: ACT4 RV32E E-slt-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-slt-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_slti_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_slti_00]
+    description: ACT4 RV32E E-slti-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-slti-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_sltiu_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_sltiu_00]
+    description: ACT4 RV32E E-sltiu-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-sltiu-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_sltu_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_sltu_00]
+    description: ACT4 RV32E E-sltu-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-sltu-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_sra_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_sra_00]
+    description: ACT4 RV32E E-sra-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-sra-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_srai_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_srai_00]
+    description: ACT4 RV32E E-srai-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-srai-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_srl_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_srl_00]
+    description: ACT4 RV32E E-srl-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-srl-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_srli_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_srli_00]
+    description: ACT4 RV32E E-srli-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-srli-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_sub_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_sub_00]
+    description: ACT4 RV32E E-sub-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-sub-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_sw_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_sw_00]
+    description: ACT4 RV32E E-sw-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-sw-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_xor_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_xor_00]
+    description: ACT4 RV32E E-xor-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-xor-00.hex, TEST_ENV=ACT4, VERBOSE=false]
+
+  sim_compliance_act4e_xori_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4e_xori_00]
+    description: ACT4 RV32E E-xori-00 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act4_rv32e/E-xori-00.hex, TEST_ENV=ACT4, VERBOSE=false]
 
   sim_compliance_act4_zicsr_csrrc_00:
     << : *sim
