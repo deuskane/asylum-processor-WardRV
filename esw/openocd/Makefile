@@ -10,7 +10,10 @@ CC           = $(RISCV_PREFIX)gcc
 OBJCOPY      = $(RISCV_PREFIX)objcopy
 OBJDUMP      = $(RISCV_PREFIX)objdump
 
-CFLAGS       = -march=rv32i_zicsr -mabi=ilp32  # RV32I + CSR instructions, 32-bit ABI
+# rv32i / ilp32, or rv32e / ilp32e for an RV32E core (fw_build_rv32e)
+BASE        ?= rv32i
+ABI         ?= ilp32
+CFLAGS       = -march=$(BASE)_zicsr -mabi=$(ABI)  # Base + CSR instructions, 32-bit ABI
 CFLAGS      += -O0 -g                          # Every statement keeps its own code (GDB break / next)
 CFLAGS      += -ffreestanding -fno-builtin     # No library
 CFLAGS      += -nostartfiles -nostdlib -static

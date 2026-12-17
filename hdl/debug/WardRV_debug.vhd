@@ -20,6 +20,7 @@
 -- Date        Version  Author   Description
 -- 2026-02-01  1.0      mrosiere Created
 -- 2026-11-17  2.0      mrosiere Rewrite : JTAG transport + Debug Module
+-- 2026-12-17  2.1      mrosiere Generic RV32E
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -35,6 +36,7 @@ entity WardRV_debug is
     IDCODE_VALUE            : std_logic_vector(32-1 downto 0) := x"10000001"
    ;TRST_ENABLE             : boolean                         := true  -- Use TRST*
    ;DTM_IDLE_CYCLES         : natural                         := 5     -- dtmcs.idle
+   ;RV32E                   : boolean                         := false -- As the core : x16 to x31 do not exist
    ;PROGBUF_SIZE            : natural                         := 2     -- Program buffer (0..16 words)
    ;DATA_COUNT              : positive                        := 2     -- Data registers (1..12)
    ;SBA_ENABLE              : boolean                         := false -- System Bus Access
@@ -84,7 +86,8 @@ begin  -- architecture rtl
 
   ins_dm : entity asylum.WardRV_dbg_dm
     generic map
-    (PROGBUF_SIZE            => PROGBUF_SIZE
+    (RV32E                   => RV32E
+    ,PROGBUF_SIZE            => PROGBUF_SIZE
     ,DATA_COUNT              => DATA_COUNT
     ,SBA_ENABLE              => SBA_ENABLE
     ,RESETHALTREQ_ENABLE     => RESETHALTREQ_ENABLE

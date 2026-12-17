@@ -139,6 +139,14 @@ filesets:
       - esw/irq/irq_fw.hex                                           : {file_type : user, copyto : irq/irq_fw.hex}
 
   #---------------------------------------
+  files_sim_regfile:
+  #---------------------------------------
+    files        :
+      - esw/regfile/regfile_rv32i.hex                                : {file_type : user, copyto : regfile/regfile_rv32i.hex}
+      - esw/regfile/regfile_rv32e.hex                                : {file_type : user, copyto : regfile/regfile_rv32e.hex}
+      - esw/testcase/firmware_rv32e.hex                              : {file_type : user, copyto : firmware_rv32e.hex}
+
+  #---------------------------------------
   files_sim_debug:
   #---------------------------------------
     files        :
@@ -162,6 +170,7 @@ filesets:
       - sim/dbg_dm/tb_WardRV_dbg_dm_sba_pkg.vhd
       - sim/dbg_dm/tb_WardRV_dbg_dm_progbuf0_pkg.vhd
       - sim/dbg_dm/tb_WardRV_dbg_dm_postincrement_pkg.vhd
+      - sim/dbg_dm/tb_WardRV_dbg_dm_rv32e_pkg.vhd
       - sim/dbg_dm/tb_WardRV_dbg_dm_tests_pkg.vhd
       - sim/dbg_dm/tb_WardRV_dbg_dm.vhd
       # System test
@@ -724,6 +733,15 @@ targets:
       - DEBUG_ENABLE=true
 
   #---------------------------------------
+  lint_ghdl_synth_rv32e :
+  #---------------------------------------
+    << : *lint_ghdl_synth
+    description     : Synthesis check of WardRV_wrapper, RV32E core with debug unit
+    parameters      :
+      - RV32E=true
+      - DEBUG_ENABLE=true
+
+  #---------------------------------------
   lint_ghdl_synth_debug_pb0 :
   #---------------------------------------
     << : *lint_ghdl_synth
@@ -792,7 +810,7 @@ targets:
   #---------------------------------------
   # Synthesis : size of WardRV_wrapper with the generics of the target,
   # Xilinx Artix-7 (LUT, FF, BRAM, DSP) and sky130 (area), by Yosys and
-  # its GHDL plugin. Three configurations of lint_ghdl_synth_* : the core
+  # its GHDL plugin. Configurations of lint_ghdl_synth_* : the core
   # alone, with the debug unit, with the debug unit in its maximum
   # configuration.
   # The pre_run hook (yosys_synth.sh of asylum:utils:yosys_synth) adds
@@ -807,6 +825,14 @@ targets:
         run_options     : ["--no-run"]
     hooks :
       pre_run : [yosys_synth]
+
+  #---------------------------------------
+  syn_rv32e :
+  #---------------------------------------
+    << : *syn
+    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without debug unit
+    parameters      :
+      - RV32E=true
 
   #---------------------------------------
   syn_debug :
@@ -840,6 +866,27 @@ targets:
     parameters      :
       - FIRMWARE_FILE=firmware.hex
       - VERBOSE=false
+
+  #---------------------------------------
+  # Register file : RV32I (32 registers) and RV32E (16 registers), misa
+  #---------------------------------------
+  sim_rv32i_regfile:
+    << : *sim
+    description     : RV32I - every register holds its own value, misa (esw/regfile)
+    filesets_append : [files_sim, files_sim_regfile]
+    parameters      : [FIRMWARE_FILE=regfile/regfile_rv32i.hex, VERBOSE=false]
+
+  sim_rv32e_regfile:
+    << : *sim
+    description     : RV32E - every register holds its own value, misa (esw/regfile)
+    filesets_append : [files_sim, files_sim_regfile]
+    parameters      : [FIRMWARE_FILE=regfile/regfile_rv32e.hex, RV32E=true, VERBOSE=false]
+
+  sim_rv32e_basic:
+    << : *sim
+    description     : RV32E - Basic testcase compiled for rv32e / ilp32e
+    filesets_append : [files_sim, files_sim_regfile]
+    parameters      : [FIRMWARE_FILE=firmware_rv32e.hex, RV32E=true, VERBOSE=false]
 
   #---------------------------------------
   # Bridge
@@ -975,6 +1022,11 @@ targets:
     description     : Debug - Debug Module with AARPOSTINCREMENT_ENABLE - aarpostincrement with abstractauto
     parameters      : [TESTS_LIST=postincrement, AARPOSTINCREMENT_ENABLE=true]
 
+  sim_dbg_dm_rv32e:
+    << : *sim_dbg_dm
+    description     : Debug - Debug Module of an RV32E core - x16 to x31 do not exist (cmderr 3)
+    parameters      : [TESTS_LIST=rv32e, RV32E=true]
+
   #---------------------------------------
   sim_dbg_system: &sim_dbg_system
   #---------------------------------------
@@ -1090,6 +1142,14 @@ targets:
       pre_build     : [cosim_build, fw_build]
       pre_run       : [cosim_start]
       post_run      : [cosim_check]
+
+  sim_dbg_openocd_rv32e:
+    << : *dbg_openocd
+    description     : Debug - OpenOCD + GDB - RV32E core and firmware, program buffer 2, no SBA, 2 triggers
+    parameters      : [RV32E=true, PROGBUF_SIZE=2, SBA_ENABLE=false, NB_TRIGGERS=2]
+    # Added after the hooks of dbg_openocd : builds the firmware again
+    hooks           :
+      pre_build     : [fw_build_rv32e]
 
   sim_dbg_openocd_pb0_sba0_tr0:
     << : *dbg_openocd
@@ -1673,6 +1733,9 @@ scripts :
   fw_build :
     cmd : [make, -C, openocd/fw]
 
+  fw_build_rv32e :
+    cmd : [make, -B, -C, openocd/fw, BASE=rv32e, ABI=ilp32e]
+
   cosim_start :
     cmd : [bash, rbb/cosim.sh, start, openocd/wardrv.cfg, openocd/scenario.py]
 
@@ -1720,6 +1783,12 @@ parameters :
     description : Scenarios of the debug unit testbenches and of tb_pkg, separated by ',' (run time, empty = build only)
     datatype    : str
     default     : ""
+    paramtype   : generic
+
+  RV32E :
+    description : RV32E base (16 registers) instead of RV32I
+    datatype    : bool
+    default     : false
     paramtype   : generic
 
   EBREAK_EXCEPTION :

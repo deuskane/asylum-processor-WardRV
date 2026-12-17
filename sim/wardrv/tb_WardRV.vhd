@@ -32,6 +32,7 @@ entity tb_WardRV is
     SIGNATURE_FILE : string  := "";
     GOLDEN_FILE    : string  := "";
     VERBOSE        : boolean := false;
+    RV32E          : boolean := false; -- RV32E core (16 registers), MODEL FSM only
     MODEL          : string  := "FSM"; -- Options: "ISS", "FSM"
     TEST_ENV       : string  := "ACT3" -- Options: "ACT3" (tohost + signature), "ACT4" (self-checking)
   );
@@ -96,6 +97,7 @@ begin
       generic map (
         HARTID     => C_HARTID,
         RESET_ADDR => C_BASE_ADDR,
+        RV32E      => RV32E,
         VERBOSE    => true
       )
       port map (

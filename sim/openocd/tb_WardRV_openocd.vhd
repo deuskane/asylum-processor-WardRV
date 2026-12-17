@@ -48,7 +48,8 @@ use     work.tb_WardRV_pkg.all;
 
 entity tb_WardRV_openocd is
   generic (
-    PROGBUF_SIZE            : natural  := 2
+    RV32E                   : boolean  := false
+   ;PROGBUF_SIZE            : natural  := 2
    ;DATA_COUNT              : positive := 2
    ;SBA_ENABLE              : boolean  := true
    ;AARPOSTINCREMENT_ENABLE : boolean  := false
@@ -102,6 +103,7 @@ begin  -- architecture sim
     generic map
     (HARTID              => C_HARTID
     ,RESET_ADDR          => C_FIRMWARE_ADDR
+    ,RV32E               => RV32E
     ,VERBOSE             => VERBOSE
     ,DEBUG_ENABLE        => true
     ,NB_TRIGGERS         => NB_TRIGGERS
@@ -124,6 +126,7 @@ begin  -- architecture sim
   ins_debug : entity asylum.WardRV_debug
     generic map
     (IDCODE_VALUE            => C_IDCODE
+    ,RV32E                   => RV32E
     ,PROGBUF_SIZE            => PROGBUF_SIZE
     ,DATA_COUNT              => DATA_COUNT
     ,SBA_ENABLE              => SBA_ENABLE
@@ -216,12 +219,13 @@ begin  -- architecture sim
     enable_log_msg(ALL_MESSAGES);
 
     file_open(f_cfg, "cosim.cfg", write_mode);
+    write(v_line, "RV32E="        & integer'image(boolean'pos(RV32E)));         writeline(f_cfg, v_line);
     write(v_line, "PROGBUF_SIZE=" & integer'image(PROGBUF_SIZE));               writeline(f_cfg, v_line);
     write(v_line, "DATA_COUNT="   & integer'image(DATA_COUNT));                 writeline(f_cfg, v_line);
     write(v_line, "SBA_ENABLE="   & integer'image(boolean'pos(SBA_ENABLE)));    writeline(f_cfg, v_line);
     write(v_line, "NB_TRIGGERS="  & integer'image(NB_TRIGGERS));                writeline(f_cfg, v_line);
     file_close(f_cfg);
-    log(ID_LOG_HDR, "Co-simulation : PROGBUF_SIZE " & integer'image(PROGBUF_SIZE) &
+    log(ID_LOG_HDR, "Co-simulation : RV32E " & boolean'image(RV32E) & ", PROGBUF_SIZE " & integer'image(PROGBUF_SIZE) &
         ", DATA_COUNT " & integer'image(DATA_COUNT) & ", SBA_ENABLE " & boolean'image(SBA_ENABLE) &
         ", NB_TRIGGERS " & integer'image(NB_TRIGGERS) & ", AARPOSTINCREMENT_ENABLE " & boolean'image(AARPOSTINCREMENT_ENABLE) &
         ", TRIGGER_RANGE_ENABLE " & boolean'image(TRIGGER_RANGE_ENABLE), C_SCOPE);

@@ -1,0 +1,1674 @@
+
+build-rv32e/firmware.elf:     file format elf32-littleriscv
+
+
+Disassembly of section .text:
+
+80000000 <_start>:
+.section .text
+.global _start
+
+_start:
+    # Initialize the Stack Pointer (SP) using the symbol defined in the linker script
+    la   sp, _stack_top
+80000000:	00020117          	auipc	sp,0x20
+80000004:	00010113          	mv	sp,sp
+    addi sp,sp,-8
+80000008:	ff810113          	addi	sp,sp,-8 # 8001fff8 <main+0x1f244>
+
+    # Invoke the main function
+    call main
+8000000c:	5a9000ef          	jal	80000db4 <main>
+
+80000010 <loop>:
+
+    # Infinite loop to prevent execution from proceeding beyond the intended scope
+loop:
+    j loop
+80000010:	0000006f          	j	80000010 <loop>
+
+80000014 <check>:
+static inline void test_fail() {
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+}
+
+void check(uint32_t result, uint32_t expected) {
+    if (result != expected) {
+80000014:	00b50863          	beq	a0,a1,80000024 <check+0x10>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000018:	802007b7          	lui	a5,0x80200
+8000001c:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        test_fail();
+        while(1);
+80000020:	0000006f          	j	80000020 <check+0xc>
+    }
+}
+80000024:	00008067          	ret
+
+80000028 <check16>:
+
+void check16(uint16_t result, uint16_t expected) {
+    if (result != expected) {
+80000028:	00b50863          	beq	a0,a1,80000038 <check16+0x10>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+8000002c:	802007b7          	lui	a5,0x80200
+80000030:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        test_fail();
+        while(1);
+80000034:	0000006f          	j	80000034 <check16+0xc>
+    }
+}
+80000038:	00008067          	ret
+
+8000003c <read_mem8>:
+
+uint8_t read_mem8(uintptr_t addr, uint32_t offset) {
+    return *(volatile uint8_t*)(addr + offset);
+8000003c:	00b50533          	add	a0,a0,a1
+80000040:	00054503          	lbu	a0,0(a0)
+}
+80000044:	00008067          	ret
+
+80000048 <read_mem16>:
+
+uint16_t read_mem16(uintptr_t addr, uint32_t offset) {
+    return *(volatile uint16_t*)(addr + offset);
+80000048:	00b50533          	add	a0,a0,a1
+8000004c:	00055503          	lhu	a0,0(a0)
+}
+80000050:	00008067          	ret
+
+80000054 <read_mem32>:
+
+uint32_t read_mem32(uintptr_t addr, uint32_t offset) {
+    return *(volatile uint32_t*)(addr + offset);
+80000054:	00b50533          	add	a0,a0,a1
+80000058:	00052503          	lw	a0,0(a0)
+}
+8000005c:	00008067          	ret
+
+80000060 <testcase>:
+#define CHECK_LBU(offset, expected) \
+    asm volatile ("lbu %0, " #offset "(%1)" : "=r"(data_u8) : "r"(mem8u)); \
+    check(data_u8, expected);
+
+uint32_t testcase(uint32_t * operands) {
+    uint32_t   a     = operands[0];
+80000060:	00052383          	lw	t2,0(a0)
+    uint32_t   b     = operands[1];
+80000064:	00452703          	lw	a4,4(a0)
+    uint32_t   c     = operands[2];
+80000068:	00852303          	lw	t1,8(a0)
+    uint32_t   d     = operands[3];
+8000006c:	00c52283          	lw	t0,12(a0)
+    int32_t    neg   = operands[4];
+80000070:	01052683          	lw	a3,16(a0)
+    int32_t    pos   = operands[5];
+80000074:	01452603          	lw	a2,20(a0)
+    int8_t   data_i8;
+
+    // Test RV32I Arithmetic and Logical instructions using registers
+    
+    // Test RV32I Arithmetic instructions
+    asm volatile ("add %0, %1, %2" : "=r"(res) : "r"(a), "r"(b));
+80000078:	00e385b3          	add	a1,t2,a4
+    if (result != expected) {
+8000007c:	123457b7          	lui	a5,0x12345
+80000080:	67978793          	addi	a5,a5,1657 # 12345679 <_start-0x6dcba987>
+80000084:	00f58863          	beq	a1,a5,80000094 <testcase+0x34>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000088:	802007b7          	lui	a5,0x80200
+8000008c:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000090:	0000006f          	j	80000090 <testcase+0x30>
+uint32_t testcase(uint32_t * operands) {
+80000094:	ffc10113          	addi	sp,sp,-4
+80000098:	00812023          	sw	s0,0(sp)
+    check(res, 0x12345679); // Verify ADD (Addition)
+    asm volatile ("sub %0, %1, %2" : "=r"(res) : "r"(a), "r"(b));
+8000009c:	40e38433          	sub	s0,t2,a4
+    if (result != expected) {
+800000a0:	123457b7          	lui	a5,0x12345
+800000a4:	67778793          	addi	a5,a5,1655 # 12345677 <_start-0x6dcba989>
+800000a8:	00f40863          	beq	s0,a5,800000b8 <testcase+0x58>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800000ac:	802007b7          	lui	a5,0x80200
+800000b0:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800000b4:	0000006f          	j	800000b4 <testcase+0x54>
+    check(res, 0x12345677); // Verify SUB (Subtraction)
+    asm volatile ("xor %0, %1, %2" : "=r"(res) : "r"(a), "r"(b));
+800000b8:	00e3c7b3          	xor	a5,t2,a4
+    if (result != expected) {
+800000bc:	00b78863          	beq	a5,a1,800000cc <testcase+0x6c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800000c0:	802007b7          	lui	a5,0x80200
+800000c4:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800000c8:	0000006f          	j	800000c8 <testcase+0x68>
+    check(res, 0x12345679); // Verify XOR (Exclusive OR)
+    asm volatile ("or  %0, %1, %2" : "=r"(res) : "r"(a), "r"(b));
+800000cc:	00e3e5b3          	or	a1,t2,a4
+    if (result != expected) {
+800000d0:	00f58863          	beq	a1,a5,800000e0 <testcase+0x80>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800000d4:	802007b7          	lui	a5,0x80200
+800000d8:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800000dc:	0000006f          	j	800000dc <testcase+0x7c>
+    check(res, 0x12345679); // Verify OR (Logical OR)
+    asm volatile ("and %0, %1, %2" : "=r"(res) : "r"(a), "r"(b));
+800000e0:	00e3f7b3          	and	a5,t2,a4
+    if (result != expected) {
+800000e4:	00078863          	beqz	a5,800000f4 <testcase+0x94>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800000e8:	802007b7          	lui	a5,0x80200
+800000ec:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800000f0:	0000006f          	j	800000f0 <testcase+0x90>
+    check(res, 0x00000000); // Verify AND (Logical AND)
+    asm volatile ("and %0, %1, %2" : "=r"(res) : "r"(a), "r"(c));
+800000f4:	0063f5b3          	and	a1,t2,t1
+    if (result != expected) {
+800000f8:	123457b7          	lui	a5,0x12345
+800000fc:	67878793          	addi	a5,a5,1656 # 12345678 <_start-0x6dcba988>
+80000100:	00f58863          	beq	a1,a5,80000110 <testcase+0xb0>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000104:	802007b7          	lui	a5,0x80200
+80000108:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+8000010c:	0000006f          	j	8000010c <testcase+0xac>
+    check(res, 0x12345678); // Verify AND with identical values
+
+    // Test RV32I Shift instructions
+    asm volatile ("srl %0, %1, %2" : "=r"(res) : "r"(a), "r"(1));
+80000110:	00100793          	li	a5,1
+80000114:	00f3d433          	srl	s0,t2,a5
+    if (result != expected) {
+80000118:	091a35b7          	lui	a1,0x91a3
+8000011c:	b3c58593          	addi	a1,a1,-1220 # 91a2b3c <_start-0x76e5d4c4>
+80000120:	00b40863          	beq	s0,a1,80000130 <testcase+0xd0>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000124:	802007b7          	lui	a5,0x80200
+80000128:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+8000012c:	0000006f          	j	8000012c <testcase+0xcc>
+    check(res, 0x091A2B3C); // Verify SRL (Shift Right Logical)
+    asm volatile ("sra %0, %1, %2" : "=r"(res) : "r"(a), "r"(1));
+80000130:	40f3d5b3          	sra	a1,t2,a5
+    if (result != expected) {
+80000134:	00858863          	beq	a1,s0,80000144 <testcase+0xe4>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000138:	802007b7          	lui	a5,0x80200
+8000013c:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000140:	0000006f          	j	80000140 <testcase+0xe0>
+    check(res, 0x091A2B3C); // Verify SRA (Shift Right Arithmetic)
+    
+    asm volatile ("srl %0, %1, %2" : "=r"(res) : "r"(d), "r"(1));
+80000144:	00f2d433          	srl	s0,t0,a5
+    if (result != expected) {
+80000148:	43b2a5b7          	lui	a1,0x43b2a
+8000014c:	19058593          	addi	a1,a1,400 # 43b2a190 <_start-0x3c4d5e70>
+80000150:	00b40863          	beq	s0,a1,80000160 <testcase+0x100>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000154:	802007b7          	lui	a5,0x80200
+80000158:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+8000015c:	0000006f          	j	8000015c <testcase+0xfc>
+    check(res, 0x43B2A190); // Verify SRL (Shift Right Logical)
+    asm volatile ("sra %0, %1, %2" : "=r"(res) : "r"(d), "r"(1));
+80000160:	40f2d2b3          	sra	t0,t0,a5
+    if (result != expected) {
+80000164:	c3b2a7b7          	lui	a5,0xc3b2a
+80000168:	19078793          	addi	a5,a5,400 # c3b2a190 <_stack_top+0x43b0a190>
+8000016c:	00f28863          	beq	t0,a5,8000017c <testcase+0x11c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000170:	802007b7          	lui	a5,0x80200
+80000174:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000178:	0000006f          	j	80000178 <testcase+0x118>
+    check(res, 0xC3B2A190); // Verify SRA (Shift Right Arithmetic)
+    
+    asm volatile ("sll %0, %1, %2" : "=r"(res) : "r"(a), "r"(4));
+8000017c:	00400793          	li	a5,4
+80000180:	00f397b3          	sll	a5,t2,a5
+    if (result != expected) {
+80000184:	234565b7          	lui	a1,0x23456
+80000188:	78058593          	addi	a1,a1,1920 # 23456780 <_start-0x5cba9880>
+8000018c:	00b78863          	beq	a5,a1,8000019c <testcase+0x13c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000190:	802007b7          	lui	a5,0x80200
+80000194:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000198:	0000006f          	j	80000198 <testcase+0x138>
+    check(res, 0x23456780); // Verify SLL (Shift Left Logical)
+
+
+    // Test RV32I Comparison instructions
+    asm volatile ("slt %0, %1, %2" : "=r"(res) : "r"(pos), "r"(neg));
+8000019c:	00d625b3          	slt	a1,a2,a3
+    if (result != expected) {
+800001a0:	00058863          	beqz	a1,800001b0 <testcase+0x150>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800001a4:	802007b7          	lui	a5,0x80200
+800001a8:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800001ac:	0000006f          	j	800001ac <testcase+0x14c>
+    check(res, 0); // Verify SLT (Set Less Than - signed)
+    asm volatile ("slt %0, %1, %2" : "=r"(res) : "r"(neg), "r"(pos));
+800001b0:	00c6a5b3          	slt	a1,a3,a2
+    if (result != expected) {
+800001b4:	00100293          	li	t0,1
+800001b8:	00558863          	beq	a1,t0,800001c8 <testcase+0x168>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800001bc:	802007b7          	lui	a5,0x80200
+800001c0:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800001c4:	0000006f          	j	800001c4 <testcase+0x164>
+    check(res, 1); // Verify SLT (Set Less Than - signed)
+    asm volatile ("sltu %0, %1, %2" : "=r"(res) : "r"(neg), "r"(pos));
+800001c8:	00c6b2b3          	sltu	t0,a3,a2
+    if (result != expected) {
+800001cc:	00028863          	beqz	t0,800001dc <testcase+0x17c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800001d0:	802007b7          	lui	a5,0x80200
+800001d4:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800001d8:	0000006f          	j	800001d8 <testcase+0x178>
+    check(res, 0); // Verify SLTU (Set Less Than Unsigned)
+    asm volatile ("sltu %0, %1, %2" : "=r"(res) : "r"(pos), "r"(neg));
+800001dc:	00d632b3          	sltu	t0,a2,a3
+    if (result != expected) {
+800001e0:	00b28863          	beq	t0,a1,800001f0 <testcase+0x190>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800001e4:	802007b7          	lui	a5,0x80200
+800001e8:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800001ec:	0000006f          	j	800001ec <testcase+0x18c>
+    check(res, 1); // Verify SLTU (Set Less Than Unsigned)
+
+    // Test RV32I instructions with Immediate values
+    asm volatile ("addi %0, %1, 0x123" : "=r"(res) : "r"(a));
+800001f0:	12338293          	addi	t0,t2,291
+    if (result != expected) {
+800001f4:	123455b7          	lui	a1,0x12345
+800001f8:	79b58593          	addi	a1,a1,1947 # 1234579b <_start-0x6dcba865>
+800001fc:	00b28863          	beq	t0,a1,8000020c <testcase+0x1ac>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000200:	802007b7          	lui	a5,0x80200
+80000204:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000208:	0000006f          	j	80000208 <testcase+0x1a8>
+    check(res, 0x1234579B); // Verify ADDI (Add Immediate)
+    asm volatile ("slli %0, %1, 4" : "=r"(res) : "r"(a));
+8000020c:	00439593          	slli	a1,t2,0x4
+    if (result != expected) {
+80000210:	00f58863          	beq	a1,a5,80000220 <testcase+0x1c0>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000214:	802007b7          	lui	a5,0x80200
+80000218:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+8000021c:	0000006f          	j	8000021c <testcase+0x1bc>
+    check(res, 0x23456780); // Verify SLLI (Shift Left Logical Immediate)
+    asm volatile ("srli %0, %1, 4" : "=r"(res) : "r"(a));
+80000220:	0043d593          	srli	a1,t2,0x4
+    if (result != expected) {
+80000224:	012347b7          	lui	a5,0x1234
+80000228:	56778793          	addi	a5,a5,1383 # 1234567 <_start-0x7edcba99>
+8000022c:	00f58863          	beq	a1,a5,8000023c <testcase+0x1dc>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000230:	802007b7          	lui	a5,0x80200
+80000234:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000238:	0000006f          	j	80000238 <testcase+0x1d8>
+    volatile uint32_t * mem32u = &(operands[6]);
+8000023c:	01850513          	addi	a0,a0,24
+    check(res, 0x01234567);
+    
+    // Test RV32I Memory Access (Load and Store) instructions
+    CHECK_LW(0,  0x01234567);
+80000240:	00052783          	lw	a5,0(a0)
+    if (result != expected) {
+80000244:	00b78863          	beq	a5,a1,80000254 <testcase+0x1f4>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000248:	802007b7          	lui	a5,0x80200
+8000024c:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000250:	0000006f          	j	80000250 <testcase+0x1f0>
+    CHECK_LW(4,  0x89ABCDEF);
+80000254:	00452583          	lw	a1,4(a0)
+    if (result != expected) {
+80000258:	89abd7b7          	lui	a5,0x89abd
+8000025c:	def78793          	addi	a5,a5,-529 # 89abcdef <_stack_top+0x9a9cdef>
+80000260:	00f58863          	beq	a1,a5,80000270 <testcase+0x210>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000264:	802007b7          	lui	a5,0x80200
+80000268:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+8000026c:	0000006f          	j	8000026c <testcase+0x20c>
+    CHECK_LW(8,  0xFEDCBA98);
+80000270:	00852583          	lw	a1,8(a0)
+    if (result != expected) {
+80000274:	fedcc7b7          	lui	a5,0xfedcc
+80000278:	a9878793          	addi	a5,a5,-1384 # fedcba98 <_stack_top+0x7edaba98>
+8000027c:	00f58863          	beq	a1,a5,8000028c <testcase+0x22c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000280:	802007b7          	lui	a5,0x80200
+80000284:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000288:	0000006f          	j	80000288 <testcase+0x228>
+    CHECK_LW(12, 0x76543210);
+8000028c:	00c52583          	lw	a1,12(a0)
+    if (result != expected) {
+80000290:	765437b7          	lui	a5,0x76543
+80000294:	21078793          	addi	a5,a5,528 # 76543210 <_start-0x9abcdf0>
+80000298:	00f58863          	beq	a1,a5,800002a8 <testcase+0x248>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+8000029c:	802007b7          	lui	a5,0x80200
+800002a0:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800002a4:	0000006f          	j	800002a4 <testcase+0x244>
+
+    CHECK_LHU(0,  0x4567);
+800002a8:	00055583          	lhu	a1,0(a0)
+    if (result != expected) {
+800002ac:	000047b7          	lui	a5,0x4
+    CHECK_LHU(0,  0x4567);
+800002b0:	01059593          	slli	a1,a1,0x10
+800002b4:	0105d593          	srli	a1,a1,0x10
+    if (result != expected) {
+800002b8:	56778793          	addi	a5,a5,1383 # 4567 <_start-0x7fffba99>
+800002bc:	00f58863          	beq	a1,a5,800002cc <testcase+0x26c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800002c0:	802007b7          	lui	a5,0x80200
+800002c4:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800002c8:	0000006f          	j	800002c8 <testcase+0x268>
+    CHECK_LHU(2,  0x0123);
+800002cc:	00255783          	lhu	a5,2(a0)
+800002d0:	01079793          	slli	a5,a5,0x10
+    if (result != expected) {
+800002d4:	12300593          	li	a1,291
+    CHECK_LHU(2,  0x0123);
+800002d8:	0107d793          	srli	a5,a5,0x10
+    if (result != expected) {
+800002dc:	00b78863          	beq	a5,a1,800002ec <testcase+0x28c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800002e0:	802007b7          	lui	a5,0x80200
+800002e4:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800002e8:	0000006f          	j	800002e8 <testcase+0x288>
+    CHECK_LHU(4,  0xCDEF);
+800002ec:	00455583          	lhu	a1,4(a0)
+    if (result != expected) {
+800002f0:	0000d7b7          	lui	a5,0xd
+    CHECK_LHU(4,  0xCDEF);
+800002f4:	01059593          	slli	a1,a1,0x10
+800002f8:	0105d593          	srli	a1,a1,0x10
+    if (result != expected) {
+800002fc:	def78793          	addi	a5,a5,-529 # cdef <_start-0x7fff3211>
+80000300:	00f58863          	beq	a1,a5,80000310 <testcase+0x2b0>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000304:	802007b7          	lui	a5,0x80200
+80000308:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+8000030c:	0000006f          	j	8000030c <testcase+0x2ac>
+    CHECK_LHU(6,  0x89AB);
+80000310:	00655583          	lhu	a1,6(a0)
+    if (result != expected) {
+80000314:	000097b7          	lui	a5,0x9
+    CHECK_LHU(6,  0x89AB);
+80000318:	01059593          	slli	a1,a1,0x10
+8000031c:	0105d593          	srli	a1,a1,0x10
+    if (result != expected) {
+80000320:	9ab78793          	addi	a5,a5,-1621 # 89ab <_start-0x7fff7655>
+80000324:	00f58863          	beq	a1,a5,80000334 <testcase+0x2d4>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000328:	802007b7          	lui	a5,0x80200
+8000032c:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000330:	0000006f          	j	80000330 <testcase+0x2d0>
+    CHECK_LHU(8,  0xBA98);
+80000334:	00855583          	lhu	a1,8(a0)
+    if (result != expected) {
+80000338:	0000c7b7          	lui	a5,0xc
+    CHECK_LHU(8,  0xBA98);
+8000033c:	01059593          	slli	a1,a1,0x10
+80000340:	0105d593          	srli	a1,a1,0x10
+    if (result != expected) {
+80000344:	a9878793          	addi	a5,a5,-1384 # ba98 <_start-0x7fff4568>
+80000348:	00f58863          	beq	a1,a5,80000358 <testcase+0x2f8>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+8000034c:	802007b7          	lui	a5,0x80200
+80000350:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000354:	0000006f          	j	80000354 <testcase+0x2f4>
+    CHECK_LHU(10, 0xFEDC);
+80000358:	00a55583          	lhu	a1,10(a0)
+    if (result != expected) {
+8000035c:	000107b7          	lui	a5,0x10
+    CHECK_LHU(10, 0xFEDC);
+80000360:	01059593          	slli	a1,a1,0x10
+80000364:	0105d593          	srli	a1,a1,0x10
+    if (result != expected) {
+80000368:	edc78793          	addi	a5,a5,-292 # fedc <_start-0x7fff0124>
+8000036c:	00f58863          	beq	a1,a5,8000037c <testcase+0x31c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000370:	802007b7          	lui	a5,0x80200
+80000374:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000378:	0000006f          	j	80000378 <testcase+0x318>
+    CHECK_LHU(12, 0x3210);
+8000037c:	00c55583          	lhu	a1,12(a0)
+    if (result != expected) {
+80000380:	000037b7          	lui	a5,0x3
+    CHECK_LHU(12, 0x3210);
+80000384:	01059593          	slli	a1,a1,0x10
+80000388:	0105d593          	srli	a1,a1,0x10
+    if (result != expected) {
+8000038c:	21078793          	addi	a5,a5,528 # 3210 <_start-0x7fffcdf0>
+80000390:	00f58863          	beq	a1,a5,800003a0 <testcase+0x340>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000394:	802007b7          	lui	a5,0x80200
+80000398:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+8000039c:	0000006f          	j	8000039c <testcase+0x33c>
+    CHECK_LHU(14, 0x7654);
+800003a0:	00e55583          	lhu	a1,14(a0)
+    if (result != expected) {
+800003a4:	000077b7          	lui	a5,0x7
+    CHECK_LHU(14, 0x7654);
+800003a8:	01059593          	slli	a1,a1,0x10
+800003ac:	0105d593          	srli	a1,a1,0x10
+    if (result != expected) {
+800003b0:	65478793          	addi	a5,a5,1620 # 7654 <_start-0x7fff89ac>
+800003b4:	00f58863          	beq	a1,a5,800003c4 <testcase+0x364>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800003b8:	802007b7          	lui	a5,0x80200
+800003bc:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800003c0:	0000006f          	j	800003c0 <testcase+0x360>
+
+    CHECK_LBU(0,  0x67);
+800003c4:	00054783          	lbu	a5,0(a0)
+    if (result != expected) {
+800003c8:	06700593          	li	a1,103
+    CHECK_LBU(0,  0x67);
+800003cc:	0ff7f793          	zext.b	a5,a5
+    if (result != expected) {
+800003d0:	00b78863          	beq	a5,a1,800003e0 <testcase+0x380>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800003d4:	802007b7          	lui	a5,0x80200
+800003d8:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800003dc:	0000006f          	j	800003dc <testcase+0x37c>
+    CHECK_LBU(1,  0x45);
+800003e0:	00154783          	lbu	a5,1(a0)
+    if (result != expected) {
+800003e4:	04500593          	li	a1,69
+    CHECK_LBU(1,  0x45);
+800003e8:	0ff7f793          	zext.b	a5,a5
+    if (result != expected) {
+800003ec:	00b78863          	beq	a5,a1,800003fc <testcase+0x39c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800003f0:	802007b7          	lui	a5,0x80200
+800003f4:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800003f8:	0000006f          	j	800003f8 <testcase+0x398>
+    CHECK_LBU(2,  0x23);
+800003fc:	00254783          	lbu	a5,2(a0)
+    if (result != expected) {
+80000400:	02300593          	li	a1,35
+    CHECK_LBU(2,  0x23);
+80000404:	0ff7f793          	zext.b	a5,a5
+    if (result != expected) {
+80000408:	00b78863          	beq	a5,a1,80000418 <testcase+0x3b8>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+8000040c:	802007b7          	lui	a5,0x80200
+80000410:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000414:	0000006f          	j	80000414 <testcase+0x3b4>
+    CHECK_LBU(3,  0x01);
+80000418:	00354783          	lbu	a5,3(a0)
+    if (result != expected) {
+8000041c:	00100593          	li	a1,1
+    CHECK_LBU(3,  0x01);
+80000420:	0ff7f793          	zext.b	a5,a5
+    if (result != expected) {
+80000424:	00b78863          	beq	a5,a1,80000434 <testcase+0x3d4>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000428:	802007b7          	lui	a5,0x80200
+8000042c:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000430:	0000006f          	j	80000430 <testcase+0x3d0>
+    CHECK_LBU(4,  0xEF);
+80000434:	00454783          	lbu	a5,4(a0)
+    if (result != expected) {
+80000438:	0ef00593          	li	a1,239
+    CHECK_LBU(4,  0xEF);
+8000043c:	0ff7f793          	zext.b	a5,a5
+    if (result != expected) {
+80000440:	00b78863          	beq	a5,a1,80000450 <testcase+0x3f0>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000444:	802007b7          	lui	a5,0x80200
+80000448:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+8000044c:	0000006f          	j	8000044c <testcase+0x3ec>
+    CHECK_LBU(5,  0xCD);
+80000450:	00554783          	lbu	a5,5(a0)
+    if (result != expected) {
+80000454:	0cd00593          	li	a1,205
+    CHECK_LBU(5,  0xCD);
+80000458:	0ff7f793          	zext.b	a5,a5
+    if (result != expected) {
+8000045c:	00b78863          	beq	a5,a1,8000046c <testcase+0x40c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000460:	802007b7          	lui	a5,0x80200
+80000464:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000468:	0000006f          	j	80000468 <testcase+0x408>
+    CHECK_LBU(6,  0xAB);
+8000046c:	00654783          	lbu	a5,6(a0)
+    if (result != expected) {
+80000470:	0ab00593          	li	a1,171
+    CHECK_LBU(6,  0xAB);
+80000474:	0ff7f793          	zext.b	a5,a5
+    if (result != expected) {
+80000478:	00b78863          	beq	a5,a1,80000488 <testcase+0x428>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+8000047c:	802007b7          	lui	a5,0x80200
+80000480:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000484:	0000006f          	j	80000484 <testcase+0x424>
+    CHECK_LBU(7,  0x89);
+80000488:	00754783          	lbu	a5,7(a0)
+    if (result != expected) {
+8000048c:	08900593          	li	a1,137
+    CHECK_LBU(7,  0x89);
+80000490:	0ff7f793          	zext.b	a5,a5
+    if (result != expected) {
+80000494:	00b78863          	beq	a5,a1,800004a4 <testcase+0x444>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000498:	802007b7          	lui	a5,0x80200
+8000049c:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800004a0:	0000006f          	j	800004a0 <testcase+0x440>
+    CHECK_LBU(8,  0x98);
+800004a4:	00854783          	lbu	a5,8(a0)
+    if (result != expected) {
+800004a8:	09800593          	li	a1,152
+    CHECK_LBU(8,  0x98);
+800004ac:	0ff7f793          	zext.b	a5,a5
+    if (result != expected) {
+800004b0:	00b78863          	beq	a5,a1,800004c0 <testcase+0x460>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800004b4:	802007b7          	lui	a5,0x80200
+800004b8:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800004bc:	0000006f          	j	800004bc <testcase+0x45c>
+    CHECK_LBU(9,  0xBA);
+800004c0:	00954783          	lbu	a5,9(a0)
+    if (result != expected) {
+800004c4:	0ba00593          	li	a1,186
+    CHECK_LBU(9,  0xBA);
+800004c8:	0ff7f793          	zext.b	a5,a5
+    if (result != expected) {
+800004cc:	00b78863          	beq	a5,a1,800004dc <testcase+0x47c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800004d0:	802007b7          	lui	a5,0x80200
+800004d4:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800004d8:	0000006f          	j	800004d8 <testcase+0x478>
+    CHECK_LBU(10, 0xDC);
+800004dc:	00a54783          	lbu	a5,10(a0)
+    if (result != expected) {
+800004e0:	0dc00593          	li	a1,220
+    CHECK_LBU(10, 0xDC);
+800004e4:	0ff7f793          	zext.b	a5,a5
+    if (result != expected) {
+800004e8:	00b78863          	beq	a5,a1,800004f8 <testcase+0x498>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800004ec:	802007b7          	lui	a5,0x80200
+800004f0:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800004f4:	0000006f          	j	800004f4 <testcase+0x494>
+    CHECK_LBU(11, 0xFE);
+800004f8:	00b54783          	lbu	a5,11(a0)
+    if (result != expected) {
+800004fc:	0fe00593          	li	a1,254
+    CHECK_LBU(11, 0xFE);
+80000500:	0ff7f793          	zext.b	a5,a5
+    if (result != expected) {
+80000504:	00b78863          	beq	a5,a1,80000514 <testcase+0x4b4>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000508:	802007b7          	lui	a5,0x80200
+8000050c:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000510:	0000006f          	j	80000510 <testcase+0x4b0>
+    CHECK_LBU(12, 0x10);
+80000514:	00c54783          	lbu	a5,12(a0)
+    if (result != expected) {
+80000518:	01000593          	li	a1,16
+    CHECK_LBU(12, 0x10);
+8000051c:	0ff7f793          	zext.b	a5,a5
+    if (result != expected) {
+80000520:	00b78863          	beq	a5,a1,80000530 <testcase+0x4d0>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000524:	802007b7          	lui	a5,0x80200
+80000528:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+8000052c:	0000006f          	j	8000052c <testcase+0x4cc>
+    CHECK_LBU(13, 0x32);
+80000530:	00d54783          	lbu	a5,13(a0)
+    if (result != expected) {
+80000534:	03200593          	li	a1,50
+    CHECK_LBU(13, 0x32);
+80000538:	0ff7f793          	zext.b	a5,a5
+    if (result != expected) {
+8000053c:	00b78863          	beq	a5,a1,8000054c <testcase+0x4ec>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000540:	802007b7          	lui	a5,0x80200
+80000544:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000548:	0000006f          	j	80000548 <testcase+0x4e8>
+    CHECK_LBU(14, 0x54);
+8000054c:	00e54783          	lbu	a5,14(a0)
+    if (result != expected) {
+80000550:	05400593          	li	a1,84
+    CHECK_LBU(14, 0x54);
+80000554:	0ff7f793          	zext.b	a5,a5
+    if (result != expected) {
+80000558:	00b78863          	beq	a5,a1,80000568 <testcase+0x508>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+8000055c:	802007b7          	lui	a5,0x80200
+80000560:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000564:	0000006f          	j	80000564 <testcase+0x504>
+    CHECK_LBU(15, 0x76);
+80000568:	00f54783          	lbu	a5,15(a0)
+    if (result != expected) {
+8000056c:	07600593          	li	a1,118
+    CHECK_LBU(15, 0x76);
+80000570:	0ff7f793          	zext.b	a5,a5
+    if (result != expected) {
+80000574:	00b78863          	beq	a5,a1,80000584 <testcase+0x524>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000578:	802007b7          	lui	a5,0x80200
+8000057c:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000580:	0000006f          	j	80000580 <testcase+0x520>
+
+    CHECK_LH(0,  0x00004567);
+80000584:	00051583          	lh	a1,0(a0)
+    if (result != expected) {
+80000588:	000047b7          	lui	a5,0x4
+    CHECK_LH(0,  0x00004567);
+8000058c:	01059593          	slli	a1,a1,0x10
+80000590:	4105d593          	srai	a1,a1,0x10
+    if (result != expected) {
+80000594:	56778793          	addi	a5,a5,1383 # 4567 <_start-0x7fffba99>
+80000598:	00f58863          	beq	a1,a5,800005a8 <testcase+0x548>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+8000059c:	802007b7          	lui	a5,0x80200
+800005a0:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800005a4:	0000006f          	j	800005a4 <testcase+0x544>
+    CHECK_LH(2,  0x00000123);
+800005a8:	00251783          	lh	a5,2(a0)
+800005ac:	01079793          	slli	a5,a5,0x10
+    if (result != expected) {
+800005b0:	12300593          	li	a1,291
+    CHECK_LH(2,  0x00000123);
+800005b4:	4107d793          	srai	a5,a5,0x10
+    if (result != expected) {
+800005b8:	00b78863          	beq	a5,a1,800005c8 <testcase+0x568>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800005bc:	802007b7          	lui	a5,0x80200
+800005c0:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800005c4:	0000006f          	j	800005c4 <testcase+0x564>
+    CHECK_LH(4,  0xFFFFCDEF);
+800005c8:	00451583          	lh	a1,4(a0)
+    if (result != expected) {
+800005cc:	ffffd7b7          	lui	a5,0xffffd
+    CHECK_LH(4,  0xFFFFCDEF);
+800005d0:	01059593          	slli	a1,a1,0x10
+800005d4:	4105d593          	srai	a1,a1,0x10
+    if (result != expected) {
+800005d8:	def78793          	addi	a5,a5,-529 # ffffcdef <_stack_top+0x7ffdcdef>
+800005dc:	00f58863          	beq	a1,a5,800005ec <testcase+0x58c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800005e0:	802007b7          	lui	a5,0x80200
+800005e4:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800005e8:	0000006f          	j	800005e8 <testcase+0x588>
+    CHECK_LH(6,  0xFFFF89AB);
+800005ec:	00651583          	lh	a1,6(a0)
+    if (result != expected) {
+800005f0:	ffff97b7          	lui	a5,0xffff9
+    CHECK_LH(6,  0xFFFF89AB);
+800005f4:	01059593          	slli	a1,a1,0x10
+800005f8:	4105d593          	srai	a1,a1,0x10
+    if (result != expected) {
+800005fc:	9ab78793          	addi	a5,a5,-1621 # ffff89ab <_stack_top+0x7ffd89ab>
+80000600:	00f58863          	beq	a1,a5,80000610 <testcase+0x5b0>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000604:	802007b7          	lui	a5,0x80200
+80000608:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+8000060c:	0000006f          	j	8000060c <testcase+0x5ac>
+    CHECK_LH(8,  0xFFFFBA98);
+80000610:	00851583          	lh	a1,8(a0)
+    if (result != expected) {
+80000614:	ffffc7b7          	lui	a5,0xffffc
+    CHECK_LH(8,  0xFFFFBA98);
+80000618:	01059593          	slli	a1,a1,0x10
+8000061c:	4105d593          	srai	a1,a1,0x10
+    if (result != expected) {
+80000620:	a9878793          	addi	a5,a5,-1384 # ffffba98 <_stack_top+0x7ffdba98>
+80000624:	00f58863          	beq	a1,a5,80000634 <testcase+0x5d4>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000628:	802007b7          	lui	a5,0x80200
+8000062c:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000630:	0000006f          	j	80000630 <testcase+0x5d0>
+    CHECK_LH(10, 0xFFFFFEDC);
+80000634:	00a51783          	lh	a5,10(a0)
+80000638:	01079793          	slli	a5,a5,0x10
+    if (result != expected) {
+8000063c:	edc00593          	li	a1,-292
+    CHECK_LH(10, 0xFFFFFEDC);
+80000640:	4107d793          	srai	a5,a5,0x10
+    if (result != expected) {
+80000644:	00b78863          	beq	a5,a1,80000654 <testcase+0x5f4>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000648:	802007b7          	lui	a5,0x80200
+8000064c:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000650:	0000006f          	j	80000650 <testcase+0x5f0>
+    CHECK_LH(12, 0x00003210);
+80000654:	00c51583          	lh	a1,12(a0)
+    if (result != expected) {
+80000658:	000037b7          	lui	a5,0x3
+    CHECK_LH(12, 0x00003210);
+8000065c:	01059593          	slli	a1,a1,0x10
+80000660:	4105d593          	srai	a1,a1,0x10
+    if (result != expected) {
+80000664:	21078793          	addi	a5,a5,528 # 3210 <_start-0x7fffcdf0>
+80000668:	00f58863          	beq	a1,a5,80000678 <testcase+0x618>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+8000066c:	802007b7          	lui	a5,0x80200
+80000670:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000674:	0000006f          	j	80000674 <testcase+0x614>
+    CHECK_LH(14, 0x00007654);
+80000678:	00e51583          	lh	a1,14(a0)
+    if (result != expected) {
+8000067c:	000077b7          	lui	a5,0x7
+    CHECK_LH(14, 0x00007654);
+80000680:	01059593          	slli	a1,a1,0x10
+80000684:	4105d593          	srai	a1,a1,0x10
+    if (result != expected) {
+80000688:	65478793          	addi	a5,a5,1620 # 7654 <_start-0x7fff89ac>
+8000068c:	00f58863          	beq	a1,a5,8000069c <testcase+0x63c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000690:	802007b7          	lui	a5,0x80200
+80000694:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000698:	0000006f          	j	80000698 <testcase+0x638>
+
+    CHECK_LB(0,  0x00000067);
+8000069c:	00050783          	lb	a5,0(a0)
+800006a0:	01879793          	slli	a5,a5,0x18
+    if (result != expected) {
+800006a4:	06700593          	li	a1,103
+    CHECK_LB(0,  0x00000067);
+800006a8:	4187d793          	srai	a5,a5,0x18
+    if (result != expected) {
+800006ac:	00b78863          	beq	a5,a1,800006bc <testcase+0x65c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800006b0:	802007b7          	lui	a5,0x80200
+800006b4:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800006b8:	0000006f          	j	800006b8 <testcase+0x658>
+    CHECK_LB(1,  0x00000045);
+800006bc:	00150783          	lb	a5,1(a0)
+800006c0:	01879793          	slli	a5,a5,0x18
+    if (result != expected) {
+800006c4:	04500593          	li	a1,69
+    CHECK_LB(1,  0x00000045);
+800006c8:	4187d793          	srai	a5,a5,0x18
+    if (result != expected) {
+800006cc:	00b78863          	beq	a5,a1,800006dc <testcase+0x67c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800006d0:	802007b7          	lui	a5,0x80200
+800006d4:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800006d8:	0000006f          	j	800006d8 <testcase+0x678>
+    CHECK_LB(2,  0x00000023);
+800006dc:	00250783          	lb	a5,2(a0)
+800006e0:	01879793          	slli	a5,a5,0x18
+    if (result != expected) {
+800006e4:	02300593          	li	a1,35
+    CHECK_LB(2,  0x00000023);
+800006e8:	4187d793          	srai	a5,a5,0x18
+    if (result != expected) {
+800006ec:	00b78863          	beq	a5,a1,800006fc <testcase+0x69c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800006f0:	802007b7          	lui	a5,0x80200
+800006f4:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800006f8:	0000006f          	j	800006f8 <testcase+0x698>
+    CHECK_LB(3,  0x00000001);
+800006fc:	00350783          	lb	a5,3(a0)
+80000700:	01879793          	slli	a5,a5,0x18
+    if (result != expected) {
+80000704:	00100593          	li	a1,1
+    CHECK_LB(3,  0x00000001);
+80000708:	4187d793          	srai	a5,a5,0x18
+    if (result != expected) {
+8000070c:	00b78863          	beq	a5,a1,8000071c <testcase+0x6bc>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000710:	802007b7          	lui	a5,0x80200
+80000714:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000718:	0000006f          	j	80000718 <testcase+0x6b8>
+    CHECK_LB(4,  0xFFFFFFEF);
+8000071c:	00450783          	lb	a5,4(a0)
+80000720:	01879793          	slli	a5,a5,0x18
+    if (result != expected) {
+80000724:	fef00593          	li	a1,-17
+    CHECK_LB(4,  0xFFFFFFEF);
+80000728:	4187d793          	srai	a5,a5,0x18
+    if (result != expected) {
+8000072c:	00b78863          	beq	a5,a1,8000073c <testcase+0x6dc>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000730:	802007b7          	lui	a5,0x80200
+80000734:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000738:	0000006f          	j	80000738 <testcase+0x6d8>
+    CHECK_LB(5,  0xFFFFFFCD);
+8000073c:	00550783          	lb	a5,5(a0)
+80000740:	01879793          	slli	a5,a5,0x18
+    if (result != expected) {
+80000744:	fcd00593          	li	a1,-51
+    CHECK_LB(5,  0xFFFFFFCD);
+80000748:	4187d793          	srai	a5,a5,0x18
+    if (result != expected) {
+8000074c:	00b78863          	beq	a5,a1,8000075c <testcase+0x6fc>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000750:	802007b7          	lui	a5,0x80200
+80000754:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000758:	0000006f          	j	80000758 <testcase+0x6f8>
+    CHECK_LB(6,  0xFFFFFFAB);
+8000075c:	00650783          	lb	a5,6(a0)
+80000760:	01879793          	slli	a5,a5,0x18
+    if (result != expected) {
+80000764:	fab00593          	li	a1,-85
+    CHECK_LB(6,  0xFFFFFFAB);
+80000768:	4187d793          	srai	a5,a5,0x18
+    if (result != expected) {
+8000076c:	00b78863          	beq	a5,a1,8000077c <testcase+0x71c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000770:	802007b7          	lui	a5,0x80200
+80000774:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000778:	0000006f          	j	80000778 <testcase+0x718>
+    CHECK_LB(7,  0xFFFFFF89);
+8000077c:	00750783          	lb	a5,7(a0)
+80000780:	01879793          	slli	a5,a5,0x18
+    if (result != expected) {
+80000784:	f8900593          	li	a1,-119
+    CHECK_LB(7,  0xFFFFFF89);
+80000788:	4187d793          	srai	a5,a5,0x18
+    if (result != expected) {
+8000078c:	00b78863          	beq	a5,a1,8000079c <testcase+0x73c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000790:	802007b7          	lui	a5,0x80200
+80000794:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000798:	0000006f          	j	80000798 <testcase+0x738>
+    CHECK_LB(8,  0xFFFFFF98);
+8000079c:	00850783          	lb	a5,8(a0)
+800007a0:	01879793          	slli	a5,a5,0x18
+    if (result != expected) {
+800007a4:	f9800593          	li	a1,-104
+    CHECK_LB(8,  0xFFFFFF98);
+800007a8:	4187d793          	srai	a5,a5,0x18
+    if (result != expected) {
+800007ac:	00b78863          	beq	a5,a1,800007bc <testcase+0x75c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800007b0:	802007b7          	lui	a5,0x80200
+800007b4:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800007b8:	0000006f          	j	800007b8 <testcase+0x758>
+    CHECK_LB(9,  0xFFFFFFBA);
+800007bc:	00950783          	lb	a5,9(a0)
+800007c0:	01879793          	slli	a5,a5,0x18
+    if (result != expected) {
+800007c4:	fba00593          	li	a1,-70
+    CHECK_LB(9,  0xFFFFFFBA);
+800007c8:	4187d793          	srai	a5,a5,0x18
+    if (result != expected) {
+800007cc:	00b78863          	beq	a5,a1,800007dc <testcase+0x77c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800007d0:	802007b7          	lui	a5,0x80200
+800007d4:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800007d8:	0000006f          	j	800007d8 <testcase+0x778>
+    CHECK_LB(10, 0xFFFFFFDC);
+800007dc:	00a50783          	lb	a5,10(a0)
+800007e0:	01879793          	slli	a5,a5,0x18
+    if (result != expected) {
+800007e4:	fdc00593          	li	a1,-36
+    CHECK_LB(10, 0xFFFFFFDC);
+800007e8:	4187d793          	srai	a5,a5,0x18
+    if (result != expected) {
+800007ec:	00b78863          	beq	a5,a1,800007fc <testcase+0x79c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800007f0:	802007b7          	lui	a5,0x80200
+800007f4:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800007f8:	0000006f          	j	800007f8 <testcase+0x798>
+    CHECK_LB(11, 0xFFFFFFFE);
+800007fc:	00b50783          	lb	a5,11(a0)
+80000800:	01879793          	slli	a5,a5,0x18
+    if (result != expected) {
+80000804:	ffe00593          	li	a1,-2
+    CHECK_LB(11, 0xFFFFFFFE);
+80000808:	4187d793          	srai	a5,a5,0x18
+    if (result != expected) {
+8000080c:	00b78863          	beq	a5,a1,8000081c <testcase+0x7bc>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000810:	802007b7          	lui	a5,0x80200
+80000814:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000818:	0000006f          	j	80000818 <testcase+0x7b8>
+    CHECK_LB(12, 0x00000010);
+8000081c:	00c50783          	lb	a5,12(a0)
+80000820:	01879793          	slli	a5,a5,0x18
+    if (result != expected) {
+80000824:	01000593          	li	a1,16
+    CHECK_LB(12, 0x00000010);
+80000828:	4187d793          	srai	a5,a5,0x18
+    if (result != expected) {
+8000082c:	00b78863          	beq	a5,a1,8000083c <testcase+0x7dc>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000830:	802007b7          	lui	a5,0x80200
+80000834:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000838:	0000006f          	j	80000838 <testcase+0x7d8>
+    CHECK_LB(13, 0x00000032);
+8000083c:	00d50783          	lb	a5,13(a0)
+80000840:	01879793          	slli	a5,a5,0x18
+    if (result != expected) {
+80000844:	03200593          	li	a1,50
+    CHECK_LB(13, 0x00000032);
+80000848:	4187d793          	srai	a5,a5,0x18
+    if (result != expected) {
+8000084c:	00b78863          	beq	a5,a1,8000085c <testcase+0x7fc>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000850:	802007b7          	lui	a5,0x80200
+80000854:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000858:	0000006f          	j	80000858 <testcase+0x7f8>
+    CHECK_LB(14, 0x00000054);
+8000085c:	00e50783          	lb	a5,14(a0)
+80000860:	01879793          	slli	a5,a5,0x18
+    if (result != expected) {
+80000864:	05400593          	li	a1,84
+    CHECK_LB(14, 0x00000054);
+80000868:	4187d793          	srai	a5,a5,0x18
+    if (result != expected) {
+8000086c:	00b78863          	beq	a5,a1,8000087c <testcase+0x81c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000870:	802007b7          	lui	a5,0x80200
+80000874:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000878:	0000006f          	j	80000878 <testcase+0x818>
+    CHECK_LB(15, 0x00000076);
+8000087c:	00f50783          	lb	a5,15(a0)
+80000880:	01879793          	slli	a5,a5,0x18
+    if (result != expected) {
+80000884:	07600593          	li	a1,118
+    CHECK_LB(15, 0x00000076);
+80000888:	4187d793          	srai	a5,a5,0x18
+    if (result != expected) {
+8000088c:	00b78863          	beq	a5,a1,8000089c <testcase+0x83c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000890:	802007b7          	lui	a5,0x80200
+80000894:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000898:	0000006f          	j	80000898 <testcase+0x838>
+
+    SW(      0,  0x0badbeef);
+8000089c:	0badc7b7          	lui	a5,0xbadc
+800008a0:	eef78793          	addi	a5,a5,-273 # badbeef <_start-0x74524111>
+800008a4:	00f52023          	sw	a5,0(a0)
+    CHECK_LH(0,  0xffffbeef);
+800008a8:	00051283          	lh	t0,0(a0)
+    if (result != expected) {
+800008ac:	ffffc5b7          	lui	a1,0xffffc
+    CHECK_LH(0,  0xffffbeef);
+800008b0:	01029293          	slli	t0,t0,0x10
+800008b4:	4102d293          	srai	t0,t0,0x10
+    if (result != expected) {
+800008b8:	eef58593          	addi	a1,a1,-273 # ffffbeef <_stack_top+0x7ffdbeef>
+800008bc:	00b28863          	beq	t0,a1,800008cc <testcase+0x86c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800008c0:	802007b7          	lui	a5,0x80200
+800008c4:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800008c8:	0000006f          	j	800008c8 <testcase+0x868>
+    CHECK_LH(2,  0x00000bad);
+800008cc:	00251283          	lh	t0,2(a0)
+    if (result != expected) {
+800008d0:	000015b7          	lui	a1,0x1
+    CHECK_LH(2,  0x00000bad);
+800008d4:	01029293          	slli	t0,t0,0x10
+800008d8:	4102d293          	srai	t0,t0,0x10
+    if (result != expected) {
+800008dc:	bad58593          	addi	a1,a1,-1107 # bad <_start-0x7ffff453>
+800008e0:	00b28863          	beq	t0,a1,800008f0 <testcase+0x890>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800008e4:	802007b7          	lui	a5,0x80200
+800008e8:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800008ec:	0000006f          	j	800008ec <testcase+0x88c>
+    CHECK_LW(0,  0x0badbeef);
+800008f0:	00052583          	lw	a1,0(a0)
+    if (result != expected) {
+800008f4:	00f58863          	beq	a1,a5,80000904 <testcase+0x8a4>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800008f8:	802007b7          	lui	a5,0x80200
+800008fc:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000900:	0000006f          	j	80000900 <testcase+0x8a0>
+    
+    SH(      0,  0xcafe);
+80000904:	ffffd7b7          	lui	a5,0xffffd
+80000908:	afe78793          	addi	a5,a5,-1282 # ffffcafe <_stack_top+0x7ffdcafe>
+8000090c:	00f51023          	sh	a5,0(a0)
+    CHECK_LW(0,  0x0badcafe);
+80000910:	00052583          	lw	a1,0(a0)
+    if (result != expected) {
+80000914:	0badd7b7          	lui	a5,0xbadd
+80000918:	afe78793          	addi	a5,a5,-1282 # badcafe <_start-0x74523502>
+8000091c:	00f58863          	beq	a1,a5,8000092c <testcase+0x8cc>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000920:	802007b7          	lui	a5,0x80200
+80000924:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000928:	0000006f          	j	80000928 <testcase+0x8c8>
+    SH(      2,  0x900d);
+8000092c:	ffff97b7          	lui	a5,0xffff9
+80000930:	00d78793          	addi	a5,a5,13 # ffff900d <_stack_top+0x7ffd900d>
+80000934:	00f51123          	sh	a5,2(a0)
+    CHECK_LW(0,  0x900dcafe);
+80000938:	00052583          	lw	a1,0(a0)
+    if (result != expected) {
+8000093c:	900dd7b7          	lui	a5,0x900dd
+80000940:	afe78793          	addi	a5,a5,-1282 # 900dcafe <_stack_top+0x100bcafe>
+80000944:	00f58863          	beq	a1,a5,80000954 <testcase+0x8f4>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000948:	802007b7          	lui	a5,0x80200
+8000094c:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000950:	0000006f          	j	80000950 <testcase+0x8f0>
+ 
+    SB(      0,  0x1e);
+80000954:	01e00793          	li	a5,30
+80000958:	00f50023          	sb	a5,0(a0)
+    CHECK_LW(0,  0x900dca1e);
+8000095c:	00052583          	lw	a1,0(a0)
+    if (result != expected) {
+80000960:	900dd7b7          	lui	a5,0x900dd
+80000964:	a1e78793          	addi	a5,a5,-1506 # 900dca1e <_stack_top+0x100bca1e>
+80000968:	00f58863          	beq	a1,a5,80000978 <testcase+0x918>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+8000096c:	802007b7          	lui	a5,0x80200
+80000970:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000974:	0000006f          	j	80000974 <testcase+0x914>
+    SB(      1,  0x2d);
+80000978:	02d00793          	li	a5,45
+8000097c:	00f500a3          	sb	a5,1(a0)
+    CHECK_LW(0,  0x900d2d1e);
+80000980:	00052583          	lw	a1,0(a0)
+    if (result != expected) {
+80000984:	900d37b7          	lui	a5,0x900d3
+80000988:	d1e78793          	addi	a5,a5,-738 # 900d2d1e <_stack_top+0x100b2d1e>
+8000098c:	00f58863          	beq	a1,a5,8000099c <testcase+0x93c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000990:	802007b7          	lui	a5,0x80200
+80000994:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000998:	0000006f          	j	80000998 <testcase+0x938>
+    SB(      2,  0x3c);
+8000099c:	03c00793          	li	a5,60
+800009a0:	00f50123          	sb	a5,2(a0)
+    CHECK_LW(0,  0x903c2d1e);
+800009a4:	00052583          	lw	a1,0(a0)
+    if (result != expected) {
+800009a8:	903c37b7          	lui	a5,0x903c3
+800009ac:	d1e78793          	addi	a5,a5,-738 # 903c2d1e <_stack_top+0x103a2d1e>
+800009b0:	00f58863          	beq	a1,a5,800009c0 <testcase+0x960>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800009b4:	802007b7          	lui	a5,0x80200
+800009b8:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800009bc:	0000006f          	j	800009bc <testcase+0x95c>
+    SB(      3,  0x4b);
+800009c0:	04b00793          	li	a5,75
+800009c4:	00f501a3          	sb	a5,3(a0)
+    CHECK_LW(0,  0x4b3c2d1e);
+800009c8:	00052503          	lw	a0,0(a0)
+    if (result != expected) {
+800009cc:	4b3c37b7          	lui	a5,0x4b3c3
+800009d0:	d1e78793          	addi	a5,a5,-738 # 4b3c2d1e <_start-0x34c3d2e2>
+800009d4:	00f50863          	beq	a0,a5,800009e4 <testcase+0x984>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800009d8:	802007b7          	lui	a5,0x80200
+800009dc:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+800009e0:	0000006f          	j	800009e0 <testcase+0x980>
+ 
+    // Test RV32I Conditional Branching instructions
+    CHECK_BRANCH("bne",  a, b, BRANCH_TAKE);
+800009e4:	02a00593          	li	a1,42
+800009e8:	00058793          	mv	a5,a1
+800009ec:	00e39463          	bne	t2,a4,800009f4 <testcase+0x994>
+800009f0:	01800793          	li	a5,24
+    if (result != expected) {
+800009f4:	00b78863          	beq	a5,a1,80000a04 <testcase+0x9a4>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+800009f8:	802007b7          	lui	a5,0x80200
+800009fc:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000a00:	0000006f          	j	80000a00 <testcase+0x9a0>
+    CHECK_BRANCH("bne",  a, c, BRANCH_NOT_TAKE);
+80000a04:	02a00513          	li	a0,42
+80000a08:	00050793          	mv	a5,a0
+80000a0c:	00639463          	bne	t2,t1,80000a14 <testcase+0x9b4>
+80000a10:	01800793          	li	a5,24
+    if (result != expected) {
+80000a14:	01800593          	li	a1,24
+80000a18:	00b78863          	beq	a5,a1,80000a28 <testcase+0x9c8>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000a1c:	802007b7          	lui	a5,0x80200
+80000a20:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000a24:	0000006f          	j	80000a24 <testcase+0x9c4>
+
+    CHECK_BRANCH("beq",  a, c, BRANCH_TAKE);
+80000a28:	00050593          	mv	a1,a0
+80000a2c:	00638463          	beq	t2,t1,80000a34 <testcase+0x9d4>
+80000a30:	01800593          	li	a1,24
+    if (result != expected) {
+80000a34:	00a58863          	beq	a1,a0,80000a44 <testcase+0x9e4>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000a38:	802007b7          	lui	a5,0x80200
+80000a3c:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000a40:	0000006f          	j	80000a40 <testcase+0x9e0>
+    CHECK_BRANCH("beq",  a, b, BRANCH_NOT_TAKE);
+80000a44:	00058513          	mv	a0,a1
+80000a48:	00e38463          	beq	t2,a4,80000a50 <testcase+0x9f0>
+80000a4c:	01800513          	li	a0,24
+    if (result != expected) {
+80000a50:	00f50863          	beq	a0,a5,80000a60 <testcase+0xa00>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000a54:	802007b7          	lui	a5,0x80200
+80000a58:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000a5c:	0000006f          	j	80000a5c <testcase+0x9fc>
+
+    CHECK_BRANCH("blt",   (int32_t)neg,  (int32_t)pos, BRANCH_TAKE);
+80000a60:	00058793          	mv	a5,a1
+80000a64:	00c6c463          	blt	a3,a2,80000a6c <testcase+0xa0c>
+80000a68:	01800793          	li	a5,24
+    if (result != expected) {
+80000a6c:	00b78863          	beq	a5,a1,80000a7c <testcase+0xa1c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000a70:	802007b7          	lui	a5,0x80200
+80000a74:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000a78:	0000006f          	j	80000a78 <testcase+0xa18>
+    CHECK_BRANCH("blt",   (int32_t)pos,  (int32_t)neg, BRANCH_NOT_TAKE);
+80000a7c:	00078593          	mv	a1,a5
+80000a80:	00d64463          	blt	a2,a3,80000a88 <testcase+0xa28>
+80000a84:	01800593          	li	a1,24
+    if (result != expected) {
+80000a88:	00a58863          	beq	a1,a0,80000a98 <testcase+0xa38>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000a8c:	802007b7          	lui	a5,0x80200
+80000a90:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000a94:	0000006f          	j	80000a94 <testcase+0xa34>
+    CHECK_BRANCH("blt",   (int32_t)pos,  (int32_t)pos, BRANCH_NOT_TAKE);
+80000a98:	00078513          	mv	a0,a5
+80000a9c:	00c64463          	blt	a2,a2,80000aa4 <testcase+0xa44>
+80000aa0:	01800513          	li	a0,24
+    if (result != expected) {
+80000aa4:	00b50863          	beq	a0,a1,80000ab4 <testcase+0xa54>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000aa8:	802007b7          	lui	a5,0x80200
+80000aac:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000ab0:	0000006f          	j	80000ab0 <testcase+0xa50>
+    CHECK_BRANCH("blt",   (int32_t)neg,  (int32_t)neg, BRANCH_NOT_TAKE);
+80000ab4:	00078593          	mv	a1,a5
+80000ab8:	00d6c463          	blt	a3,a3,80000ac0 <testcase+0xa60>
+80000abc:	01800593          	li	a1,24
+    if (result != expected) {
+80000ac0:	00a58863          	beq	a1,a0,80000ad0 <testcase+0xa70>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000ac4:	802007b7          	lui	a5,0x80200
+80000ac8:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000acc:	0000006f          	j	80000acc <testcase+0xa6c>
+
+    CHECK_BRANCH("bltu", (uint32_t)neg, (uint32_t)pos, BRANCH_NOT_TAKE);
+80000ad0:	00078513          	mv	a0,a5
+80000ad4:	00c6e463          	bltu	a3,a2,80000adc <testcase+0xa7c>
+80000ad8:	01800513          	li	a0,24
+    if (result != expected) {
+80000adc:	00b50863          	beq	a0,a1,80000aec <testcase+0xa8c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000ae0:	802007b7          	lui	a5,0x80200
+80000ae4:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000ae8:	0000006f          	j	80000ae8 <testcase+0xa88>
+    CHECK_BRANCH("bltu", (uint32_t)pos, (uint32_t)neg, BRANCH_TAKE);
+80000aec:	00078593          	mv	a1,a5
+80000af0:	00d66463          	bltu	a2,a3,80000af8 <testcase+0xa98>
+80000af4:	01800593          	li	a1,24
+    if (result != expected) {
+80000af8:	00f58863          	beq	a1,a5,80000b08 <testcase+0xaa8>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000afc:	802007b7          	lui	a5,0x80200
+80000b00:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000b04:	0000006f          	j	80000b04 <testcase+0xaa4>
+    CHECK_BRANCH("bltu", (uint32_t)pos, (uint32_t)pos, BRANCH_NOT_TAKE);
+80000b08:	00c66463          	bltu	a2,a2,80000b10 <testcase+0xab0>
+80000b0c:	01800593          	li	a1,24
+    if (result != expected) {
+80000b10:	00a58863          	beq	a1,a0,80000b20 <testcase+0xac0>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000b14:	802007b7          	lui	a5,0x80200
+80000b18:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000b1c:	0000006f          	j	80000b1c <testcase+0xabc>
+    CHECK_BRANCH("bltu", (uint32_t)neg, (uint32_t)neg, BRANCH_NOT_TAKE);
+80000b20:	02a00513          	li	a0,42
+80000b24:	00050593          	mv	a1,a0
+80000b28:	00d6e463          	bltu	a3,a3,80000b30 <testcase+0xad0>
+80000b2c:	01800593          	li	a1,24
+    if (result != expected) {
+80000b30:	01800793          	li	a5,24
+80000b34:	00f58863          	beq	a1,a5,80000b44 <testcase+0xae4>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000b38:	802007b7          	lui	a5,0x80200
+80000b3c:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000b40:	0000006f          	j	80000b40 <testcase+0xae0>
+
+    CHECK_BRANCH("bgeu", (uint32_t)neg, (uint32_t)pos, BRANCH_TAKE);
+80000b44:	00050793          	mv	a5,a0
+80000b48:	00c6f463          	bgeu	a3,a2,80000b50 <testcase+0xaf0>
+80000b4c:	01800793          	li	a5,24
+    if (result != expected) {
+80000b50:	00a78863          	beq	a5,a0,80000b60 <testcase+0xb00>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000b54:	802007b7          	lui	a5,0x80200
+80000b58:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000b5c:	0000006f          	j	80000b5c <testcase+0xafc>
+    CHECK_BRANCH("bgeu", (uint32_t)pos, (uint32_t)neg, BRANCH_NOT_TAKE);
+80000b60:	00078513          	mv	a0,a5
+80000b64:	00d67463          	bgeu	a2,a3,80000b6c <testcase+0xb0c>
+80000b68:	01800513          	li	a0,24
+    if (result != expected) {
+80000b6c:	00b50863          	beq	a0,a1,80000b7c <testcase+0xb1c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000b70:	802007b7          	lui	a5,0x80200
+80000b74:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000b78:	0000006f          	j	80000b78 <testcase+0xb18>
+    CHECK_BRANCH("bgeu", (uint32_t)pos, (uint32_t)pos, BRANCH_TAKE);
+80000b7c:	00078593          	mv	a1,a5
+80000b80:	00c67463          	bgeu	a2,a2,80000b88 <testcase+0xb28>
+80000b84:	01800593          	li	a1,24
+    if (result != expected) {
+80000b88:	00f58863          	beq	a1,a5,80000b98 <testcase+0xb38>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000b8c:	802007b7          	lui	a5,0x80200
+80000b90:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000b94:	0000006f          	j	80000b94 <testcase+0xb34>
+    CHECK_BRANCH("bgeu", (uint32_t)neg, (uint32_t)neg, BRANCH_TAKE);
+80000b98:	00058793          	mv	a5,a1
+80000b9c:	00d6f463          	bgeu	a3,a3,80000ba4 <testcase+0xb44>
+80000ba0:	01800793          	li	a5,24
+    if (result != expected) {
+80000ba4:	00b78863          	beq	a5,a1,80000bb4 <testcase+0xb54>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000ba8:	802007b7          	lui	a5,0x80200
+80000bac:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000bb0:	0000006f          	j	80000bb0 <testcase+0xb50>
+
+    CHECK_BRANCH("bge",   (int32_t)neg,  (int32_t)pos, BRANCH_NOT_TAKE);
+80000bb4:	00078593          	mv	a1,a5
+80000bb8:	00c6d463          	bge	a3,a2,80000bc0 <testcase+0xb60>
+80000bbc:	01800593          	li	a1,24
+    if (result != expected) {
+80000bc0:	00a58863          	beq	a1,a0,80000bd0 <testcase+0xb70>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000bc4:	802007b7          	lui	a5,0x80200
+80000bc8:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000bcc:	0000006f          	j	80000bcc <testcase+0xb6c>
+    CHECK_BRANCH("bge",   (int32_t)pos,  (int32_t)neg, BRANCH_TAKE);
+80000bd0:	00078593          	mv	a1,a5
+80000bd4:	00d65463          	bge	a2,a3,80000bdc <testcase+0xb7c>
+80000bd8:	01800593          	li	a1,24
+    if (result != expected) {
+80000bdc:	00f58863          	beq	a1,a5,80000bec <testcase+0xb8c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000be0:	802007b7          	lui	a5,0x80200
+80000be4:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000be8:	0000006f          	j	80000be8 <testcase+0xb88>
+    CHECK_BRANCH("bge",   (int32_t)pos,  (int32_t)pos, BRANCH_TAKE);
+80000bec:	00058793          	mv	a5,a1
+80000bf0:	00c65463          	bge	a2,a2,80000bf8 <testcase+0xb98>
+80000bf4:	01800793          	li	a5,24
+    if (result != expected) {
+80000bf8:	00b78863          	beq	a5,a1,80000c08 <testcase+0xba8>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000bfc:	802007b7          	lui	a5,0x80200
+80000c00:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000c04:	0000006f          	j	80000c04 <testcase+0xba4>
+    CHECK_BRANCH("bge",   (int32_t)neg,  (int32_t)neg, BRANCH_TAKE);
+80000c08:	00078593          	mv	a1,a5
+80000c0c:	00d6d463          	bge	a3,a3,80000c14 <testcase+0xbb4>
+80000c10:	01800593          	li	a1,24
+    if (result != expected) {
+80000c14:	00f58863          	beq	a1,a5,80000c24 <testcase+0xbc4>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000c18:	802007b7          	lui	a5,0x80200
+80000c1c:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000c20:	0000006f          	j	80000c20 <testcase+0xbc0>
+jump_target:                      // Target for the jump
+    check(jump_check, 0);         // Verify JAL (Jump and Link) via C goto
+
+    // Test RV32I Upper Immediate instructions
+    uint32_t lui_val;
+    asm volatile ("lui %0, 0x12345" : "=r"(lui_val));
+80000c24:	123455b7          	lui	a1,0x12345
+    if (result != expected) {
+80000c28:	123457b7          	lui	a5,0x12345
+80000c2c:	00f58863          	beq	a1,a5,80000c3c <testcase+0xbdc>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000c30:	802007b7          	lui	a5,0x80200
+80000c34:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000c38:	0000006f          	j	80000c38 <testcase+0xbd8>
+    check(lui_val, 0x12345000);   // Verify LUI (Load Upper Immediate)
+
+
+    // Test AUIPC (Add Upper Immediate to PC)
+    uint32_t auipc_val;
+    asm volatile ("auipc %0, 0" : "=r"(auipc_val));
+80000c3c:	00000797          	auipc	a5,0x0
+
+    // Test BLT (Branch Less Than) using assembly
+    uint32_t blt_asm_res = 0;
+    asm volatile (
+80000c40:	ff600293          	li	t0,-10
+80000c44:	00a00313          	li	t1,10
+80000c48:	00000593          	li	a1,0
+80000c4c:	0062c463          	blt	t0,t1,80000c54 <testcase+0xbf4>
+80000c50:	00200593          	li	a1,2
+80000c54:	00158593          	addi	a1,a1,1 # 12345001 <_start-0x6dcbafff>
+    if (result != expected) {
+80000c58:	00100793          	li	a5,1
+80000c5c:	00f58863          	beq	a1,a5,80000c6c <testcase+0xc0c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000c60:	802007b7          	lui	a5,0x80200
+80000c64:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000c68:	0000006f          	j	80000c68 <testcase+0xc08>
+    );
+    check(blt_asm_res, 1);
+
+    // Test BGEU (Branch Greater Equal Unsigned) using assembly
+    uint32_t bgeu_asm_res = 1;
+    asm volatile (
+80000c6c:	01400293          	li	t0,20
+80000c70:	00a00313          	li	t1,10
+80000c74:	0062f463          	bgeu	t0,t1,80000c7c <testcase+0xc1c>
+80000c78:	00200793          	li	a5,2
+80000c7c:	fff78793          	addi	a5,a5,-1
+    if (result != expected) {
+80000c80:	00078863          	beqz	a5,80000c90 <testcase+0xc30>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000c84:	802007b7          	lui	a5,0x80200
+80000c88:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000c8c:	0000006f          	j	80000c8c <testcase+0xc2c>
+    check(bgeu_asm_res, 0);
+
+
+    // Test SLTI (Set Less Than Immediate - signed)
+    int32_t slti_res;
+    asm volatile ("slti %0, %1, 5" : "=r"(slti_res) : "r"(pos));
+80000c90:	00562793          	slti	a5,a2,5
+    if (result != expected) {
+80000c94:	00078863          	beqz	a5,80000ca4 <testcase+0xc44>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000c98:	802007b7          	lui	a5,0x80200
+80000c9c:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000ca0:	0000006f          	j	80000ca0 <testcase+0xc40>
+    check(slti_res, 0);
+    asm volatile ("slti %0, %1, 5" : "=r"(slti_res) : "r"(neg));
+80000ca4:	0056a793          	slti	a5,a3,5
+    if (result != expected) {
+80000ca8:	00b78863          	beq	a5,a1,80000cb8 <testcase+0xc58>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000cac:	802007b7          	lui	a5,0x80200
+80000cb0:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000cb4:	0000006f          	j	80000cb4 <testcase+0xc54>
+    check(slti_res, 1);
+
+        
+    // Test SLTIU (Set Less Than Immediate Unsigned)
+    int32_t sltiu_res;
+    asm volatile ("sltiu %0, %1, 15" : "=r"(sltiu_res) : "r"(pos));
+80000cb8:	00f63613          	sltiu	a2,a2,15
+    if (result != expected) {
+80000cbc:	00f60863          	beq	a2,a5,80000ccc <testcase+0xc6c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000cc0:	802007b7          	lui	a5,0x80200
+80000cc4:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000cc8:	0000006f          	j	80000cc8 <testcase+0xc68>
+    check(sltiu_res, 1);
+    asm volatile ("sltiu %0, %1, 15" : "=r"(sltiu_res) : "r"(neg));
+80000ccc:	00f6b693          	sltiu	a3,a3,15
+    if (result != expected) {
+80000cd0:	00068863          	beqz	a3,80000ce0 <testcase+0xc80>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000cd4:	802007b7          	lui	a5,0x80200
+80000cd8:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000cdc:	0000006f          	j	80000cdc <testcase+0xc7c>
+    check(sltiu_res, 0);
+
+    // Test XORI and ORI (Logical operations with immediates)
+    asm volatile ("xori %0, %1, 0x123" : "=r"(res) : "r"(a));
+80000ce0:	1233c693          	xori	a3,t2,291
+    if (result != expected) {
+80000ce4:	123457b7          	lui	a5,0x12345
+80000ce8:	75b78793          	addi	a5,a5,1883 # 1234575b <_start-0x6dcba8a5>
+80000cec:	00f68863          	beq	a3,a5,80000cfc <testcase+0xc9c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000cf0:	802007b7          	lui	a5,0x80200
+80000cf4:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000cf8:	0000006f          	j	80000cf8 <testcase+0xc98>
+    check(res, 0x1234575B); // Verify XORI (Exclusive OR Immediate)
+    asm volatile ("ori %0, %1, 0x123" : "=r"(res) : "r"(a));
+80000cfc:	1233e693          	ori	a3,t2,291
+    if (result != expected) {
+80000d00:	123457b7          	lui	a5,0x12345
+80000d04:	77b78793          	addi	a5,a5,1915 # 1234577b <_start-0x6dcba885>
+80000d08:	00f68863          	beq	a3,a5,80000d18 <testcase+0xcb8>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000d0c:	802007b7          	lui	a5,0x80200
+80000d10:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000d14:	0000006f          	j	80000d14 <testcase+0xcb4>
+    check(res, 0x1234577B); // Verify ORI (Logical OR Immediate)
+    asm volatile ("andi %0, %1, 0x123" : "=r"(res) : "r"(a));
+80000d18:	1233f693          	andi	a3,t2,291
+    if (result != expected) {
+80000d1c:	02000793          	li	a5,32
+80000d20:	00f68863          	beq	a3,a5,80000d30 <testcase+0xcd0>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000d24:	802007b7          	lui	a5,0x80200
+80000d28:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000d2c:	0000006f          	j	80000d2c <testcase+0xccc>
+    check(res, 0x00000020); // Verify ANDI (Logical AND Immediate)
+
+    // SLL, SRL, and SRA (Shift operations with register-based shift amount)
+    uint32_t shamt = 3;
+    int32_t  s_signed = 0x80000000;
+    asm volatile ("sll %0, %1, %2" : "=r"(res) : "r"(b), "r"(shamt));
+80000d30:	00300793          	li	a5,3
+80000d34:	00f71733          	sll	a4,a4,a5
+    if (result != expected) {
+80000d38:	00800793          	li	a5,8
+80000d3c:	00f70863          	beq	a4,a5,80000d4c <testcase+0xcec>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000d40:	802007b7          	lui	a5,0x80200
+80000d44:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000d48:	0000006f          	j	80000d48 <testcase+0xce8>
+    check(res, 8);           // Verify SLL (Shift Left Logical)
+    asm volatile ("srl %0, %1, %2" : "=r"(res) : "r"(a), "r"(shamt));
+80000d4c:	00300693          	li	a3,3
+80000d50:	00d3d7b3          	srl	a5,t2,a3
+    if (result != expected) {
+80000d54:	02469737          	lui	a4,0x2469
+80000d58:	acf70713          	addi	a4,a4,-1329 # 2468acf <_start-0x7db97531>
+80000d5c:	00e78863          	beq	a5,a4,80000d6c <testcase+0xd0c>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000d60:	802007b7          	lui	a5,0x80200
+80000d64:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000d68:	0000006f          	j	80000d68 <testcase+0xd08>
+    check(res, 0x02468ACF);  // Verify SRL (Shift Right Logical)
+    asm volatile ("sra %0, %1, %2" : "=r"(res) : "r"(s_signed), "r"(shamt));
+80000d6c:	800007b7          	lui	a5,0x80000
+80000d70:	40d7d7b3          	sra	a5,a5,a3
+    if (result != expected) {
+80000d74:	f0000737          	lui	a4,0xf0000
+80000d78:	00e78863          	beq	a5,a4,80000d88 <testcase+0xd28>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000d7c:	802007b7          	lui	a5,0x80200
+80000d80:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000d84:	0000006f          	j	80000d84 <testcase+0xd24>
+    check(res, 0xF0000000);  // Verify SRA (Shift Right Arithmetic)
+
+    // Test CSR read (mhartid)
+    asm volatile ("csrr %0, mhartid" : "=r"(res));
+80000d88:	f1402773          	csrr	a4,mhartid
+    if (result != expected) {
+80000d8c:	900dc7b7          	lui	a5,0x900dc
+80000d90:	0de78793          	addi	a5,a5,222 # 900dc0de <_stack_top+0x100bc0de>
+80000d94:	00f70863          	beq	a4,a5,80000da4 <testcase+0xd44>
+    *(volatile uint32_t*)TOHOST_ADDR = 0; // Signal failure to the simulation host
+80000d98:	802007b7          	lui	a5,0x80200
+80000d9c:	0007a023          	sw	zero,0(a5) # 80200000 <_stack_top+0x1e0000>
+        while(1);
+80000da0:	0000006f          	j	80000da0 <testcase+0xd40>
+    check(res, 0x900DC0DE);
+
+    
+
+    return 0;    
+}
+80000da4:	00012403          	lw	s0,0(sp)
+80000da8:	00000513          	li	a0,0
+80000dac:	00410113          	addi	sp,sp,4
+80000db0:	00008067          	ret
+
+Disassembly of section .text.startup:
+
+80000db4 <main>:
+
+uint32_t main() {
+80000db4:	fcc10113          	addi	sp,sp,-52
+    uint32_t operands[10] = {0x12345678, 
+80000db8:	00000797          	auipc	a5,0x0
+80000dbc:	08878793          	addi	a5,a5,136 # 80000e40 <main+0x8c>
+uint32_t main() {
+80000dc0:	02112823          	sw	ra,48(sp)
+80000dc4:	02812623          	sw	s0,44(sp)
+    uint32_t operands[10] = {0x12345678, 
+80000dc8:	0047a083          	lw	ra,4(a5)
+80000dcc:	0007a403          	lw	s0,0(a5)
+80000dd0:	0207a703          	lw	a4,32(a5)
+80000dd4:	0087a383          	lw	t2,8(a5)
+80000dd8:	00c7a283          	lw	t0,12(a5)
+80000ddc:	0107a303          	lw	t1,16(a5)
+80000de0:	0147a583          	lw	a1,20(a5)
+80000de4:	0187a603          	lw	a2,24(a5)
+80000de8:	01c7a683          	lw	a3,28(a5)
+80000dec:	0247a783          	lw	a5,36(a5)
+                            0x01234567, 
+                            0x89ABCDEF, 
+                            0xFEDCBA98, 
+                            0x76543210};
+    
+    testcase(operands);
+80000df0:	00010513          	mv	a0,sp
+    uint32_t operands[10] = {0x12345678, 
+80000df4:	00812023          	sw	s0,0(sp)
+80000df8:	00112223          	sw	ra,4(sp)
+80000dfc:	02e12023          	sw	a4,32(sp)
+80000e00:	02f12223          	sw	a5,36(sp)
+80000e04:	00712423          	sw	t2,8(sp)
+80000e08:	00512623          	sw	t0,12(sp)
+80000e0c:	00612823          	sw	t1,16(sp)
+80000e10:	00b12a23          	sw	a1,20(sp)
+80000e14:	00c12c23          	sw	a2,24(sp)
+80000e18:	00d12e23          	sw	a3,28(sp)
+    testcase(operands);
+80000e1c:	a44ff0ef          	jal	80000060 <testcase>
+
+    test_pass();
+
+    return 0;
+}
+80000e20:	03012083          	lw	ra,48(sp)
+80000e24:	02c12403          	lw	s0,44(sp)
+    *(volatile uint32_t*)TOHOST_ADDR = 1; // Signal success to the simulation host
+80000e28:	802007b7          	lui	a5,0x80200
+80000e2c:	00100713          	li	a4,1
+80000e30:	00e7a023          	sw	a4,0(a5) # 80200000 <_stack_top+0x1e0000>
+}
+80000e34:	00000513          	li	a0,0
+80000e38:	03410113          	addi	sp,sp,52
+80000e3c:	00008067          	ret
