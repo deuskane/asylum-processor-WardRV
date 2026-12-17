@@ -10,6 +10,7 @@
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026-04-06  1.0      mrosiere Created
+-- 2026-12-17  1.1      mrosiere SIM_RANDOM_INIT => true (simulation only)
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
@@ -51,7 +52,10 @@ begin
     generic map (
       WIDTH     => 32,
       DEPTH     => 32,
-      SYNC_READ => false
+      SYNC_READ => false,
+      -- Simulation only : the registers have a random content at power-on (the
+      -- program writes a register before it uses it ; a debugger reads them all)
+      SIM_RANDOM_INIT => true
     )
     port map (
       clk_i    => clk_i,
