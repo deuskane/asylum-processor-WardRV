@@ -55,6 +55,43 @@ sim_compliance_act3_sub_01            : ACT3 sub-01 testcase
 sim_compliance_act3_sw_align_01       : ACT3 sw-align-01 testcase
 sim_compliance_act3_xor_01            : ACT3 xor-01 testcase
 sim_compliance_act3_xori_01           : ACT3 xori-01 testcase
+sim_compliance_act3e_add_01           : ACT3 RV32E add-01 testcase
+sim_compliance_act3e_addi_01          : ACT3 RV32E addi-01 testcase
+sim_compliance_act3e_and_01           : ACT3 RV32E and-01 testcase
+sim_compliance_act3e_andi_01          : ACT3 RV32E andi-01 testcase
+sim_compliance_act3e_auipc_01         : ACT3 RV32E auipc-01 testcase
+sim_compliance_act3e_beq_01           : ACT3 RV32E beq-01 testcase
+sim_compliance_act3e_bge_01           : ACT3 RV32E bge-01 testcase
+sim_compliance_act3e_bgeu_01          : ACT3 RV32E bgeu-01 testcase
+sim_compliance_act3e_blt_01           : ACT3 RV32E blt-01 testcase
+sim_compliance_act3e_bltu_01          : ACT3 RV32E bltu-01 testcase
+sim_compliance_act3e_bne_01           : ACT3 RV32E bne-01 testcase
+sim_compliance_act3e_jal_01           : ACT3 RV32E jal-01 testcase
+sim_compliance_act3e_jalr_01          : ACT3 RV32E jalr-01 testcase
+sim_compliance_act3e_lb_align_01      : ACT3 RV32E lb-align-01 testcase
+sim_compliance_act3e_lbu_align_01     : ACT3 RV32E lbu-align-01 testcase
+sim_compliance_act3e_lh_align_01      : ACT3 RV32E lh-align-01 testcase
+sim_compliance_act3e_lhu_align_01     : ACT3 RV32E lhu-align-01 testcase
+sim_compliance_act3e_lui_01           : ACT3 RV32E lui-01 testcase
+sim_compliance_act3e_lw_align_01      : ACT3 RV32E lw-align-01 testcase
+sim_compliance_act3e_or_01            : ACT3 RV32E or-01 testcase
+sim_compliance_act3e_ori_01           : ACT3 RV32E ori-01 testcase
+sim_compliance_act3e_sb_align_01      : ACT3 RV32E sb-align-01 testcase
+sim_compliance_act3e_sh_align_01      : ACT3 RV32E sh-align-01 testcase
+sim_compliance_act3e_sll_01           : ACT3 RV32E sll-01 testcase
+sim_compliance_act3e_slli_01          : ACT3 RV32E slli-01 testcase
+sim_compliance_act3e_slt_01           : ACT3 RV32E slt-01 testcase
+sim_compliance_act3e_slti_01          : ACT3 RV32E slti-01 testcase
+sim_compliance_act3e_sltiu_01         : ACT3 RV32E sltiu-01 testcase
+sim_compliance_act3e_sltu_01          : ACT3 RV32E sltu-01 testcase
+sim_compliance_act3e_sra_01           : ACT3 RV32E sra-01 testcase
+sim_compliance_act3e_srai_01          : ACT3 RV32E srai-01 testcase
+sim_compliance_act3e_srl_01           : ACT3 RV32E srl-01 testcase
+sim_compliance_act3e_srli_01          : ACT3 RV32E srli-01 testcase
+sim_compliance_act3e_sub_01           : ACT3 RV32E sub-01 testcase
+sim_compliance_act3e_sw_align_01      : ACT3 RV32E sw-align-01 testcase
+sim_compliance_act3e_xor_01           : ACT3 RV32E xor-01 testcase
+sim_compliance_act3e_xori_01          : ACT3 RV32E xori-01 testcase
 sim_compliance_act4_i_add_00          : ACT4 I-add-00 testcase
 sim_compliance_act4_i_addi_00         : ACT4 I-addi-00 testcase
 sim_compliance_act4_i_and_00          : ACT4 I-and-00 testcase

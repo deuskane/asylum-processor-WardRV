@@ -120,6 +120,7 @@ filesets:
     files        :
       - sim/common/WardRV_vips.vhd
       - sim/common/tb_WardRV_pkg.vhd
+      - sim/common/tb_WardRV_mem_pkg.vhd
       - sim/wardrv/tb_WardRV.vhd
       - sim/wardrv/tb_WardRV_iss.vhd
       - esw/testcase/firmware.hex                                    : {file_type : user, copyto : firmware.hex}
@@ -454,6 +455,191 @@ filesets:
     files:
       - esw/compliance_act3/benchs/xori-01.hex       : {file_type : user, copyto : act3/xori-01.hex}
       - esw/compliance_act3/benchs/xori-01.signature : {file_type : user, copyto : act3/xori-01.signature}
+
+  files_act3e_add_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/add-01.hex       : {file_type : user, copyto : act3_rv32e/add-01.hex}
+      - esw/compliance_act3/benchs_rv32e/add-01.signature : {file_type : user, copyto : act3_rv32e/add-01.signature}
+
+  files_act3e_addi_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/addi-01.hex       : {file_type : user, copyto : act3_rv32e/addi-01.hex}
+      - esw/compliance_act3/benchs_rv32e/addi-01.signature : {file_type : user, copyto : act3_rv32e/addi-01.signature}
+
+  files_act3e_and_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/and-01.hex       : {file_type : user, copyto : act3_rv32e/and-01.hex}
+      - esw/compliance_act3/benchs_rv32e/and-01.signature : {file_type : user, copyto : act3_rv32e/and-01.signature}
+
+  files_act3e_andi_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/andi-01.hex       : {file_type : user, copyto : act3_rv32e/andi-01.hex}
+      - esw/compliance_act3/benchs_rv32e/andi-01.signature : {file_type : user, copyto : act3_rv32e/andi-01.signature}
+
+  files_act3e_auipc_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/auipc-01.hex       : {file_type : user, copyto : act3_rv32e/auipc-01.hex}
+      - esw/compliance_act3/benchs_rv32e/auipc-01.signature : {file_type : user, copyto : act3_rv32e/auipc-01.signature}
+
+  files_act3e_beq_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/beq-01.hex       : {file_type : user, copyto : act3_rv32e/beq-01.hex}
+      - esw/compliance_act3/benchs_rv32e/beq-01.signature : {file_type : user, copyto : act3_rv32e/beq-01.signature}
+
+  files_act3e_bge_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/bge-01.hex       : {file_type : user, copyto : act3_rv32e/bge-01.hex}
+      - esw/compliance_act3/benchs_rv32e/bge-01.signature : {file_type : user, copyto : act3_rv32e/bge-01.signature}
+
+  files_act3e_bgeu_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/bgeu-01.hex       : {file_type : user, copyto : act3_rv32e/bgeu-01.hex}
+      - esw/compliance_act3/benchs_rv32e/bgeu-01.signature : {file_type : user, copyto : act3_rv32e/bgeu-01.signature}
+
+  files_act3e_blt_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/blt-01.hex       : {file_type : user, copyto : act3_rv32e/blt-01.hex}
+      - esw/compliance_act3/benchs_rv32e/blt-01.signature : {file_type : user, copyto : act3_rv32e/blt-01.signature}
+
+  files_act3e_bltu_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/bltu-01.hex       : {file_type : user, copyto : act3_rv32e/bltu-01.hex}
+      - esw/compliance_act3/benchs_rv32e/bltu-01.signature : {file_type : user, copyto : act3_rv32e/bltu-01.signature}
+
+  files_act3e_bne_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/bne-01.hex       : {file_type : user, copyto : act3_rv32e/bne-01.hex}
+      - esw/compliance_act3/benchs_rv32e/bne-01.signature : {file_type : user, copyto : act3_rv32e/bne-01.signature}
+
+  files_act3e_jal_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/jal-01.hex       : {file_type : user, copyto : act3_rv32e/jal-01.hex}
+      - esw/compliance_act3/benchs_rv32e/jal-01.signature : {file_type : user, copyto : act3_rv32e/jal-01.signature}
+
+  files_act3e_jalr_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/jalr-01.hex       : {file_type : user, copyto : act3_rv32e/jalr-01.hex}
+      - esw/compliance_act3/benchs_rv32e/jalr-01.signature : {file_type : user, copyto : act3_rv32e/jalr-01.signature}
+
+  files_act3e_lb_align_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/lb-align-01.hex       : {file_type : user, copyto : act3_rv32e/lb-align-01.hex}
+      - esw/compliance_act3/benchs_rv32e/lb-align-01.signature : {file_type : user, copyto : act3_rv32e/lb-align-01.signature}
+
+  files_act3e_lbu_align_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/lbu-align-01.hex       : {file_type : user, copyto : act3_rv32e/lbu-align-01.hex}
+      - esw/compliance_act3/benchs_rv32e/lbu-align-01.signature : {file_type : user, copyto : act3_rv32e/lbu-align-01.signature}
+
+  files_act3e_lh_align_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/lh-align-01.hex       : {file_type : user, copyto : act3_rv32e/lh-align-01.hex}
+      - esw/compliance_act3/benchs_rv32e/lh-align-01.signature : {file_type : user, copyto : act3_rv32e/lh-align-01.signature}
+
+  files_act3e_lhu_align_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/lhu-align-01.hex       : {file_type : user, copyto : act3_rv32e/lhu-align-01.hex}
+      - esw/compliance_act3/benchs_rv32e/lhu-align-01.signature : {file_type : user, copyto : act3_rv32e/lhu-align-01.signature}
+
+  files_act3e_lui_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/lui-01.hex       : {file_type : user, copyto : act3_rv32e/lui-01.hex}
+      - esw/compliance_act3/benchs_rv32e/lui-01.signature : {file_type : user, copyto : act3_rv32e/lui-01.signature}
+
+  files_act3e_lw_align_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/lw-align-01.hex       : {file_type : user, copyto : act3_rv32e/lw-align-01.hex}
+      - esw/compliance_act3/benchs_rv32e/lw-align-01.signature : {file_type : user, copyto : act3_rv32e/lw-align-01.signature}
+
+  files_act3e_or_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/or-01.hex       : {file_type : user, copyto : act3_rv32e/or-01.hex}
+      - esw/compliance_act3/benchs_rv32e/or-01.signature : {file_type : user, copyto : act3_rv32e/or-01.signature}
+
+  files_act3e_ori_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/ori-01.hex       : {file_type : user, copyto : act3_rv32e/ori-01.hex}
+      - esw/compliance_act3/benchs_rv32e/ori-01.signature : {file_type : user, copyto : act3_rv32e/ori-01.signature}
+
+  files_act3e_sb_align_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/sb-align-01.hex       : {file_type : user, copyto : act3_rv32e/sb-align-01.hex}
+      - esw/compliance_act3/benchs_rv32e/sb-align-01.signature : {file_type : user, copyto : act3_rv32e/sb-align-01.signature}
+
+  files_act3e_sh_align_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/sh-align-01.hex       : {file_type : user, copyto : act3_rv32e/sh-align-01.hex}
+      - esw/compliance_act3/benchs_rv32e/sh-align-01.signature : {file_type : user, copyto : act3_rv32e/sh-align-01.signature}
+
+  files_act3e_sll_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/sll-01.hex       : {file_type : user, copyto : act3_rv32e/sll-01.hex}
+      - esw/compliance_act3/benchs_rv32e/sll-01.signature : {file_type : user, copyto : act3_rv32e/sll-01.signature}
+
+  files_act3e_slli_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/slli-01.hex       : {file_type : user, copyto : act3_rv32e/slli-01.hex}
+      - esw/compliance_act3/benchs_rv32e/slli-01.signature : {file_type : user, copyto : act3_rv32e/slli-01.signature}
+
+  files_act3e_slt_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/slt-01.hex       : {file_type : user, copyto : act3_rv32e/slt-01.hex}
+      - esw/compliance_act3/benchs_rv32e/slt-01.signature : {file_type : user, copyto : act3_rv32e/slt-01.signature}
+
+  files_act3e_slti_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/slti-01.hex       : {file_type : user, copyto : act3_rv32e/slti-01.hex}
+      - esw/compliance_act3/benchs_rv32e/slti-01.signature : {file_type : user, copyto : act3_rv32e/slti-01.signature}
+
+  files_act3e_sltiu_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/sltiu-01.hex       : {file_type : user, copyto : act3_rv32e/sltiu-01.hex}
+      - esw/compliance_act3/benchs_rv32e/sltiu-01.signature : {file_type : user, copyto : act3_rv32e/sltiu-01.signature}
+
+  files_act3e_sltu_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/sltu-01.hex       : {file_type : user, copyto : act3_rv32e/sltu-01.hex}
+      - esw/compliance_act3/benchs_rv32e/sltu-01.signature : {file_type : user, copyto : act3_rv32e/sltu-01.signature}
+
+  files_act3e_sra_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/sra-01.hex       : {file_type : user, copyto : act3_rv32e/sra-01.hex}
+      - esw/compliance_act3/benchs_rv32e/sra-01.signature : {file_type : user, copyto : act3_rv32e/sra-01.signature}
+
+  files_act3e_srai_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/srai-01.hex       : {file_type : user, copyto : act3_rv32e/srai-01.hex}
+      - esw/compliance_act3/benchs_rv32e/srai-01.signature : {file_type : user, copyto : act3_rv32e/srai-01.signature}
+
+  files_act3e_srl_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/srl-01.hex       : {file_type : user, copyto : act3_rv32e/srl-01.hex}
+      - esw/compliance_act3/benchs_rv32e/srl-01.signature : {file_type : user, copyto : act3_rv32e/srl-01.signature}
+
+  files_act3e_srli_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/srli-01.hex       : {file_type : user, copyto : act3_rv32e/srli-01.hex}
+      - esw/compliance_act3/benchs_rv32e/srli-01.signature : {file_type : user, copyto : act3_rv32e/srli-01.signature}
+
+  files_act3e_sub_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/sub-01.hex       : {file_type : user, copyto : act3_rv32e/sub-01.hex}
+      - esw/compliance_act3/benchs_rv32e/sub-01.signature : {file_type : user, copyto : act3_rv32e/sub-01.signature}
+
+  files_act3e_sw_align_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/sw-align-01.hex       : {file_type : user, copyto : act3_rv32e/sw-align-01.hex}
+      - esw/compliance_act3/benchs_rv32e/sw-align-01.signature : {file_type : user, copyto : act3_rv32e/sw-align-01.signature}
+
+  files_act3e_xor_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/xor-01.hex       : {file_type : user, copyto : act3_rv32e/xor-01.hex}
+      - esw/compliance_act3/benchs_rv32e/xor-01.signature : {file_type : user, copyto : act3_rv32e/xor-01.signature}
+
+  files_act3e_xori_01:
+    files:
+      - esw/compliance_act3/benchs_rv32e/xori-01.hex       : {file_type : user, copyto : act3_rv32e/xori-01.hex}
+      - esw/compliance_act3/benchs_rv32e/xori-01.signature : {file_type : user, copyto : act3_rv32e/xori-01.signature}
 
   files_act4_i_add_00:
     files:
@@ -1436,6 +1622,228 @@ targets:
   #---------------------------------------
   # Compliance Testcases : ACT4 (riscv-arch-test 4.1.0, self-checking)
   #---------------------------------------
+  sim_compliance_act3e_add_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_add_01]
+    description: ACT3 RV32E add-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/add-01.hex, GOLDEN_FILE=act3_rv32e/add-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_addi_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_addi_01]
+    description: ACT3 RV32E addi-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/addi-01.hex, GOLDEN_FILE=act3_rv32e/addi-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_and_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_and_01]
+    description: ACT3 RV32E and-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/and-01.hex, GOLDEN_FILE=act3_rv32e/and-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_andi_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_andi_01]
+    description: ACT3 RV32E andi-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/andi-01.hex, GOLDEN_FILE=act3_rv32e/andi-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_auipc_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_auipc_01]
+    description: ACT3 RV32E auipc-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/auipc-01.hex, GOLDEN_FILE=act3_rv32e/auipc-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_beq_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_beq_01]
+    description: ACT3 RV32E beq-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/beq-01.hex, GOLDEN_FILE=act3_rv32e/beq-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_bge_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_bge_01]
+    description: ACT3 RV32E bge-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/bge-01.hex, GOLDEN_FILE=act3_rv32e/bge-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_bgeu_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_bgeu_01]
+    description: ACT3 RV32E bgeu-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/bgeu-01.hex, GOLDEN_FILE=act3_rv32e/bgeu-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_blt_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_blt_01]
+    description: ACT3 RV32E blt-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/blt-01.hex, GOLDEN_FILE=act3_rv32e/blt-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_bltu_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_bltu_01]
+    description: ACT3 RV32E bltu-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/bltu-01.hex, GOLDEN_FILE=act3_rv32e/bltu-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_bne_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_bne_01]
+    description: ACT3 RV32E bne-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/bne-01.hex, GOLDEN_FILE=act3_rv32e/bne-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_jal_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_jal_01]
+    description: ACT3 RV32E jal-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/jal-01.hex, GOLDEN_FILE=act3_rv32e/jal-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_jalr_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_jalr_01]
+    description: ACT3 RV32E jalr-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/jalr-01.hex, GOLDEN_FILE=act3_rv32e/jalr-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_lb_align_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_lb_align_01]
+    description: ACT3 RV32E lb-align-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/lb-align-01.hex, GOLDEN_FILE=act3_rv32e/lb-align-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_lbu_align_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_lbu_align_01]
+    description: ACT3 RV32E lbu-align-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/lbu-align-01.hex, GOLDEN_FILE=act3_rv32e/lbu-align-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_lh_align_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_lh_align_01]
+    description: ACT3 RV32E lh-align-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/lh-align-01.hex, GOLDEN_FILE=act3_rv32e/lh-align-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_lhu_align_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_lhu_align_01]
+    description: ACT3 RV32E lhu-align-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/lhu-align-01.hex, GOLDEN_FILE=act3_rv32e/lhu-align-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_lui_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_lui_01]
+    description: ACT3 RV32E lui-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/lui-01.hex, GOLDEN_FILE=act3_rv32e/lui-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_lw_align_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_lw_align_01]
+    description: ACT3 RV32E lw-align-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/lw-align-01.hex, GOLDEN_FILE=act3_rv32e/lw-align-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_or_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_or_01]
+    description: ACT3 RV32E or-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/or-01.hex, GOLDEN_FILE=act3_rv32e/or-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_ori_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_ori_01]
+    description: ACT3 RV32E ori-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/ori-01.hex, GOLDEN_FILE=act3_rv32e/ori-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_sb_align_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_sb_align_01]
+    description: ACT3 RV32E sb-align-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/sb-align-01.hex, GOLDEN_FILE=act3_rv32e/sb-align-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_sh_align_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_sh_align_01]
+    description: ACT3 RV32E sh-align-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/sh-align-01.hex, GOLDEN_FILE=act3_rv32e/sh-align-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_sll_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_sll_01]
+    description: ACT3 RV32E sll-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/sll-01.hex, GOLDEN_FILE=act3_rv32e/sll-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_slli_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_slli_01]
+    description: ACT3 RV32E slli-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/slli-01.hex, GOLDEN_FILE=act3_rv32e/slli-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_slt_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_slt_01]
+    description: ACT3 RV32E slt-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/slt-01.hex, GOLDEN_FILE=act3_rv32e/slt-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_slti_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_slti_01]
+    description: ACT3 RV32E slti-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/slti-01.hex, GOLDEN_FILE=act3_rv32e/slti-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_sltiu_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_sltiu_01]
+    description: ACT3 RV32E sltiu-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/sltiu-01.hex, GOLDEN_FILE=act3_rv32e/sltiu-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_sltu_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_sltu_01]
+    description: ACT3 RV32E sltu-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/sltu-01.hex, GOLDEN_FILE=act3_rv32e/sltu-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_sra_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_sra_01]
+    description: ACT3 RV32E sra-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/sra-01.hex, GOLDEN_FILE=act3_rv32e/sra-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_srai_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_srai_01]
+    description: ACT3 RV32E srai-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/srai-01.hex, GOLDEN_FILE=act3_rv32e/srai-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_srl_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_srl_01]
+    description: ACT3 RV32E srl-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/srl-01.hex, GOLDEN_FILE=act3_rv32e/srl-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_srli_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_srli_01]
+    description: ACT3 RV32E srli-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/srli-01.hex, GOLDEN_FILE=act3_rv32e/srli-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_sub_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_sub_01]
+    description: ACT3 RV32E sub-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/sub-01.hex, GOLDEN_FILE=act3_rv32e/sub-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_sw_align_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_sw_align_01]
+    description: ACT3 RV32E sw-align-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/sw-align-01.hex, GOLDEN_FILE=act3_rv32e/sw-align-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_xor_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_xor_01]
+    description: ACT3 RV32E xor-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/xor-01.hex, GOLDEN_FILE=act3_rv32e/xor-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
+  sim_compliance_act3e_xori_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3e_xori_01]
+    description: ACT3 RV32E xori-01 testcase
+    parameters: [RV32E=true, FIRMWARE_FILE=act3_rv32e/xori-01.hex, GOLDEN_FILE=act3_rv32e/xori-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3_RV32E, VERBOSE=false]
+
   sim_compliance_act4_i_add_00:
     << : *sim
     filesets_append : [files_sim, files_act4_i_add_00]
@@ -1765,7 +2173,7 @@ parameters :
     paramtype   : generic
 
   TEST_ENV :
-    description : Test environment (ACT3 tohost + signature, ACT4 self-checking)
+    description : Test environment (ACT3 or ACT3_RV32E tohost + signature, ACT4 self-checking)
     datatype    : str
     default     : ACT3
     paramtype   : generic

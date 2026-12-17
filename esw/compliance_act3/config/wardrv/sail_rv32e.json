@@ -1,0 +1,6 @@
+// Sail configuration of the RV32E suite : added to sail_rv32i.json
+{
+  "base": {
+    "E": true
+  }
+}
