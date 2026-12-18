@@ -42,9 +42,15 @@ CAPI=2:
 # 2026-11-24  1.5.0    mrosiere tb : sim_dbg_openocd_* on the OpenOCD co-simulation kit
 #                               (asylum:verification:openocd >= 1.0.0, port 9824),
 #                               GDB helpers gdb_lib.py in the default target
+# 2026-12-18  1.6.0    mrosiere fsm : generic RV32E (16 registers), CSR misa
+#                               read-only ; debug : RV32E (x16 to x31 do not
+#                               exist) ; regfile : SIM_RANDOM_INIT (OpenOCD
+#                               co-simulations, asylum:component:ram >= 1.4.0) ;
+#                               tb : sparse memory and program files, ACT3 and
+#                               ACT4 suites RV32E (76 targets)
 #-----------------------------------------------------------------------------
 
-name        : asylum:processor:WardRV:1.5.0
+name        : asylum:processor:WardRV:1.6.0
 description : WardRV - Academic RISCV processor
 
 #=========================================
