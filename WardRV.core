@@ -59,7 +59,7 @@ CAPI=2:
 #                               S_BRANCH_DECISION
 # 2026-12-18  1.8.2    mrosiere fsm : generic SHIFT_STEP, shifts of at most
 #                               SHIFT_STEP bits per cycle (smaller shifter)
-# 2026-12-18  1.8.3    mrosiere fsm : generic ALU_WIDTH (8, 16, 32), the ALU
+# 2026-12-18  1.8.3    mrosiere fsm : generic ALU_WIDTH (8 or 32), the ALU
 #                               computes one slice per cycle ; 8 bits : data
 #                               accesses byte by byte, no dmem2sbi ; debug
 #                               memory : byte writes
@@ -1374,15 +1374,10 @@ targets:
     description     : SHIFT_STEP 1 - ACT4 I-srai-00 testcase
     parameters      : [FIRMWARE_FILE=act4/I-srai-00.hex, TEST_ENV=ACT4, SHIFT_STEP=1, VERBOSE=false]
   #---------------------------------------
-  # ALU of 8 / 16 bits (ALU_WIDTH) : one slice per cycle. The ACT4 tests of
+  # ALU of 8 bits (ALU_WIDTH) : one slice per cycle. The ACT4 tests of
   # the operations that link the slices (carry, flags, shifted bits, pc + 4)
   # and of the loads / stores (8 bits : one request per byte)
   #---------------------------------------
-  sim_alu16_basic:
-    << : *sim
-    description     : ALU_WIDTH 16 - Basic testcase
-    parameters      : [FIRMWARE_FILE=firmware.hex, ALU_WIDTH=16, VERBOSE=false]
-
   sim_alu8_basic:
     << : *sim
     description     : ALU_WIDTH 8 - Basic testcase
@@ -2906,7 +2901,7 @@ parameters :
     paramtype   : generic
 
   ALU_WIDTH :
-    description : Bits computed by the ALU per cycle (8, 16 or 32)
+    description : Bits computed by the ALU per cycle (8 or 32)
     datatype    : int
     default     : 32
     paramtype   : generic

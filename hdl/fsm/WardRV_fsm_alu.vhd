@@ -61,7 +61,7 @@ use     asylum.logic_pkg.all;
 
 entity WardRV_fsm_alu is
   generic (
-    ALU_WIDTH  : positive := 32; -- Bits computed per cycle (8, 16 or 32)
+    ALU_WIDTH  : positive := 32; -- Bits computed per cycle (8 or 32)
     SHIFT_STEP : positive := 32  -- Largest shift of a cycle (1, 2, 4, 8, 16 or 32, at most ALU_WIDTH)
   );
   port (

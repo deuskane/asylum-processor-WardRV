@@ -34,7 +34,7 @@
 --                               per cycle, S_EXECUTE, S_BRANCH_DECISION and
 --                               S_WRITEBACK last one cycle per slice
 -- 2026-12-18  1.11     mrosiere ALU_WIDTH = 8 : data accesses of one byte per
---                               request
+--                               request ; ALU_WIDTH 8 or 32 only
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -56,7 +56,7 @@ entity WardRV_fsm is
     RESET_ADDR : std_logic_vector(31 downto 0) := (others => '0');
     RV32E      : boolean                       := false; -- RV32E base (16 registers) instead of RV32I
     ZICSR      : boolean                       := true;  -- Zicsr : CSRs, interrupt (needed by the debug options)
-    ALU_WIDTH  : positive                      := 32;    -- Bits computed by the ALU per cycle (8, 16 or 32)
+    ALU_WIDTH  : positive                      := 32;    -- Bits computed by the ALU per cycle (8 or 32)
     SHIFT_STEP : positive                      := 32;    -- Bits shifted per cycle (1, 2, 4, 8, 16 or 32 : one cycle), limited to ALU_WIDTH
     VERBOSE    : boolean                       := true;
 
@@ -563,8 +563,9 @@ begin
     end process;
   end generate gen_slices_n;
 
-  assert ALU_WIDTH = 8 or ALU_WIDTH = 16 or ALU_WIDTH = 32
-    report "WardRV_fsm : ALU_WIDTH must be 8, 16 or 32"
+  -- 8 : data accesses byte by byte, no bridge to the SBI bus ; 32 : one cycle
+  assert ALU_WIDTH = 8 or ALU_WIDTH = 32
+    report "WardRV_fsm : ALU_WIDTH must be 8 or 32"
     severity failure;
 
   inst_alu : entity asylum.WardRV_fsm_alu

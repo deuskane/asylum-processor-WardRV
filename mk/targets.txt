@@ -17,7 +17,6 @@ lint_ghdl_synth_picosoc               : Synthesis check of WardRV_wrapper, PicoS
 lint_ghdl_synth_rv32e                 : Synthesis check of WardRV_wrapper, RV32E core with debug unit
 lint_ghdl_synth_shift4                : Synthesis check of WardRV_wrapper, shifts of 4 bits per cycle
 sim                                   : default rule to sim (DON'T RUN)
-sim_alu16_basic                       : ALU_WIDTH 16 - Basic testcase
 sim_alu8_act4_i_add_00                : ALU_WIDTH 8 - ACT4 I-add-00 testcase
 sim_alu8_act4_i_auipc_00              : ALU_WIDTH 8 - ACT4 I-auipc-00 testcase
 sim_alu8_act4_i_beq_00                : ALU_WIDTH 8 - ACT4 I-beq-00 testcase

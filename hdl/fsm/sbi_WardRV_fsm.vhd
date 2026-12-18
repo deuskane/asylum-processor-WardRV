@@ -37,7 +37,7 @@ entity sbi_WardRV_fsm is
      RESET_ADDR        : std_logic_vector(31 downto 0) := (others => '0');
      RV32E             : boolean := false; -- RV32E base (16 registers) instead of RV32I
      ZICSR             : boolean := true;  -- Zicsr : CSRs, interrupt (needed by the debug options)
-     ALU_WIDTH         : positive := 32;   -- Bits computed by the ALU per cycle (8, 16 or 32)
+     ALU_WIDTH         : positive := 32;   -- Bits computed by the ALU per cycle (8 or 32)
      SHIFT_STEP        : positive := 32;   -- Bits shifted per cycle (1, 2, 4, 8, 16 or 32 : one cycle), limited to ALU_WIDTH
      IADDR_WIDTH       : natural := 32;
      IADDR_ALIGN_BITS  : natural := 0;  -- byte address : IADDR_WIDTH + IADDR_ALIGN_BITS <= 32
