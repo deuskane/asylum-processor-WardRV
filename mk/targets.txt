@@ -273,7 +273,7 @@ syn_debug_max                         : Synthesis (Artix-7, sky130) of WardRV_wr
 syn_default                           : Synthesis (Artix-7, sky130) of WardRV_wrapper, core without debug unit (default generics)
 syn_nozicsr                           : Synthesis (Artix-7, sky130) of WardRV_wrapper, core without Zicsr
 syn_rv32e                             : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without debug unit
-syn_rv32e_nozicsr                     : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr (smallest core)
-syn_rv32e_nozicsr_alu8                : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr, ALU of 8 bits
+syn_rv32e_nozicsr                     : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr
+syn_rv32e_nozicsr_alu8                : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr, ALU of 8 bits (smallest core)
 syn_rv32e_nozicsr_shift1              : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr, shifts of one bit per cycle
 

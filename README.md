@@ -249,14 +249,14 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 
 | Configuration | LUT¹ | LUTRAM¹ | FF¹ | CARRY4¹ | MUXF7/F8¹ | BRAM¹ | DSP¹ | Area² (µm²) | kGE³ |
 |---|---|---|---|---|---|---|---|---|---|
-| `syn_default` (core, no debug unit) | 1200 | 24 | 293 | 13 | 257 | 0 | 0 | 58742.60 | 15.650 |
-| `syn_rv32e` (the same with `RV32E`) | 1203 | 24 | 293 | 16 | 277 | 0 | 0 | 40186.00 | 10.706 |
-| `syn_nozicsr` (core without Zicsr) | 915 | 24 | 188 | 10 | 327 | 0 | 0 | 52659.20 | 14.029 |
-| `syn_rv32e_nozicsr` (`RV32E` without Zicsr: the smallest core) | 915 | 24 | 188 | 10 | 332 | 0 | 0 | 33961.30 | 9.048 |
-| `syn_rv32e_nozicsr_shift1` (the same with `SHIFT_STEP = 1`) | 773 | 24 | 194 | 12 | 215 | 0 | 0 | 34329.20 | 9.146 |
-| `syn_rv32e_nozicsr_alu8` (the same with `ALU_WIDTH = 8`: data accesses byte by byte, no `dmem2sbi`) | 528 | 24 | 159 | 6 | 111 | 0 | 0 | 29370.70 | 7.825 |
-| `syn_debug` (debug unit: program buffer 2, 2 data, no trigger, no SBA) | 2048 | 24 | 748 | 20 | 354 | 0 | 0 | 82311.40 | 21.929 |
-| `syn_debug_max` (program buffer 16, 12 data, 8 triggers with ranges, SBA, every option) | 4643 | 24 | 1990 | 133 | 555 | 0 | 0 | 155329.00 | 41.381 |
+| `syn_default` (core, no debug unit) | 1125 | 24 | 293 | 13 | 227 | 0 | 0 | 59012.80 | 15.722 |
+| `syn_rv32e` (the same with `RV32E`) | 1172 | 24 | 293 | 16 | 287 | 0 | 0 | 40237.30 | 10.720 |
+| `syn_nozicsr` (core without Zicsr) | 915 | 24 | 188 | 10 | 353 | 0 | 0 | 52726.80 | 14.047 |
+| `syn_rv32e_nozicsr` (`RV32E` without Zicsr) | 912 | 24 | 188 | 10 | 351 | 0 | 0 | 33942.60 | 9.043 |
+| `syn_rv32e_nozicsr_shift1` (the same with `SHIFT_STEP = 1`) | 815 | 24 | 194 | 12 | 279 | 0 | 0 | 34317.90 | 9.143 |
+| `syn_rv32e_nozicsr_alu8` (the same with `ALU_WIDTH = 8`: data accesses byte by byte, no `dmem2sbi`; the smallest core) | 528 | 24 | 159 | 6 | 111 | 0 | 0 | 29370.70 | 7.825 |
+| `syn_debug` (debug unit: program buffer 2, 2 data, no trigger, no SBA) | 2065 | 24 | 748 | 20 | 406 | 0 | 0 | 82175.10 | 21.892 |
+| `syn_debug_max` (program buffer 16, 12 data, 8 triggers with ranges, SBA, every option) | 4720 | 24 | 1990 | 133 | 642 | 0 | 0 | 155374.00 | 41.393 |
 
 ¹ Xilinx Artix-7 (LUT6), Yosys 0.33 `synth_xilinx -flatten -noiopad -noclkbuf`, before place and route: every cell of the netlist is counted, Vivado may differ. Identical cells are merged as a vendor tool does (`opt_merge -share_all`): the inverters of an active-low reset net become one; every remaining cell is counted, an `INV` as a `LUT1`. The register file (`ram_1r1w`, 32 x 32 bits, asynchronous read) is in LUTRAM, not in BRAM.
 
@@ -657,8 +657,8 @@ To run a list of scenarios, build the testbench once, then run the list without 
 
 ```bash
 make sim_dbg_system                          # build and elaboration (TESTS_LIST empty)
-fusesoc --cores-root . run --build-root build --no-export --run --target sim_dbg_system asylum:processor:WardRV:1.8.2 --TESTS_LIST=halt_resume,step,halt_resume
-fusesoc --cores-root . run --build-root build --no-export --run --target sim_dbg_system asylum:processor:WardRV:1.8.2 --TESTS_LIST=trigger_ge,trigger_lt --TRIGGER_RANGE_ENABLE=true
+fusesoc --cores-root . run --build-root build --no-export --run --target sim_dbg_system asylum:processor:WardRV:1.8.3 --TESTS_LIST=halt_resume,step,halt_resume
+fusesoc --cores-root . run --build-root build --no-export --run --target sim_dbg_system asylum:processor:WardRV:1.8.3 --TESTS_LIST=trigger_ge,trigger_lt --TRIGGER_RANGE_ENABLE=true
 ```
 
 To add a scenario: a `tb_<tb>_<name>_pkg.vhd` with its procedure `run`, its name in `C_TESTS` and its case in `run_test` of the `tests_pkg`, the file in the `files_sim_debug` fileset and a `sim_dbg_<tb>_<name>` target in [WardRV.core](WardRV.core), then `make mk/targets.txt` and `make ci_generate`.

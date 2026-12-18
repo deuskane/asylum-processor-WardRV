@@ -59,9 +59,13 @@ CAPI=2:
 #                               S_BRANCH_DECISION
 # 2026-12-18  1.8.2    mrosiere fsm : generic SHIFT_STEP, shifts of at most
 #                               SHIFT_STEP bits per cycle (smaller shifter)
+# 2026-12-18  1.8.3    mrosiere fsm : generic ALU_WIDTH (8, 16, 32), the ALU
+#                               computes one slice per cycle ; 8 bits : data
+#                               accesses byte by byte, no dmem2sbi ; debug
+#                               memory : byte writes
 #-----------------------------------------------------------------------------
 
-name        : asylum:processor:WardRV:1.8.2
+name        : asylum:processor:WardRV:1.8.3
 description : WardRV - Academic RISCV processor
 
 #=========================================
@@ -1237,7 +1241,7 @@ targets:
   syn_rv32e_nozicsr :
   #---------------------------------------
     << : *syn
-    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr (smallest core)
+    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr
     parameters      :
       - RV32E=true
       - ZICSR=false
@@ -1255,7 +1259,7 @@ targets:
   syn_rv32e_nozicsr_alu8 :
   #---------------------------------------
     << : *syn
-    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr, ALU of 8 bits
+    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr, ALU of 8 bits (smallest core)
     parameters      :
       - RV32E=true
       - ZICSR=false
