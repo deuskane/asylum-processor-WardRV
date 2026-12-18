@@ -49,6 +49,7 @@ use     work.tb_WardRV_pkg.all;
 entity tb_WardRV_openocd is
   generic (
     RV32E                   : boolean  := false
+   ;ALU_WIDTH               : positive := 32
    ;PROGBUF_SIZE            : natural  := 2
    ;DATA_COUNT              : positive := 2
    ;SBA_ENABLE              : boolean  := true
@@ -104,6 +105,7 @@ begin  -- architecture sim
     (HARTID              => C_HARTID
     ,RESET_ADDR          => C_FIRMWARE_ADDR
     ,RV32E               => RV32E
+    ,ALU_WIDTH           => ALU_WIDTH
     ,VERBOSE             => VERBOSE
     ,DEBUG_ENABLE        => true
     ,NB_TRIGGERS         => NB_TRIGGERS

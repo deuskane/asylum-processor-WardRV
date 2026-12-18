@@ -40,6 +40,7 @@ entity tb_WardRV is
     VERBOSE        : boolean := false;
     RV32E          : boolean := false; -- RV32E core (16 registers), MODEL FSM only
     ZICSR          : boolean := true;  -- Zicsr, MODEL FSM only
+    ALU_WIDTH      : positive := 32;   -- Bits computed by the ALU per cycle, MODEL FSM only
     SHIFT_STEP     : positive := 32;   -- Bits shifted per cycle, MODEL FSM only
     MODEL          : string  := "FSM"; -- Options: "ISS", "FSM"
     TEST_ENV       : string  := "ACT3" -- Options: "ACT3" (tohost + signature), "ACT3_RV32E" (the same, other address of tohost), "ACT4" (self-checking)
@@ -52,7 +53,8 @@ architecture rtl of tb_WardRV is
   constant C_IS_ACT4    : boolean := TEST_ENV = "ACT4";
   constant C_TOHOST     : std_logic_vector(31 downto 0) := sel(TEST_ENV = "ACT3_RV32E", C_RV32E_TOHOST_ADDR, C_TOHOST_ADDR);
   constant C_BASE_ADDR  : std_logic_vector(31 downto 0) := sel(C_IS_ACT4, C_ACT4_FIRMWARE_ADDR, C_FIRMWARE_ADDR);
-  constant C_TIMEOUT    : time    := sel(C_IS_ACT4, C_ACT4_SIM_TIMEOUT, C_SIM_TIMEOUT  );
+  -- A narrow ALU (ALU_WIDTH < 32) takes more cycles per instruction
+  constant C_TIMEOUT    : time    := sel(C_IS_ACT4, C_ACT4_SIM_TIMEOUT, C_SIM_TIMEOUT  ) * (32 / ALU_WIDTH);
 
   -- Signals
   signal clk_i       : std_logic := '0';
@@ -126,6 +128,7 @@ begin
         RESET_ADDR => C_BASE_ADDR,
         RV32E      => RV32E,
         ZICSR      => ZICSR,
+        ALU_WIDTH  => ALU_WIDTH,
         SHIFT_STEP => SHIFT_STEP,
         VERBOSE    => true
       )
