@@ -42,6 +42,10 @@
 --                               that writes the pc (S_WRITEBACK, S_TRAP) :
 --                               S_FETCH lasts one cycle less ; S_DEBUG after a
 --                               debug mode entry / exit
+-- 2026-12-19  1.14     mrosiere S_FETCH and S_DECODE merged into
+--                               S_FETCH_DECODE : rs1 is read when the
+--                               instruction arrives (synchronous instruction
+--                               memory)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -128,8 +132,7 @@ architecture behavioural of WardRV_fsm is
   -- FSM states representing the standard RISC-V instruction cycle phases.
   -- This multi-cycle design explicitly separates these phases into distinct states.
   type state_t is (S_RESET,
-                   S_FETCH, 
-                   S_DECODE, 
+                   S_FETCH_DECODE,
                    S_EXECUTE,
                    S_MEMORY, 
                    S_WRITEBACK,
@@ -140,8 +143,8 @@ architecture behavioural of WardRV_fsm is
   signal state_r_next               : state_t;
 
   signal state_is_reset             : std_logic;
-  signal state_is_fetch             : std_logic;
-  signal state_is_decode            : std_logic;
+  signal state_is_fetch_decode      : std_logic;
+  signal inst_ready                 : std_logic; -- S_FETCH_DECODE, the instruction arrives
   signal state_is_execute           : std_logic;
   signal state_is_memory            : std_logic;
   signal state_is_writeback         : std_logic;
@@ -271,7 +274,7 @@ architecture behavioural of WardRV_fsm is
   signal alu_src_b_sel              : alu_src_b_sel_t;
   signal rs_re                      : std_logic;                     -- Register file : one read port
   signal rs_addr                    : std_logic_vector(4 downto 0);
-  signal rs_val                     : std_logic_vector(31 downto 0); -- rs1 in S_DECODE, rs2 after it
+  signal rs_val                     : std_logic_vector(31 downto 0); -- rs1 in S_FETCH_DECODE, rs2 after it
   -- synthesis translate_off
   signal rs1_report_r               : std_logic_vector(31 downto 0); -- Simulation trace only
   signal pc_report_r                : std_logic_vector(31 downto 0); -- Simulation trace only (pc_r gets pc + 4 slice by slice)
@@ -315,9 +318,11 @@ begin
   );
 
   -- The request (imem_valid, FSM process) goes out in the cycle before
-  -- S_FETCH, at the address that the pc gets at the end of this cycle
-  -- (S_WRITEBACK : next pc, S_TRAP : mtvec), and is held in S_FETCH until
-  -- the instruction is ready. A debug mode entry / exit changes the pc and
+  -- S_FETCH_DECODE, at the address that the pc gets at the end of this cycle
+  -- (S_WRITEBACK : next pc, S_TRAP : mtvec), and is held in S_FETCH_DECODE
+  -- until the instruction is ready. The instruction memory is synchronous
+  -- (the instruction comes one cycle after the request at the earliest) :
+  -- rs1 is read from the instruction that arrives. A debug mode entry / exit changes the pc and
   -- the debug mode at once : the request waits for S_DEBUG (the debug mode
   -- selects the memory).
   imem_addr  <= pc_r_next when pc_r_we = '1' else pc_r;
@@ -449,10 +454,12 @@ begin
                       csr_rdata    when dec_rd_src = RD_SRC_CSR      else
                       alu_res_r; --when dec_rd_src = RD_SRC_ALU      else
                       
-  -- One read port : rs1 in S_DECODE (kept in alu_res_r), rs2 after it
-  -- (S_EXECUTE, and the data of a store in S_MEMORY)
-  rs_re            <= dec_rs1_re   when state_is_decode = '1' else dec_rs2_re;
-  rs_addr          <= dec_rs1_addr when state_is_decode = '1' else dec_rs2_addr;
+  -- One read port : rs1 when the instruction arrives (S_FETCH_DECODE, from
+  -- the memory : inst_r is written at the end of this cycle, kept in
+  -- alu_res_r), rs2 after it (S_EXECUTE, and the data of a store in S_MEMORY)
+  inst_ready       <= state_is_fetch_decode and imem_ready;
+  rs_re            <= reads_rs1(imem_tgt.inst, ZICSR) and imem_ready when state_is_fetch_decode = '1' else dec_rs2_re;
+  rs_addr          <= imem_tgt.inst(19 downto 15)                   when state_is_fetch_decode = '1' else dec_rs2_addr;
 
   inst_regfile : entity asylum.WardRV_fsm_regfile
   generic map (
@@ -509,7 +516,7 @@ begin
           alu_src_b_sel <= dec_alu_src_b_sel;
         end if;
 
-      -- Normal Execution (S_FETCH, S_DECODE, S_MEMORY): ALU sources and operation determined by instruction type
+      -- Normal Execution (S_FETCH_DECODE, S_MEMORY): ALU sources and operation determined by instruction type
       when others => 
         alu_op        <= dec_alu_op;
         alu_src_a_sel <= dec_alu_src_a_sel;
@@ -524,7 +531,7 @@ begin
   --------------------------------------------------------------------
   alu_src_a <= pc_r          when alu_src_a_sel = ALU_SRC_A_PC    else 
                dec_imm_csr   when alu_src_a_sel = ALU_SRC_A_IMM_CSR else
-               alu_res_r;  --when alu_src_a_sel = ALU_SRC_A_RS1 : rs1, read in S_DECODE
+               alu_res_r;  --when alu_src_a_sel = ALU_SRC_A_RS1 : rs1, read in S_FETCH_DECODE
 
   alu_src_b <= dec_imm       when alu_src_b_sel = ALU_SRC_B_IMM   else
                C_IMM_4       when alu_src_b_sel = ALU_SRC_B_IMM_4 else
@@ -652,13 +659,13 @@ begin
     report "WardRV_fsm : SHIFT_STEP must be 1, 2, 4, 8, 16 or 32"
     severity failure;
 
-  -- alu_res_r holds rs1 from S_DECODE to S_EXECUTE (source A of the ALU),
+  -- alu_res_r holds rs1 from S_FETCH_DECODE to S_EXECUTE (source A of the ALU),
   -- then the ALU result across multiple FSM cycles. For example, a memory
   -- address calculated in S_EXECUTE needs to be held until S_MEMORY, a jump
   -- target until S_WRITEBACK. Each cycle writes its slice ;
   -- SLT / SLTU : the comparison is known with the last (high) slice, its
   -- result goes to bit 0.
-  alu_res_r_we <= state_is_decode or state_is_execute;
+  alu_res_r_we <= inst_ready or state_is_execute;
   process(clk_i, arst_b_i)
   begin
     if arst_b_i = '0' then
@@ -667,7 +674,7 @@ begin
     then
       if (alu_res_r_we = '1')
       then
-        if state_is_decode = '1'
+        if state_is_fetch_decode = '1'
         then
           alu_res_r <= rs_val;  -- rs1
         elsif NB_SLICES > 1 and alu_is_slt = '1' and slice_last = '1'
@@ -849,8 +856,7 @@ begin
   -- transition logic, acting as the "orchestrator" of the processor.
   --------------------------------------------------------------------
   state_is_reset           <= '1' when state_r = S_RESET            else '0';
-  state_is_fetch           <= '1' when state_r = S_FETCH            else '0';
-  state_is_decode          <= '1' when state_r = S_DECODE           else '0';
+  state_is_fetch_decode    <= '1' when state_r = S_FETCH_DECODE     else '0';
   state_is_execute         <= '1' when state_r = S_EXECUTE          else '0';
   state_is_memory          <= '1' when state_r = S_MEMORY           else '0';
   state_is_writeback       <= '1' when state_r = S_WRITEBACK        else '0';
@@ -863,28 +869,24 @@ begin
   process(all)
   begin
     state_r_next <= state_r;
-    -- Instruction request : in S_FETCH and in the cycle before it (it never
-    -- depends on imem_ready : a memory may answer in the same cycle)
+    -- Instruction request : in S_FETCH_DECODE and in the cycle before it (it
+    -- never depends on imem_ready)
     imem_valid   <= '0';
 
     case state_r is
       -- Reset state: Initialize PC and transition to Fetch
       when S_RESET =>
-        state_r_next <= S_FETCH;
+        state_r_next <= S_FETCH_DECODE;
         imem_valid   <= '1';
 
-      -- S_FETCH: wait for the instruction (requested in the previous cycle). Transition to S_DECODE when memory is ready.
-      when S_FETCH =>
+      -- S_FETCH_DECODE: wait for the instruction (requested in the previous
+      -- cycle). When it arrives, rs1 is read (kept in alu_res_r) and the
+      -- instruction is written in inst_r : S_EXECUTE.
+      when S_FETCH_DECODE =>
         imem_valid   <= '1';
         if imem_ready = '1' then
-          state_r_next <= S_DECODE;
+          state_r_next <= S_EXECUTE;
         end if;
-
-      when S_DECODE =>
-        state_r_next <= S_EXECUTE;
-        -- S_DECODE is a single-cycle state where the instruction is
-        -- interpreted, control signals are generated and rs1 is read (kept in
-        -- alu_res_r).
 
       when S_EXECUTE =>
           -- ALU_WIDTH < 32 : one cycle per slice, the last one decides
@@ -913,24 +915,24 @@ begin
           state_r_next <= S_WRITEBACK;
         end if;
 
-      -- S_WRITEBACK: Write result to register file and update PC. Always transitions back to S_FETCH.
+      -- S_WRITEBACK: Write result to register file and update PC. Transitions back to S_FETCH_DECODE.
       when S_WRITEBACK =>
         if slice_last = '0' then
           state_r_next <= S_WRITEBACK;
         elsif trap_valid = '1' then
           state_r_next <= S_TRAP;
         else
-          state_r_next <= S_FETCH;
+          state_r_next <= S_FETCH_DECODE;
           imem_valid   <= '1';
         end if;
       when S_TRAP =>
-        state_r_next <= S_FETCH;
+        state_r_next <= S_FETCH_DECODE;
         imem_valid   <= '1';
 
       -- S_DEBUG: after a debug mode entry / exit (rare), the instruction
       -- request goes out with the new pc and the new debug mode
       when S_DEBUG =>
-        state_r_next <= S_FETCH;
+        state_r_next <= S_FETCH_DECODE;
         imem_valid   <= '1';
 
       when others =>
@@ -963,7 +965,7 @@ begin
   -- result in S_WRITEBACK, pc_r gets pc + 4 slice by slice)
   process(clk_i)
   begin
-    if rising_edge(clk_i) and state_is_decode = '1'
+    if rising_edge(clk_i) and inst_ready = '1'
     then
       rs1_report_r <= rs_val;
       pc_report_r  <= pc_r;

@@ -4,7 +4,7 @@
 -------------------------------------------------------------------------------
 -- Description: 
 -- This module handles the register file : one read port (the FSM reads rs1
--- in S_DECODE, rs2 after it), one write port
+-- in S_FETCH_DECODE, rs2 after it), one write port
 -------------------------------------------------------------------------------
 -- Copyright (c) 2026
 -------------------------------------------------------------------------------

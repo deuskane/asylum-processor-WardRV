@@ -20,6 +20,7 @@
 -- 2026-11-20  1.3      mrosiere imm_o : the immediate of the instruction (one
 --                               ALU source for every format)
 -- 2026-12-18  1.4      mrosiere Generic ZICSR : CSR instructions and MRET are NOPs
+-- 2026-12-19  1.5      mrosiere rs1_re_o : function reads_rs1
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -125,12 +126,14 @@ begin
   rs1_addr_o <= rs1_addr;
   rs2_addr_o <= rs2_addr;
 
+  -- rs1 read : one definition, also used by the FSM (WardRV_decode_pkg)
+  rs1_re_o   <= reads_rs1(inst_i, ZICSR);
+
   process(all)
   begin
     -- Default assignments
     rd_src_o                 <= RD_SRC_ALU;
     rd_we_o                  <= '0';
-    rs1_re_o                 <= '0';
     rs2_re_o                 <= '0';
     alu_op_o                 <= ALU_ADD;
     alu_src_a_sel_o          <= ALU_SRC_A_RS1; 
@@ -178,13 +181,11 @@ begin
       when OPC_JALR =>
         rd_we_o         <= '1';
         rd_src_o        <= RD_SRC_PC_PLUS4;
-        rs1_re_o        <= '1';
         alu_src_b_sel_o <= ALU_SRC_B_IMM;
         imm_o           <= imm_i;
         pc_sel_o        <= PC_SEL_JUMP;
         inst_type_o     <= I_JALR;
       when OPC_BRANCH =>
-        rs1_re_o        <= '1';
         rs2_re_o        <= '1';
         alu_src_a_sel_o <= ALU_SRC_A_PC;
         alu_src_b_sel_o <= ALU_SRC_B_IMM;
@@ -219,7 +220,6 @@ begin
       when OPC_LOAD =>
         rd_we_o         <= '1'; 
         rd_src_o        <= RD_SRC_MEM;
-        rs1_re_o        <= '1'; 
         alu_src_b_sel_o <= ALU_SRC_B_IMM;
         imm_o           <= imm_i;
         mem_req_o       <= '1';
@@ -245,7 +245,6 @@ begin
           when others => null;
         end case;
       when OPC_STORE =>
-        rs1_re_o        <= '1'; 
         rs2_re_o        <= '1'; 
         alu_src_b_sel_o <= ALU_SRC_B_IMM;
         imm_o           <= imm_s;
@@ -265,7 +264,6 @@ begin
         end case;
       when OPC_OP_IMM =>
         rd_we_o         <= '1'; 
-        rs1_re_o        <= '1'; 
         alu_src_b_sel_o <= ALU_SRC_B_IMM;
         imm_o           <= imm_i;
         case funct3 is
@@ -302,7 +300,6 @@ begin
         end case;
       when OPC_OP =>
         rd_we_o  <= '1';
-        rs1_re_o <= '1';
         rs2_re_o <= '1';
         case funct3 is
           when F3_ADD => 
@@ -372,7 +369,6 @@ begin
             when F3_CSRRW =>
               rd_we_o         <= '1';
               rd_src_o        <= RD_SRC_CSR;
-              rs1_re_o        <= '1';
               alu_src_a_sel_o <= ALU_SRC_A_RS1;
               alu_src_b_sel_o <= ALU_SRC_B_RS2; -- will be 0
               alu_op_o        <= ALU_OR;
@@ -383,7 +379,6 @@ begin
             when F3_CSRRS =>
               rd_we_o         <= '1';
               rd_src_o        <= RD_SRC_CSR;
-              rs1_re_o        <= '1';
               alu_src_a_sel_o <= ALU_SRC_A_RS1;
               alu_src_b_sel_o <= ALU_SRC_B_CSR;
               alu_op_o        <= ALU_OR;
@@ -394,7 +389,6 @@ begin
             when F3_CSRRC =>
               rd_we_o         <= '1';
               rd_src_o        <= RD_SRC_CSR;
-              rs1_re_o        <= '1';
               alu_src_a_sel_o <= ALU_SRC_A_RS1;
               alu_src_b_sel_o <= ALU_SRC_B_CSR;
               alu_op_o        <= ALU_CLR; -- csr and not src_a
