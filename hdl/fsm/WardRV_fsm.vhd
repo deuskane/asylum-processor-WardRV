@@ -38,6 +38,10 @@
 -- 2026-12-19  1.12     mrosiere S_BRANCH_DECISION removed : the target of a
 --                               taken branch is computed in S_WRITEBACK
 --                               (instead of pc + 4, not needed)
+-- 2026-12-19  1.13     mrosiere The instruction request goes out in the cycle
+--                               that writes the pc (S_WRITEBACK, S_TRAP) :
+--                               S_FETCH lasts one cycle less ; S_DEBUG after a
+--                               debug mode entry / exit
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -129,7 +133,8 @@ architecture behavioural of WardRV_fsm is
                    S_EXECUTE,
                    S_MEMORY, 
                    S_WRITEBACK,
-                   S_TRAP);
+                   S_TRAP,
+                   S_DEBUG);
                    
   signal state_r                    : state_t;
   signal state_r_next               : state_t;
@@ -141,7 +146,6 @@ architecture behavioural of WardRV_fsm is
   signal state_is_memory            : std_logic;
   signal state_is_writeback         : std_logic;
   signal state_is_trap              : std_logic;
-  signal state_next_is_fetch        : std_logic;
   signal state_next_is_memory       : std_logic;
 
   -- CPU State
@@ -159,6 +163,7 @@ architecture behavioural of WardRV_fsm is
   signal imem_ini                   : imem_ini_t;
   signal imem_tgt                   : imem_tgt_t;
   signal imem_valid                 : std_logic;
+  signal imem_addr                  : std_logic_vector(31 downto 0);
   signal imem_ready                 : std_logic;
   signal imem_rdata                 : std_logic_vector(31 downto 0);
 
@@ -300,7 +305,7 @@ begin
     
     -- Control/Status
     imem_valid_i => imem_valid,
-    pc_i         => pc_r,
+    pc_i         => imem_addr,
     imem_ready_o => imem_ready,
     inst_r_o     => inst_r,
 
@@ -309,7 +314,13 @@ begin
     imem_tgt_i   => imem_tgt
   );
 
-  imem_valid <= state_next_is_fetch;
+  -- The request (imem_valid, FSM process) goes out in the cycle before
+  -- S_FETCH, at the address that the pc gets at the end of this cycle
+  -- (S_WRITEBACK : next pc, S_TRAP : mtvec), and is held in S_FETCH until
+  -- the instruction is ready. A debug mode entry / exit changes the pc and
+  -- the debug mode at once : the request waits for S_DEBUG (the debug mode
+  -- selects the memory).
+  imem_addr  <= pc_r_next when pc_r_we = '1' else pc_r;
   imem_rdata <= inst_r;
   
   --------------------------------------------------------------------
@@ -845,7 +856,6 @@ begin
   state_is_writeback       <= '1' when state_r = S_WRITEBACK        else '0';
   state_is_trap            <= '1' when state_r = S_TRAP             else '0';
 
-  state_next_is_fetch      <= '1' when state_r_next = S_FETCH       else '0';
   state_next_is_memory     <= '1' when state_r_next = S_MEMORY      else '0';
 
   -- State Transition Logic: Defines how the FSM moves from one state to another.
@@ -853,14 +863,19 @@ begin
   process(all)
   begin
     state_r_next <= state_r;
+    -- Instruction request : in S_FETCH and in the cycle before it (it never
+    -- depends on imem_ready : a memory may answer in the same cycle)
+    imem_valid   <= '0';
 
     case state_r is
       -- Reset state: Initialize PC and transition to Fetch
       when S_RESET =>
         state_r_next <= S_FETCH;
+        imem_valid   <= '1';
 
-      -- S_FETCH: Request instruction from memory. Transition to S_DECODE when memory is ready.
+      -- S_FETCH: wait for the instruction (requested in the previous cycle). Transition to S_DECODE when memory is ready.
       when S_FETCH =>
+        imem_valid   <= '1';
         if imem_ready = '1' then
           state_r_next <= S_DECODE;
         end if;
@@ -880,7 +895,7 @@ begin
           elsif dbg_exception = '1' then
               state_r_next <= S_TRAP;
           elsif dbg_pc_we = '1' then
-              state_r_next <= S_FETCH;
+              state_r_next <= S_DEBUG;
           -- A shift of more than SHIFT_STEP bits : S_EXECUTE again
           elsif shift_busy = '1' then
               state_r_next <= S_EXECUTE;
@@ -906,11 +921,27 @@ begin
           state_r_next <= S_TRAP;
         else
           state_r_next <= S_FETCH;
+          imem_valid   <= '1';
         end if;
       when S_TRAP =>
         state_r_next <= S_FETCH;
+        imem_valid   <= '1';
+
+      -- S_DEBUG: after a debug mode entry / exit (rare), the instruction
+      -- request goes out with the new pc and the new debug mode
+      when S_DEBUG =>
+        state_r_next <= S_FETCH;
+        imem_valid   <= '1';
+
       when others =>
     end case;
+
+    -- Debug mode entry / exit at the end of S_RESET, S_WRITEBACK or S_TRAP
+    -- (pc <= dbg_pc) : S_DEBUG (S_EXECUTE goes there as well)
+    if dbg_pc_we = '1' then
+      state_r_next <= S_DEBUG;
+      imem_valid   <= '0';
+    end if;
   end process;
 
   process(clk_i, arst_b_i)
