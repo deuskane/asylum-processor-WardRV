@@ -74,6 +74,7 @@ WardRV is a RISC-V processor written for teaching and for the Asylum SoC ([PicoS
 
 - RV32I base instructions: LUI, AUIPC, JAL, JALR, BEQ / BNE / BLT / BGE / BLTU / BGEU, LB / LH / LW / LBU / LHU, SB / SH / SW, the arithmetic, logic, shift and compare instructions with a register or an immediate
 - Optional RV32E base (generic `RV32E`): the same instructions with 16 registers instead of 32, one third less area in an ASIC (see [Resources](#resources))
+- Optional Zicsr (generic `ZICSR`, on by default): without it, no CSR, no interrupt and no debug unit, the CSR instructions and MRET are NOPs; 220 flip-flops instead of 325
 - Zicsr: CSRRW / CSRRS / CSRRC and their immediate forms; MRET
 - Machine mode: `mstatus`, `mie`, `mip`, `mtvec` (direct mode), `mscratch`, `mepc`, `mcause`, `mtval`, `mhartid`; machine external interrupt (`interrupt_i`)
 - Multi-cycle FSM with one shared ALU, register file in a 2-read 1-write RAM (`ram_2r1w`), `x0` read as 0
@@ -213,6 +214,7 @@ To add the debug unit, instantiate `WardRV_debug` next to the core: [syn/WardRV_
 | `HARTID` | std_logic_vector(31 downto 0) | `(others => '0')` | Value of `mhartid` |
 | `RESET_ADDR` | std_logic_vector(31 downto 0) | `(others => '0')` | pc after reset |
 | `RV32E` | boolean | `false` | RV32E base: 16 registers (`x0` to `x15`) instead of 32; the program must be compiled for it (`-march=rv32e_zicsr -mabi=ilp32e`) |
+| `ZICSR` | boolean | `true` | Zicsr: the machine CSRs and the interrupt. `false`: no CSR, `interrupt_i` is ignored, the CSR instructions and MRET are NOPs; needed by `DEBUG_ENABLE` and `EBREAK_EXCEPTION` (assertion) |
 | `IADDR_WIDTH` | natural | `32` | Width of `iaddr_o` |
 | `IADDR_ALIGN_BITS` | natural | `0` | pc LSBs dropped on `iaddr_o` (2 = word address); `IADDR_WIDTH + IADDR_ALIGN_BITS <= 32` |
 | `DEBUG_ENABLE` | boolean | `false` | Debug mode and debug memory port, for `WardRV_debug` |
@@ -243,8 +245,10 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 
 | Configuration | LUT¹ | LUTRAM¹ | FF¹ | CARRY4¹ | MUXF7/F8¹ | BRAM¹ | DSP¹ | Area² (µm²) | kGE³ |
 |---|---|---|---|---|---|---|---|---|---|
-| `syn_default` (core, no debug unit) | 1004 | 48 | 325 | 13 | 141 | 0 | 0 | 66547.60 | 17.729 |
-| `syn_rv32e` (the same with `RV32E`) | 1074 | 48 | 325 | 16 | 207 | 0 | 0 | 44101.10 | 11.749 |
+| `syn_default` (core, no debug unit) | 1059 | 48 | 325 | 13 | 182 | 0 | 0 | 66452.50 | 17.704 |
+| `syn_rv32e` (the same with `RV32E`) | 1004 | 48 | 325 | 16 | 149 | 0 | 0 | 43988.40 | 11.719 |
+| `syn_nozicsr` (core without Zicsr) | 901 | 48 | 220 | 10 | 259 | 0 | 0 | 60842.10 | 16.209 |
+| `syn_rv32e_nozicsr` (`RV32E` without Zicsr: the smallest core) | 901 | 48 | 220 | 10 | 259 | 0 | 0 | 38449.40 | 10.243 |
 | `syn_debug` (debug unit: program buffer 2, 2 data, no trigger, no SBA) | 1890 | 48 | 780 | 20 | 184 | 0 | 0 | 90106.42 | 24.005 |
 | `syn_debug_max` (program buffer 16, 12 data, 8 triggers with ranges, SBA, every option) | 4417 | 48 | 2022 | 133 | 598 | 0 | 0 | 163754.55 | 43.626 |
 
@@ -254,7 +258,7 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 
 ³ Area in thousands of NAND2 gate equivalents (`sky130_fd_sc_hd__nand2_1` = 3.7536 µm²).
 
-`RV32E` halves the flip-flops of the register file in sky130 (512 instead of 1024). It saves nothing on Artix-7: a `RAM32M` holds 32 words in any case (the LUT count moves with the optimization of Yosys). In `syn_default`, some of the LUTs are `INV`. For comparison, [PicoRV32](https://github.com/YosysHQ/picorv32) in the small configuration of its README (`top_small` of `scripts/vivado/synth_area_top.v`: no counters, no IRQ, synchronous reset, native 32-bit memory interface) gives in the same flow 936 LUT (39 `INV`), 48 LUTRAM, 437 FF, 62 CARRY4, 24 MUXF7/F8, 68831 µm², 18.337 kGE.
+`RV32E` halves the flip-flops of the register file in sky130 (512 instead of 1024). Without Zicsr, the CSRs (105 flip-flops: `mtvec`, `mepc`, `mscratch` ...) and their multiplexers disappear. It saves nothing on Artix-7: a `RAM32M` holds 32 words in any case (the LUT count moves with the optimization of Yosys). In `syn_default`, some of the LUTs are `INV`. For comparison, [PicoRV32](https://github.com/YosysHQ/picorv32) in the small configuration of its README (`top_small` of `scripts/vivado/synth_area_top.v`: no counters, no IRQ, synchronous reset, native 32-bit memory interface) gives in the same flow 936 LUT (39 `INV`), 48 LUTRAM, 437 FF, 62 CARRY4, 24 MUXF7/F8, 68831 µm², 18.337 kGE.
 
 ## Theory of Operation
 
@@ -394,7 +398,7 @@ OpenOCD 0.12 uses neither `aarpostincrement` nor the range triggers: the co-simu
 
 ## Instruction Set
 
-RV32I (unprivileged ISA 2.1), or RV32E (2.0, generic `RV32E`: the same instructions, registers `x0` to `x15`), and Zicsr (2.0) in machine mode, IALIGN = 32. With `RV32E`, the instructions that name `x16` to `x31` are reserved: the core ignores bit 4 of the register address (`x16` is `x0`, `x17` is `x1` ...), and a simulation reports an error:
+RV32I (unprivileged ISA 2.1), or RV32E (2.0, generic `RV32E`: the same instructions, registers `x0` to `x15`), and Zicsr (2.0, optional: generic `ZICSR`) in machine mode, IALIGN = 32. With `RV32E`, the instructions that name `x16` to `x31` are reserved: the core ignores bit 4 of the register address (`x16` is `x0`, `x17` is `x1` ...), and a simulation reports an error:
 
 | Group | Instructions |
 |-------|--------------|
@@ -498,6 +502,8 @@ The RISC-V architecture tests ([riscv-arch-test](https://github.com/riscv/riscv-
 | ACT4 RV32E (riscv-arch-test 4.1.0, `rv32e/E`) | `sim_compliance_act4e_<instruction>_00` | 39 | the same, core with `RV32E`, expected values of Sail with `base.E` |
 | ACT4 Zicsr (riscv-arch-test 4.1.0) | `sim_compliance_act4_zicsr_<instruction>_00` | 6 | self-checking program |
 
+The RV32I and RV32E suites (154 tests) were also run once, outside the CI, on cores without Zicsr: they all pass (they use no CSR).
+
 The programs of the RV32E suites (`make full BASE=rv32e` in each directory, results in `benchs_rv32e`, 10 MB) are sparse files: [bin2hex_sparse.py](esw/bin2hex_sparse.py) skips the long runs of 0 and `nop` that are never executed, with a line `@<byte address>` before the next word. `jal-01` of ACT3 (jumps of 1 MB: 15 MB of filler for 1205 useful words) is the only test that checks the high bits of the JAL offset on an `RV32E` core. ACT4 4.1.0 does not fully support the base E: the [Makefile](esw/compliance_act4/Makefile) validates the configuration with the base I, then selects the tests of `rv32e/E`, and corrects the failure report of the tests, which uses `x16` to `x31`.
 
 The programs and reference signatures are committed in `esw/compliance_act3/benchs` and `esw/compliance_act4/benchs`: a simulation needs neither a toolchain nor Sail. `make full` in [esw/compliance_act3](esw/compliance_act3/) or [esw/compliance_act4](esw/compliance_act4/) downloads the pinned tools (xPack GCC, Sail 0.13.1, riscv-arch-test) and rebuilds them, byte identical; their `docker/` directory builds an Ubuntu 24.04 image with these tools for a generation without network.
@@ -509,6 +515,7 @@ The programs and reference signatures are committed in `esw/compliance_act3/benc
 | `sim_basic` | [esw/testcase/](esw/testcase/) (`start.S`, `main.c`) | Arithmetic, shifts, comparisons, immediates, loads / stores of every width in C, `tohost` = 1 or the failing check |
 | `sim_rv32i_regfile`, `sim_rv32e_regfile` | [esw/regfile/regfile.S](esw/regfile/regfile.S) | Every register of the base (`x1` to `x31`, or `x1` to `x15` with `RV32E`) holds its own value at the same time, then its complement; `x0`; `misa` read-only |
 | `sim_rv32e_basic` | [esw/testcase/](esw/testcase/) | The program of `sim_basic` compiled for `rv32e` / `ilp32e`, on an `RV32E` core |
+| `sim_nozicsr_csr` | [esw/nozicsr/nozicsr.S](esw/nozicsr/nozicsr.S) | Core without Zicsr: the six CSR instructions and MRET do not change `rd` nor the program flow, `meip_i` pending is ignored |
 | `sim_irq` | [esw/irq/irq.S](esw/irq/irq.S) | `meip_i` pending during `csrci mstatus` / `csrc mie` (no trap) and during `csrsi mstatus` / `csrs mie` (trap right after: `mepc`, `mcause`, `mstatus.MPIE`), `mtvec.MODE` read back as 0, `mret` with `MPIE = 0`, `mstatus` / `mie` / `mtval` written with all ones read back only their implemented bits |
 
 The firmwares are built by the `Makefile` of their directory with the RISC-V toolchain; the `.hex` / `.lst` are committed.
@@ -616,8 +623,8 @@ A campaign of RTL mutants (scratch copies of the RTL, never committed) checks th
 | `dbg_openocd` | `tb_WardRV_openocd` | Base of the co-simulation targets (do not run alone) |
 | `sim_dbg_openocd_pb<0\|2>_sba<0\|1>_tr<0\|2>` (8), `sim_dbg_openocd_pb16_sba1_tr8`, `sim_dbg_openocd_rv32e` | `tb_WardRV_openocd` | OpenOCD + GDB co-simulation of a debug configuration: program buffer, SBA, triggers |
 | `lint_ghdl` | `asylum.WardRV_wrapper` | GHDL `-Wall` analysis and elaboration of [syn/WardRV_wrapper.vhd](syn/WardRV_wrapper.vhd) |
-| `lint_ghdl_synth_<config>` | `asylum.WardRV_wrapper` | `ghdl --synth` check (no latch, synthesizable) of 12 configurations: `default`, `rv32e`, `byte_addr`, `picosoc`, `ebreak_exception`, `debug`, `debug_pb0`, `debug_trig2`, `debug_sba`, `debug_full`, `debug_large`, `debug_max` |
-| `syn_default`, `syn_rv32e`, `syn_debug`, `syn_debug_max` | `asylum.WardRV_wrapper` | Synthesis with Yosys, Artix-7 and sky130 (see [Resources](#resources)), generics of `lint_ghdl_synth_default`, `_debug`, `_debug_max` |
+| `lint_ghdl_synth_<config>` | `asylum.WardRV_wrapper` | `ghdl --synth` check (no latch, synthesizable) of 13 configurations: `default`, `rv32e`, `nozicsr` (RV32E without Zicsr), `byte_addr`, `picosoc`, `ebreak_exception`, `debug`, `debug_pb0`, `debug_trig2`, `debug_sba`, `debug_full`, `debug_large`, `debug_max` |
+| `syn_default`, `syn_rv32e`, `syn_nozicsr`, `syn_rv32e_nozicsr`, `syn_debug`, `syn_debug_max` | `asylum.WardRV_wrapper` | Synthesis with Yosys, Artix-7 and sky130 (see [Resources](#resources)), generics of `lint_ghdl_synth_default`, `_debug`, `_debug_max` |
 
 Every `sim_*`, `lint_*` and `syn_*` target is a job of the [GitHub CI](https://github.com/deuskane/asylum-processor-WardRV/actions/workflows/ci.yml), run in the [asylum-env](https://github.com/deuskane/asylum-ci) image (GHDL, FuseSoC, UVVM, Yosys, RISC-V toolchain, OpenOCD, gdb-multiarch). The `sim`, `lint` and `syn` badges count the passed and failed targets of the last run on `main`, the ACT badges the architecture tests of each suite ([.github/badges.json](.github/badges.json)).
 

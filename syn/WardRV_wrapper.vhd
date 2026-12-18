@@ -21,7 +21,7 @@
 -- Date        Version  Author   Description
 -- 2026-11-15  1.0      mrosiere Created
 -- 2026-11-17  1.1      mrosiere Debug unit (DEBUG_ENABLE)
--- 2026-12-17  1.2      mrosiere Generic RV32E
+-- 2026-12-17  1.2      mrosiere Generics RV32E, ZICSR
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -37,6 +37,7 @@ entity WardRV_wrapper is
     IADDR_WIDTH             : natural  := 30    -- Width of iaddr_o
    ;IADDR_ALIGN_BITS        : natural  := 2     -- PC LSBs dropped on iaddr_o (2 = word address)
    ;RV32E                   : boolean  := false -- RV32E base (16 registers) instead of RV32I
+   ;ZICSR                   : boolean  := true  -- Zicsr : CSRs, interrupt (needed by DEBUG_ENABLE)
     -- Debug
    ;DEBUG_ENABLE            : boolean  := false
    ;NB_TRIGGERS             : natural  := 0
@@ -125,6 +126,7 @@ begin  -- architecture rtl
     (IADDR_WIDTH          => IADDR_WIDTH
     ,IADDR_ALIGN_BITS     => IADDR_ALIGN_BITS
     ,RV32E                => RV32E
+    ,ZICSR                => ZICSR
     ,DEBUG_ENABLE         => DEBUG_ENABLE
     ,NB_TRIGGERS          => NB_TRIGGERS
     ,EBREAK_EXCEPTION     => EBREAK_EXCEPTION

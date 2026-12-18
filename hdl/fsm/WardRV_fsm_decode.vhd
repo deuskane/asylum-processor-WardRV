@@ -19,6 +19,7 @@
 -- 2026-11-17  1.2      mrosiere Decode EBREAK and DRET (debug)
 -- 2026-11-20  1.3      mrosiere imm_o : the immediate of the instruction (one
 --                               ALU source for every format)
+-- 2026-12-18  1.4      mrosiere Generic ZICSR : CSR instructions and MRET are NOPs
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -32,6 +33,9 @@ use     asylum.WardRV_decode_pkg.all;
 use     asylum.WardRV_fsm_alu_pkg.all;
 
 entity WardRV_fsm_decode is
+  generic (
+    ZICSR                    : boolean := true -- CSR instructions (else NOPs)
+  );
   port (
     inst_i                   : in  std_logic_vector(31 downto 0);
     -- Immediates       
@@ -338,91 +342,99 @@ begin
           when others => null;
         end case;
       when OPC_SYSTEM =>
-        case funct3 is
-          when F3_PRIV =>
-            case inst_bv(31 downto 20) is
-              when F12_MRET =>
+        -- Without Zicsr : no CSR, no trap. The CSR instructions and MRET are
+        -- NOPs (EBREAK and DRET only matter with the debug unit, which needs
+        -- Zicsr)
+        if not ZICSR and not (funct3 = F3_PRIV and inst_bv(31 downto 20) /= F12_MRET)
+        then
+          inst_type_o <= I_UNKNOWN;
+        else
+          case funct3 is
+            when F3_PRIV =>
+              case inst_bv(31 downto 20) is
+                when F12_MRET =>
 
-                csr_re_o        <= '1';
-                csr_addr_o      <= CSR_MEPC;
-                pc_sel_o        <= PC_SEL_XEPC;
-                inst_is_mret_o  <= '1';
+                  csr_re_o        <= '1';
+                  csr_addr_o      <= CSR_MEPC;
+                  pc_sel_o        <= PC_SEL_XEPC;
+                  inst_is_mret_o  <= '1';
 
-                inst_type_o <= I_MRET;
-              when F12_EBREAK =>
-                inst_is_ebreak_o <= '1';
-                inst_type_o      <= I_EBREAK;
-              when F12_DRET =>
-                inst_is_dret_o   <= '1';
-                inst_type_o      <= I_DRET;
-              when others =>
-                inst_type_o <= I_UNKNOWN;
-            end case;
-          when F3_CSRRW =>
-            rd_we_o         <= '1';
-            rd_src_o        <= RD_SRC_CSR;
-            rs1_re_o        <= '1';
-            alu_src_a_sel_o <= ALU_SRC_A_RS1;
-            alu_src_b_sel_o <= ALU_SRC_B_RS2; -- will be 0
-            alu_op_o        <= ALU_OR;
-            csr_we_o        <= '1';
-            csr_re_o        <= '0' when rd_addr = "00000" else '1';
-            inst_type_o     <= I_CSRRW;
+                  inst_type_o <= I_MRET;
+                when F12_EBREAK =>
+                  inst_is_ebreak_o <= '1';
+                  inst_type_o      <= I_EBREAK;
+                when F12_DRET =>
+                  inst_is_dret_o   <= '1';
+                  inst_type_o      <= I_DRET;
+                when others =>
+                  inst_type_o <= I_UNKNOWN;
+              end case;
+            when F3_CSRRW =>
+              rd_we_o         <= '1';
+              rd_src_o        <= RD_SRC_CSR;
+              rs1_re_o        <= '1';
+              alu_src_a_sel_o <= ALU_SRC_A_RS1;
+              alu_src_b_sel_o <= ALU_SRC_B_RS2; -- will be 0
+              alu_op_o        <= ALU_OR;
+              csr_we_o        <= '1';
+              csr_re_o        <= '0' when rd_addr = "00000" else '1';
+              inst_type_o     <= I_CSRRW;
 
-          when F3_CSRRS =>
-            rd_we_o         <= '1';
-            rd_src_o        <= RD_SRC_CSR;
-            rs1_re_o        <= '1';
-            alu_src_a_sel_o <= ALU_SRC_A_RS1;
-            alu_src_b_sel_o <= ALU_SRC_B_CSR;
-            alu_op_o        <= ALU_OR;
-            csr_we_o        <= '0' when rs1_addr = "00000" else '1';
-            csr_re_o        <= '1';
-            inst_type_o     <= I_CSRRS;
+            when F3_CSRRS =>
+              rd_we_o         <= '1';
+              rd_src_o        <= RD_SRC_CSR;
+              rs1_re_o        <= '1';
+              alu_src_a_sel_o <= ALU_SRC_A_RS1;
+              alu_src_b_sel_o <= ALU_SRC_B_CSR;
+              alu_op_o        <= ALU_OR;
+              csr_we_o        <= '0' when rs1_addr = "00000" else '1';
+              csr_re_o        <= '1';
+              inst_type_o     <= I_CSRRS;
 
-          when F3_CSRRC =>
-            rd_we_o         <= '1';
-            rd_src_o        <= RD_SRC_CSR;
-            rs1_re_o        <= '1';
-            alu_src_a_sel_o <= ALU_SRC_A_RS1;
-            alu_src_b_sel_o <= ALU_SRC_B_CSR;
-            alu_op_o        <= ALU_CLR; -- csr and not src_a
-            csr_we_o        <= '0' when rs1_addr = "00000" else '1';
-            csr_re_o        <= '1';
-            inst_type_o     <= I_CSRRC;
+            when F3_CSRRC =>
+              rd_we_o         <= '1';
+              rd_src_o        <= RD_SRC_CSR;
+              rs1_re_o        <= '1';
+              alu_src_a_sel_o <= ALU_SRC_A_RS1;
+              alu_src_b_sel_o <= ALU_SRC_B_CSR;
+              alu_op_o        <= ALU_CLR; -- csr and not src_a
+              csr_we_o        <= '0' when rs1_addr = "00000" else '1';
+              csr_re_o        <= '1';
+              inst_type_o     <= I_CSRRC;
 
-          when F3_CSRRWI =>
-            rd_we_o         <= '1';
-            rd_src_o        <= RD_SRC_CSR;
-            alu_src_a_sel_o <= ALU_SRC_A_IMM_CSR;
-            alu_src_b_sel_o <= ALU_SRC_B_RS2; -- will be 0
-            alu_op_o        <= ALU_OR;
-            csr_we_o        <= '1';
-            csr_re_o        <= '0' when rd_addr = "00000" else '1';
-            inst_type_o     <= I_CSRRWI;
+            when F3_CSRRWI =>
+              rd_we_o         <= '1';
+              rd_src_o        <= RD_SRC_CSR;
+              alu_src_a_sel_o <= ALU_SRC_A_IMM_CSR;
+              alu_src_b_sel_o <= ALU_SRC_B_RS2; -- will be 0
+              alu_op_o        <= ALU_OR;
+              csr_we_o        <= '1';
+              csr_re_o        <= '0' when rd_addr = "00000" else '1';
+              inst_type_o     <= I_CSRRWI;
 
-          when F3_CSRRSI =>
-            rd_we_o         <= '1';
-            rd_src_o        <= RD_SRC_CSR;
-            alu_src_a_sel_o <= ALU_SRC_A_IMM_CSR;
-            alu_src_b_sel_o <= ALU_SRC_B_CSR;
-            alu_op_o        <= ALU_OR;
-            csr_we_o        <= '0' when rs1_addr = "00000" else '1';
-            csr_re_o        <= '1';
-            inst_type_o     <= I_CSRRSI;
+            when F3_CSRRSI =>
+              rd_we_o         <= '1';
+              rd_src_o        <= RD_SRC_CSR;
+              alu_src_a_sel_o <= ALU_SRC_A_IMM_CSR;
+              alu_src_b_sel_o <= ALU_SRC_B_CSR;
+              alu_op_o        <= ALU_OR;
+              csr_we_o        <= '0' when rs1_addr = "00000" else '1';
+              csr_re_o        <= '1';
+              inst_type_o     <= I_CSRRSI;
 
-          when F3_CSRRCI =>
-            rd_we_o         <= '1';
-            rd_src_o        <= RD_SRC_CSR;
-            alu_src_a_sel_o <= ALU_SRC_A_IMM_CSR;
-            alu_src_b_sel_o <= ALU_SRC_B_CSR;
-            alu_op_o        <= ALU_CLR; -- csr and not src_a
-            csr_we_o        <= '0' when rs1_addr = "00000" else '1';
-            csr_re_o        <= '1';
-            inst_type_o     <= I_CSRRCI;
+            when F3_CSRRCI =>
+              rd_we_o         <= '1';
+              rd_src_o        <= RD_SRC_CSR;
+              alu_src_a_sel_o <= ALU_SRC_A_IMM_CSR;
+              alu_src_b_sel_o <= ALU_SRC_B_CSR;
+              alu_op_o        <= ALU_CLR; -- csr and not src_a
+              csr_we_o        <= '0' when rs1_addr = "00000" else '1';
+              csr_re_o        <= '1';
+              inst_type_o     <= I_CSRRCI;
 
-          when others => null;
-        end case;
+            when others => null;
+          end case;
+        end if;
       when others =>
         inst_type_o <= I_UNKNOWN;
     end case;

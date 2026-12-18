@@ -146,6 +146,12 @@ filesets:
       - esw/irq/irq_fw.hex                                           : {file_type : user, copyto : irq/irq_fw.hex}
 
   #---------------------------------------
+  files_sim_nozicsr:
+  #---------------------------------------
+    files        :
+      - esw/nozicsr/nozicsr.hex                                      : {file_type : user, copyto : nozicsr/nozicsr.hex}
+
+  #---------------------------------------
   files_sim_regfile:
   #---------------------------------------
     files        :
@@ -1090,6 +1096,15 @@ targets:
       - DEBUG_ENABLE=true
 
   #---------------------------------------
+  lint_ghdl_synth_nozicsr :
+  #---------------------------------------
+    << : *lint_ghdl_synth
+    description     : Synthesis check of WardRV_wrapper, RV32E core without Zicsr
+    parameters      :
+      - RV32E=true
+      - ZICSR=false
+
+  #---------------------------------------
   lint_ghdl_synth_debug_pb0 :
   #---------------------------------------
     << : *lint_ghdl_synth
@@ -1183,6 +1198,23 @@ targets:
       - RV32E=true
 
   #---------------------------------------
+  syn_nozicsr :
+  #---------------------------------------
+    << : *syn
+    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core without Zicsr
+    parameters      :
+      - ZICSR=false
+
+  #---------------------------------------
+  syn_rv32e_nozicsr :
+  #---------------------------------------
+    << : *syn
+    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr (smallest core)
+    parameters      :
+      - RV32E=true
+      - ZICSR=false
+
+  #---------------------------------------
   syn_debug :
   #---------------------------------------
     << : *syn
@@ -1235,6 +1267,15 @@ targets:
     description     : RV32E - Basic testcase compiled for rv32e / ilp32e
     filesets_append : [files_sim, files_sim_regfile]
     parameters      : [FIRMWARE_FILE=firmware_rv32e.hex, RV32E=true, VERBOSE=false]
+
+  #---------------------------------------
+  # Without Zicsr : CSR instructions and MRET are NOPs, no interrupt
+  #---------------------------------------
+  sim_nozicsr_csr:
+    << : *sim
+    description     : Without Zicsr - CSR instructions and MRET are NOPs, no interrupt (esw/nozicsr)
+    filesets_append : [files_sim, files_sim_nozicsr]
+    parameters      : [FIRMWARE_FILE=nozicsr/nozicsr.hex, ZICSR=false, VERBOSE=false]
 
   #---------------------------------------
   # Bridge
@@ -2593,6 +2634,12 @@ parameters :
     description : RV32E base (16 registers) instead of RV32I
     datatype    : bool
     default     : false
+    paramtype   : generic
+
+  ZICSR :
+    description : Zicsr (CSRs, interrupt), else the CSR instructions and MRET are NOPs
+    datatype    : bool
+    default     : true
     paramtype   : generic
 
   EBREAK_EXCEPTION :

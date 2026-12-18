@@ -11,6 +11,7 @@ lint_ghdl_synth_debug_sba             : Synthesis check of WardRV_wrapper, debug
 lint_ghdl_synth_debug_trig2           : Synthesis check of WardRV_wrapper, debug unit, 2 triggers
 lint_ghdl_synth_default               : Synthesis check of WardRV_wrapper, word address on 32 bits (default generics)
 lint_ghdl_synth_ebreak_exception      : Synthesis check of WardRV_wrapper, EBREAK_EXCEPTION without debug unit
+lint_ghdl_synth_nozicsr               : Synthesis check of WardRV_wrapper, RV32E core without Zicsr
 lint_ghdl_synth_picosoc               : Synthesis check of WardRV_wrapper, PicoSoC (word address, ROM of 1024 words)
 lint_ghdl_synth_rv32e                 : Synthesis check of WardRV_wrapper, RV32E core with debug unit
 sim                                   : default rule to sim (DON'T RUN)
@@ -224,6 +225,7 @@ sim_dbg_system_trigger_range_execute  : Debug - System - TRIGGER_RANGE_ENABLE, r
 sim_dbg_system_trigger_range_store    : Debug - System - TRIGGER_RANGE_ENABLE, range of store addresses [A, B) with two chained triggers
 sim_dbg_system_trigger_store          : Debug - System - store trigger (cause 2, dpc of the store)
 sim_irq                               : Interrupt - meip_i pending during the CSR instruction that clears / sets mstatus.MIE or mie.MEIE (esw/irq)
+sim_nozicsr_csr                       : Without Zicsr - CSR instructions and MRET are NOPs, no interrupt (esw/nozicsr)
 sim_pkg_vote                          : Packages - vote of imem_ini_t, imem_tgt_t, dmem_ini_t and dmem_tgt_t (every bit of every field)
 sim_rv32e_basic                       : RV32E - Basic testcase compiled for rv32e / ilp32e
 sim_rv32e_regfile                     : RV32E - every register holds its own value, misa (esw/regfile)
@@ -231,5 +233,7 @@ sim_rv32i_regfile                     : RV32I - every register holds its own val
 syn_debug                             : Synthesis (Artix-7, sky130) of WardRV_wrapper, debug unit (generics of lint_ghdl_synth_debug)
 syn_debug_max                         : Synthesis (Artix-7, sky130) of WardRV_wrapper, debug unit, maximum configuration (generics of lint_ghdl_synth_debug_max)
 syn_default                           : Synthesis (Artix-7, sky130) of WardRV_wrapper, core without debug unit (default generics)
+syn_nozicsr                           : Synthesis (Artix-7, sky130) of WardRV_wrapper, core without Zicsr
 syn_rv32e                             : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without debug unit
+syn_rv32e_nozicsr                     : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr (smallest core)
 
