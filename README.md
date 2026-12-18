@@ -75,6 +75,7 @@ WardRV is a RISC-V processor written for teaching and for the Asylum SoC ([PicoS
 - RV32I base instructions: LUI, AUIPC, JAL, JALR, BEQ / BNE / BLT / BGE / BLTU / BGEU, LB / LH / LW / LBU / LHU, SB / SH / SW, the arithmetic, logic, shift and compare instructions with a register or an immediate
 - Optional RV32E base (generic `RV32E`): the same instructions with 16 registers instead of 32, one third less area in an ASIC (see [Resources](#resources))
 - Optional Zicsr (generic `ZICSR`, on by default): without it, no CSR, no interrupt and no debug unit, the CSR instructions and MRET are NOPs; 188 flip-flops instead of 293
+- Configurable shifter (generic `SHIFT_STEP`): at most 1, 2, 4, 8, 16 or 32 bits per cycle, a smaller shifter for slower shifts (32: one cycle)
 - Zicsr: CSRRW / CSRRS / CSRRC and their immediate forms; MRET
 - Machine mode: `mstatus`, `mie`, `mip`, `mtvec` (direct mode), `mscratch`, `mepc`, `mcause`, `mtval`, `mhartid`; machine external interrupt (`interrupt_i`)
 - Multi-cycle FSM with one shared ALU, register file in a 1-read 1-write RAM (`ram_1r1w`: `rs1` read in DECODE, `rs2` after it), `x0` read as 0
@@ -215,6 +216,7 @@ To add the debug unit, instantiate `WardRV_debug` next to the core: [syn/WardRV_
 | `RESET_ADDR` | std_logic_vector(31 downto 0) | `(others => '0')` | pc after reset |
 | `RV32E` | boolean | `false` | RV32E base: 16 registers (`x0` to `x15`) instead of 32; the program must be compiled for it (`-march=rv32e_zicsr -mabi=ilp32e`) |
 | `ZICSR` | boolean | `true` | Zicsr: the machine CSRs and the interrupt. `false`: no CSR, `interrupt_i` is ignored, the CSR instructions and MRET are NOPs; needed by `DEBUG_ENABLE` and `EBREAK_EXCEPTION` (assertion) |
+| `SHIFT_STEP` | positive | `32` | Largest shift of a cycle: 1, 2, 4, 8, 16 or 32 (assertion). A shift of `n` bits repeats `S_EXECUTE` `max(1, ceil(n / SHIFT_STEP))` times; the shifter of the ALU has `log2(SHIFT_STEP) + 1` stages (5 for 16 and 32: 16 saves nothing) |
 | `IADDR_WIDTH` | natural | `32` | Width of `iaddr_o` |
 | `IADDR_ALIGN_BITS` | natural | `0` | pc LSBs dropped on `iaddr_o` (2 = word address); `IADDR_WIDTH + IADDR_ALIGN_BITS <= 32` |
 | `DEBUG_ENABLE` | boolean | `false` | Debug mode and debug memory port, for `WardRV_debug` |
@@ -245,12 +247,13 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 
 | Configuration | LUT¹ | LUTRAM¹ | FF¹ | CARRY4¹ | MUXF7/F8¹ | BRAM¹ | DSP¹ | Area² (µm²) | kGE³ |
 |---|---|---|---|---|---|---|---|---|---|
-| `syn_default` (core, no debug unit) | 1161 | 24 | 293 | 13 | 251 | 0 | 0 | 58577.40 | 15.606 |
-| `syn_rv32e` (the same with `RV32E`) | 1172 | 24 | 293 | 16 | 252 | 0 | 0 | 40363.70 | 10.753 |
-| `syn_nozicsr` (core without Zicsr) | 958 | 24 | 188 | 10 | 329 | 0 | 0 | 52676.80 | 14.034 |
-| `syn_rv32e_nozicsr` (`RV32E` without Zicsr: the smallest core) | 957 | 24 | 188 | 10 | 329 | 0 | 0 | 33961.30 | 9.048 |
-| `syn_debug` (debug unit: program buffer 2, 2 data, no trigger, no SBA) | 1970 | 24 | 748 | 20 | 340 | 0 | 0 | 82510.40 | 21.982 |
-| `syn_debug_max` (program buffer 16, 12 data, 8 triggers with ranges, SBA, every option) | 4606 | 24 | 1990 | 133 | 556 | 0 | 0 | 155394.00 | 41.399 |
+| `syn_default` (core, no debug unit) | 1200 | 24 | 293 | 13 | 257 | 0 | 0 | 58742.60 | 15.650 |
+| `syn_rv32e` (the same with `RV32E`) | 1203 | 24 | 293 | 16 | 277 | 0 | 0 | 40186.00 | 10.706 |
+| `syn_nozicsr` (core without Zicsr) | 915 | 24 | 188 | 10 | 327 | 0 | 0 | 52659.20 | 14.029 |
+| `syn_rv32e_nozicsr` (`RV32E` without Zicsr: the smallest core) | 915 | 24 | 188 | 10 | 332 | 0 | 0 | 33961.30 | 9.048 |
+| `syn_rv32e_nozicsr_shift1` (the same with `SHIFT_STEP = 1`) | 773 | 24 | 194 | 12 | 215 | 0 | 0 | 34329.20 | 9.146 |
+| `syn_debug` (debug unit: program buffer 2, 2 data, no trigger, no SBA) | 2048 | 24 | 748 | 20 | 354 | 0 | 0 | 82311.40 | 21.929 |
+| `syn_debug_max` (program buffer 16, 12 data, 8 triggers with ranges, SBA, every option) | 4643 | 24 | 1990 | 133 | 555 | 0 | 0 | 155329.00 | 41.381 |
 
 ¹ Xilinx Artix-7 (LUT6), Yosys 0.33 `synth_xilinx -flatten -noiopad -noclkbuf`, before place and route: every cell of the netlist is counted, Vivado may differ. Identical cells are merged as a vendor tool does (`opt_merge -share_all`): the inverters of an active-low reset net become one; every remaining cell is counted, an `INV` as a `LUT1`. The register file (`ram_1r1w`, 32 x 32 bits, asynchronous read) is in LUTRAM, not in BRAM.
 
@@ -258,7 +261,7 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 
 ³ Area in thousands of NAND2 gate equivalents (`sky130_fd_sc_hd__nand2_1` = 3.7536 µm²).
 
-`RV32E` halves the flip-flops of the register file in sky130 (512 instead of 1024). Without Zicsr, the CSRs (105 flip-flops: `mtvec`, `mepc`, `mscratch` ...) and their multiplexers disappear. The LUT count of Artix-7 moves by about 70 from one version to the other with the optimization of Yosys, even when the RTL that matters does not change: compare the flip-flops and the sky130 area. It saves nothing on Artix-7: a `RAM32M` holds 32 words in any case (the LUT count moves with the optimization of Yosys). In `syn_default`, some of the LUTs are `INV`. For comparison, [PicoRV32](https://github.com/YosysHQ/picorv32) in the small configuration of its README (`top_small` of `scripts/vivado/synth_area_top.v`: no counters, no IRQ, synchronous reset, native 32-bit memory interface) gives in the same flow 936 LUT (39 `INV`), 48 LUTRAM, 437 FF, 62 CARRY4, 24 MUXF7/F8, 68831 µm², 18.337 kGE.
+`RV32E` halves the flip-flops of the register file in sky130 (512 instead of 1024). Without Zicsr, the CSRs (105 flip-flops: `mtvec`, `mepc`, `mscratch` ...) and their multiplexers disappear. The LUT count of Artix-7 moves by about 70 from one version to the other with the optimization of Yosys, even when the RTL that matters does not change: compare the flip-flops and the sky130 area. It saves nothing on Artix-7: a `RAM32M` holds 32 words in any case (the LUT count moves with the optimization of Yosys). In `syn_default`, some of the LUTs are `INV`. `SHIFT_STEP = 1` leaves one stage of the shifter: the ALU alone goes from 4531 to 3237 µm² in sky130 (synthesis that keeps the hierarchy), for 6 flip-flops more (bits left to shift); in the flat synthesis of the table, ABC maps the register file differently and hides this gain in the sky130 total, the LUT count shows it. For comparison, [PicoRV32](https://github.com/YosysHQ/picorv32) in the small configuration of its README (`top_small` of `scripts/vivado/synth_area_top.v`: no counters, no IRQ, synchronous reset, native 32-bit memory interface) gives in the same flow 936 LUT (39 `INV`), 48 LUTRAM, 437 FF, 62 CARRY4, 24 MUXF7/F8, 68831 µm², 18.337 kGE.
 
 ## Theory of Operation
 
@@ -271,7 +274,7 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 | [hdl/fsm/WardRV_fsm_fetch.vhd](hdl/fsm/WardRV_fsm_fetch.vhd) | `WardRV_fsm_fetch` | Instruction request (`imem`) and instruction register `inst_r` |
 | [hdl/fsm/WardRV_fsm_decode.vhd](hdl/fsm/WardRV_fsm_decode.vhd) | `WardRV_fsm_decode` | Combinational decoder: the immediate of the instruction, register addresses, control signals |
 | [hdl/fsm/WardRV_fsm_regfile.vhd](hdl/fsm/WardRV_fsm_regfile.vhd) | `WardRV_fsm_regfile` | 32 x 32-bit register file with one read port (`ram_1r1w`), 16 x 32 bits with `RV32E`, reads of `x0` return 0 |
-| [hdl/fsm/WardRV_fsm_alu.vhd](hdl/fsm/WardRV_fsm_alu.vhd) | `WardRV_fsm_alu` | 32-bit ALU (ADD, SUB, SLL, SLT, SLTU, XOR, SRL, SRA, OR, AND, CLR) with zero, borrow and signed less-than flags: one adder, one shifter |
+| [hdl/fsm/WardRV_fsm_alu.vhd](hdl/fsm/WardRV_fsm_alu.vhd) | `WardRV_fsm_alu` | 32-bit ALU (ADD, SUB, SLL, SLT, SLTU, XOR, SRL, SRA, OR, AND, CLR) with zero, borrow and signed less-than flags: one adder, one shifter of 0 to `SHIFT_STEP` bits |
 | [hdl/fsm/WardRV_fsm_memory.vhd](hdl/fsm/WardRV_fsm_memory.vhd) | `WardRV_fsm_memory` | Data request (`dmem`): byte enables and store data shifted by `addr(1:0)`, load data shifted back, sign / zero extended, registered |
 | [hdl/fsm/WardRV_fsm_csr.vhd](hdl/fsm/WardRV_fsm_csr.vhd) | `WardRV_fsm_csr` | Machine CSRs (only their implemented bits), trap entry, MRET, interrupt request |
 | [hdl/fsm/WardRV_fsm_debug.vhd](hdl/fsm/WardRV_fsm_debug.vhd), [WardRV_fsm_trigger.vhd](hdl/fsm/WardRV_fsm_trigger.vhd), [WardRV_fsm_debug_bus.vhd](hdl/fsm/WardRV_fsm_debug_bus.vhd) | `WardRV_fsm_debug`, `_trigger`, `_debug_bus` | Debug support of the core (`DEBUG_ENABLE`), see [Debug unit](#debug-unit) |
@@ -290,7 +293,7 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 | `S_RESET` | - | `S_FETCH` (debug: halt on reset request) |
 | `S_FETCH` | `imem` request at `pc` | `S_DECODE` when the instruction is ready |
 | `S_DECODE` | The decoder reads `inst_r` (combinational); `rs1` is read and kept in `alu_res_r` | `S_EXECUTE` |
-| `S_EXECUTE` | The ALU executes the instruction on `alu_res_r` (`rs1`) and `rs2` (read now) or an immediate, result kept in `alu_res_r` (value, address, jump target); a branch: the ALU computes `rs1 - rs2`, the condition is kept (BEQ / BNE: zero, BLT / BGE: signed less-than `N xor V`, BLTU / BGEU: borrow) | `S_BRANCH_DECISION` (branch), `S_MEMORY` (load / store), else `S_WRITEBACK`; debug: `S_TRAP` on a breakpoint exception, `S_FETCH` on a debug mode entry / exit (the instruction is abandoned) |
+| `S_EXECUTE` | The ALU executes the instruction on `alu_res_r` (`rs1`) and `rs2` (read now) or an immediate, result kept in `alu_res_r` (value, address, jump target); a shift of more than `SHIFT_STEP` bits shifts `alu_res_r` again in the next cycles; a branch: the ALU computes `rs1 - rs2`, the condition is kept (BEQ / BNE: zero, BLT / BGE: signed less-than `N xor V`, BLTU / BGEU: borrow) | `S_EXECUTE` (shift not finished), `S_BRANCH_DECISION` (branch), `S_MEMORY` (load / store), else `S_WRITEBACK`; debug: `S_TRAP` on a breakpoint exception, `S_FETCH` on a debug mode entry / exit (the instruction is abandoned) |
 | `S_BRANCH_DECISION` | The ALU computes the branch target `pc + imm`, kept in `alu_res_r` | `S_WRITEBACK` |
 | `S_MEMORY` | `dmem` request at `alu_res_r`, the data of a store is `rs2` (read port) | `S_WRITEBACK` when the data is ready |
 | `S_WRITEBACK` | The ALU computes `pc + 4`; register write (`alu_res_r`, memory, `pc + 4` or CSR), CSR write, pc update | `S_TRAP` if an interrupt is pending, else `S_FETCH` |
@@ -298,7 +301,7 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 
 Next pc: `mtvec` on a trap, `mepc` on MRET, `alu_res_r` with bits 1..0 cleared for JAL / JALR / a taken branch, else `pc + 4`.
 
-Cycles per instruction: FETCH lasts until the instruction is ready, 2 cycles in `sbi_WardRV_fsm` (and in the testbench): the request, then the instruction one cycle later. DECODE, EXECUTE, BRANCH_DECISION and WRITEBACK take one cycle each, so an ALU, jump or CSR instruction takes 5 cycles and a branch 6. MEMORY lasts the data access: in `sbi_WardRV_fsm`, `dmem2sbi` captures the request, makes one step per byte lane (an enabled lane waits for the SBI `ready`, a disabled one is skipped) and answers in a last cycle.
+Cycles per instruction: FETCH lasts until the instruction is ready, 2 cycles in `sbi_WardRV_fsm` (and in the testbench): the request, then the instruction one cycle later. DECODE, EXECUTE, BRANCH_DECISION and WRITEBACK take one cycle each, so an ALU, jump or CSR instruction takes 5 cycles and a branch 6; a shift of `n` bits takes `max(1, ceil(n / SHIFT_STEP)) - 1` more cycles. MEMORY lasts the data access: in `sbi_WardRV_fsm`, `dmem2sbi` captures the request, makes one step per byte lane (an enabled lane waits for the SBI `ready`, a disabled one is skipped) and answers in a last cycle.
 
 ### Datapath
 
@@ -502,7 +505,7 @@ The RISC-V architecture tests ([riscv-arch-test](https://github.com/riscv/riscv-
 | ACT4 RV32E (riscv-arch-test 4.1.0, `rv32e/E`) | `sim_compliance_act4e_<instruction>_00` | 39 | the same, core with `RV32E`, expected values of Sail with `base.E` |
 | ACT4 Zicsr (riscv-arch-test 4.1.0) | `sim_compliance_act4_zicsr_<instruction>_00` | 6 | self-checking program |
 
-The RV32I and RV32E suites (154 tests) were also run once, outside the CI, on cores without Zicsr: they all pass (they use no CSR).
+The RV32I and RV32E suites (154 tests) were also run once, outside the CI, on cores without Zicsr: they all pass (they use no CSR). Every suite and `sim_basic` (161 tests) also passes with each `SHIFT_STEP` (1, 2, 4, 8, 16, 32); in the CI, the `sim_shift1_*` targets cover `SHIFT_STEP = 1`.
 
 The programs of the RV32E suites (`make full BASE=rv32e` in each directory, results in `benchs_rv32e`, 10 MB) are sparse files: [bin2hex_sparse.py](esw/bin2hex_sparse.py) skips the long runs of 0 and `nop` that are never executed, with a line `@<byte address>` before the next word. `jal-01` of ACT3 (jumps of 1 MB: 15 MB of filler for 1205 useful words) is the only test that checks the high bits of the JAL offset on an `RV32E` core. ACT4 4.1.0 does not fully support the base E: the [Makefile](esw/compliance_act4/Makefile) validates the configuration with the base I, then selects the tests of `rv32e/E`, and corrects the failure report of the tests, which uses `x16` to `x31`.
 
@@ -615,6 +618,7 @@ A campaign of RTL mutants (scratch copies of the RTL, never committed) checks th
 | `sim` | `tb_WardRV` | Base of the firmware targets (do not run) |
 | `sim_basic`, `sim_irq` | `tb_WardRV` | Firmware tests |
 | `sim_compliance_act3_<test>` (39), `sim_compliance_act3e_<test>` (37), `sim_compliance_act4_i_<test>` (39), `sim_compliance_act4e_<test>` (39), `sim_compliance_act4_zicsr_<test>` (6) | `tb_WardRV` | Architecture tests, one per target |
+| `sim_shift1_basic`, `sim_shift1_act4_i_<shift>_00` (6) | `tb_WardRV` | `sim_basic` and the six shift tests of ACT4 with `SHIFT_STEP = 1` |
 | `sim_bridge_imem2sbi` | `tb_imem2sbi` | `imem2sbi` bridge (434 checks) |
 | `sim_pkg_vote` | `tb_pkg` | `vote` of the four interface records of `WardRV_pkg` (96 checks) |
 | `sim_dbg_jtag`, `sim_dbg_dm`, `sim_dbg_system` | `tb_WardRV_dbg_jtag`, `tb_WardRV_dbg_dm`, `tb_WardRV_debug` | Reference configurations of the debug testbenches: build and elaboration only (`TESTS_LIST` empty), base of the scenario targets and of the list runs |
@@ -623,8 +627,8 @@ A campaign of RTL mutants (scratch copies of the RTL, never committed) checks th
 | `dbg_openocd` | `tb_WardRV_openocd` | Base of the co-simulation targets (do not run alone) |
 | `sim_dbg_openocd_pb<0\|2>_sba<0\|1>_tr<0\|2>` (8), `sim_dbg_openocd_pb16_sba1_tr8`, `sim_dbg_openocd_rv32e` | `tb_WardRV_openocd` | OpenOCD + GDB co-simulation of a debug configuration: program buffer, SBA, triggers |
 | `lint_ghdl` | `asylum.WardRV_wrapper` | GHDL `-Wall` analysis and elaboration of [syn/WardRV_wrapper.vhd](syn/WardRV_wrapper.vhd) |
-| `lint_ghdl_synth_<config>` | `asylum.WardRV_wrapper` | `ghdl --synth` check (no latch, synthesizable) of 13 configurations: `default`, `rv32e`, `nozicsr` (RV32E without Zicsr), `byte_addr`, `picosoc`, `ebreak_exception`, `debug`, `debug_pb0`, `debug_trig2`, `debug_sba`, `debug_full`, `debug_large`, `debug_max` |
-| `syn_default`, `syn_rv32e`, `syn_nozicsr`, `syn_rv32e_nozicsr`, `syn_debug`, `syn_debug_max` | `asylum.WardRV_wrapper` | Synthesis with Yosys, Artix-7 and sky130 (see [Resources](#resources)), generics of `lint_ghdl_synth_default`, `_debug`, `_debug_max` |
+| `lint_ghdl_synth_<config>` | `asylum.WardRV_wrapper` | `ghdl --synth` check (no latch, synthesizable) of 14 configurations: `default`, `rv32e`, `nozicsr` (RV32E without Zicsr), `shift4` (`SHIFT_STEP = 4`), `byte_addr`, `picosoc`, `ebreak_exception`, `debug`, `debug_pb0`, `debug_trig2`, `debug_sba`, `debug_full`, `debug_large`, `debug_max` |
+| `syn_default`, `syn_rv32e`, `syn_nozicsr`, `syn_rv32e_nozicsr`, `syn_rv32e_nozicsr_shift1`, `syn_debug`, `syn_debug_max` | `asylum.WardRV_wrapper` | Synthesis with Yosys, Artix-7 and sky130 (see [Resources](#resources)), generics of `lint_ghdl_synth_default`, `_debug`, `_debug_max` |
 
 Every `sim_*`, `lint_*` and `syn_*` target is a job of the [GitHub CI](https://github.com/deuskane/asylum-processor-WardRV/actions/workflows/ci.yml), run in the [asylum-env](https://github.com/deuskane/asylum-ci) image (GHDL, FuseSoC, UVVM, Yosys, RISC-V toolchain, OpenOCD, gdb-multiarch). The `sim`, `lint` and `syn` badges count the passed and failed targets of the last run on `main`, the ACT badges the architecture tests of each suite ([.github/badges.json](.github/badges.json)).
 

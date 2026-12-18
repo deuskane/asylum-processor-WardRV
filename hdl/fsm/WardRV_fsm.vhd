@@ -29,6 +29,7 @@
 -- 2026-12-18  1.8      mrosiere Register file with one read port : rs1 read in
 --                               S_DECODE into alu_res_r ; branch : comparison in
 --                               S_EXECUTE, target in S_BRANCH_DECISION
+-- 2026-12-18  1.9      mrosiere Generic SHIFT_STEP : bits shifted per cycle
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -50,6 +51,7 @@ entity WardRV_fsm is
     RESET_ADDR : std_logic_vector(31 downto 0) := (others => '0');
     RV32E      : boolean                       := false; -- RV32E base (16 registers) instead of RV32I
     ZICSR      : boolean                       := true;  -- Zicsr : CSRs, interrupt (needed by the debug options)
+    SHIFT_STEP : positive                      := 32;    -- Bits shifted per cycle (1, 2, 4, 8, 16 or 32 : one cycle)
     VERBOSE    : boolean                       := true;
 
     -- Debug (RISC-V Debug Spec 1.0, see WardRV_fsm_debug)
@@ -147,6 +149,9 @@ architecture behavioural of WardRV_fsm is
   signal alu_op                     : alu_op_t;
   signal alu_res                    : std_logic_vector(31 downto 0);
   signal alu_carry                  : std_logic;
+  signal alu_shamt                  : std_logic_vector(shamt_width(SHIFT_STEP)-1 downto 0);  -- Shift amount of this cycle
+  signal alu_is_shift               : std_logic;
+  signal shift_busy                 : std_logic;  -- The shift goes on : S_EXECUTE again
   signal alu_zero                   : std_logic;
   signal alu_sign                   : std_logic;
 
@@ -455,15 +460,60 @@ begin
                rs_val;     --when alu_src_b_sel = ALU_SRC_B_RS2
                
   inst_alu : entity asylum.WardRV_fsm_alu
+  generic map (
+    SHIFT_STEP => SHIFT_STEP
+  )
   port map (
     src_a_i => alu_src_a,
     src_b_i => alu_src_b,
+    shamt_i => alu_shamt,
     op_i    => alu_op,
     res_o   => alu_res,
     carry_o => alu_carry,
     zero_o  => alu_zero,
     sign_o  => alu_sign
   );
+
+  --------------------------------------------------------------------
+  -- Shifts : at most SHIFT_STEP bits per cycle. Source (rs1) and result
+  -- are in alu_res_r, so S_EXECUTE repeats until the whole amount is
+  -- shifted ; one cycle with SHIFT_STEP = 32 (the barrel shifter).
+  --------------------------------------------------------------------
+  alu_is_shift <= '1' when alu_op = ALU_SLL or alu_op = ALU_SRL or alu_op = ALU_SRA else '0';
+
+  gen_shift_1cycle : if SHIFT_STEP = 32
+  generate
+    alu_shamt  <= alu_src_b(4 downto 0);
+    shift_busy <= '0';
+  end generate gen_shift_1cycle;
+
+  gen_shift_ncycles : if SHIFT_STEP < 32
+  generate
+    signal shift_rem   : unsigned(4 downto 0);  -- Bits left to shift (this cycle included)
+    signal shift_rem_r : unsigned(4 downto 0);
+    signal shift_run_r : std_logic;             -- Second cycle of S_EXECUTE or after
+  begin
+    shift_rem  <= shift_rem_r when shift_run_r = '1' else unsigned(alu_src_b(4 downto 0));
+    -- min(shift_rem, SHIFT_STEP)
+    alu_shamt  <= std_logic_vector(resize(shift_rem, alu_shamt'length)) when shift_rem <= SHIFT_STEP else
+                  std_logic_vector(to_unsigned(SHIFT_STEP, alu_shamt'length));
+    shift_busy <= state_is_execute and alu_is_shift when shift_rem > SHIFT_STEP else '0';
+
+    process(clk_i, arst_b_i)
+    begin
+      if arst_b_i = '0' then
+        shift_rem_r <= (others => '0');
+        shift_run_r <= '0';
+      elsif rising_edge(clk_i) then
+        shift_rem_r <= shift_rem - resize(unsigned(alu_shamt), 5);
+        shift_run_r <= shift_busy;
+      end if;
+    end process;
+  end generate gen_shift_ncycles;
+
+  assert SHIFT_STEP = 1 or SHIFT_STEP = 2 or SHIFT_STEP = 4 or SHIFT_STEP = 8 or SHIFT_STEP = 16 or SHIFT_STEP = 32
+    report "WardRV_fsm : SHIFT_STEP must be 1, 2, 4, 8, 16 or 32"
+    severity failure;
 
   -- alu_res_r holds rs1 from S_DECODE to S_EXECUTE (source A of the ALU),
   -- then the ALU result across multiple FSM cycles. For example, a memory
@@ -677,6 +727,9 @@ begin
               state_r_next <= S_TRAP;
           elsif dbg_pc_we = '1' then
               state_r_next <= S_FETCH;
+          -- A shift of more than SHIFT_STEP bits : S_EXECUTE again
+          elsif shift_busy = '1' then
+              state_r_next <= S_EXECUTE;
           -- Fork the execution flow based on instruction requirements
           elsif dec_is_branch = '1' then
               state_r_next <= S_BRANCH_DECISION;
