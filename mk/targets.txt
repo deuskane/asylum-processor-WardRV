@@ -14,6 +14,7 @@ lint_ghdl_synth_ebreak_exception      : Synthesis check of WardRV_wrapper, EBREA
 lint_ghdl_synth_nozicsr               : Synthesis check of WardRV_wrapper, RV32E core without Zicsr
 lint_ghdl_synth_picosoc               : Synthesis check of WardRV_wrapper, PicoSoC (word address, ROM of 1024 words)
 lint_ghdl_synth_rv32e                 : Synthesis check of WardRV_wrapper, RV32E core with debug unit
+lint_ghdl_synth_shift4                : Synthesis check of WardRV_wrapper, shifts of 4 bits per cycle
 sim                                   : default rule to sim (DON'T RUN)
 sim_basic                             : Basic testcase
 sim_bridge_imem2sbi                   : Bridge - imem2sbi fetching from sbi_ram (asynchronous and synchronous read)
@@ -230,10 +231,18 @@ sim_pkg_vote                          : Packages - vote of imem_ini_t, imem_tgt_
 sim_rv32e_basic                       : RV32E - Basic testcase compiled for rv32e / ilp32e
 sim_rv32e_regfile                     : RV32E - every register holds its own value, misa (esw/regfile)
 sim_rv32i_regfile                     : RV32I - every register holds its own value, misa (esw/regfile)
+sim_shift1_act4_i_sll_00              : SHIFT_STEP 1 - ACT4 I-sll-00 testcase
+sim_shift1_act4_i_slli_00             : SHIFT_STEP 1 - ACT4 I-slli-00 testcase
+sim_shift1_act4_i_sra_00              : SHIFT_STEP 1 - ACT4 I-sra-00 testcase
+sim_shift1_act4_i_srai_00             : SHIFT_STEP 1 - ACT4 I-srai-00 testcase
+sim_shift1_act4_i_srl_00              : SHIFT_STEP 1 - ACT4 I-srl-00 testcase
+sim_shift1_act4_i_srli_00             : SHIFT_STEP 1 - ACT4 I-srli-00 testcase
+sim_shift1_basic                      : SHIFT_STEP 1 - Basic testcase
 syn_debug                             : Synthesis (Artix-7, sky130) of WardRV_wrapper, debug unit (generics of lint_ghdl_synth_debug)
 syn_debug_max                         : Synthesis (Artix-7, sky130) of WardRV_wrapper, debug unit, maximum configuration (generics of lint_ghdl_synth_debug_max)
 syn_default                           : Synthesis (Artix-7, sky130) of WardRV_wrapper, core without debug unit (default generics)
 syn_nozicsr                           : Synthesis (Artix-7, sky130) of WardRV_wrapper, core without Zicsr
 syn_rv32e                             : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without debug unit
 syn_rv32e_nozicsr                     : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr (smallest core)
+syn_rv32e_nozicsr_shift1              : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr, shifts of one bit per cycle
 

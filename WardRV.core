@@ -57,9 +57,11 @@ CAPI=2:
 #                               read in S_DECODE into alu_res_r ; branch :
 #                               comparison in S_EXECUTE, target in
 #                               S_BRANCH_DECISION
+# 2026-12-18  1.8.2    mrosiere fsm : generic SHIFT_STEP, shifts of at most
+#                               SHIFT_STEP bits per cycle (smaller shifter)
 #-----------------------------------------------------------------------------
 
-name        : asylum:processor:WardRV:1.8.1
+name        : asylum:processor:WardRV:1.8.2
 description : WardRV - Academic RISCV processor
 
 #=========================================
@@ -1114,6 +1116,14 @@ targets:
       - ZICSR=false
 
   #---------------------------------------
+  lint_ghdl_synth_shift4 :
+  #---------------------------------------
+    << : *lint_ghdl_synth
+    description     : Synthesis check of WardRV_wrapper, shifts of 4 bits per cycle
+    parameters      :
+      - SHIFT_STEP=4
+
+  #---------------------------------------
   lint_ghdl_synth_debug_pb0 :
   #---------------------------------------
     << : *lint_ghdl_synth
@@ -1224,6 +1234,16 @@ targets:
       - ZICSR=false
 
   #---------------------------------------
+  syn_rv32e_nozicsr_shift1 :
+  #---------------------------------------
+    << : *syn
+    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr, shifts of one bit per cycle
+    parameters      :
+      - RV32E=true
+      - ZICSR=false
+      - SHIFT_STEP=1
+
+  #---------------------------------------
   syn_debug :
   #---------------------------------------
     << : *syn
@@ -1285,6 +1305,51 @@ targets:
     description     : Without Zicsr - CSR instructions and MRET are NOPs, no interrupt (esw/nozicsr)
     filesets_append : [files_sim, files_sim_nozicsr]
     parameters      : [FIRMWARE_FILE=nozicsr/nozicsr.hex, ZICSR=false, VERBOSE=false]
+
+  #---------------------------------------
+  # Shifts of one bit per cycle (SHIFT_STEP = 1) : the shift tests of ACT4
+  # and the basic C test
+  #---------------------------------------
+  sim_shift1_basic:
+    << : *sim
+    description     : SHIFT_STEP 1 - Basic testcase
+    parameters      : [FIRMWARE_FILE=firmware.hex, SHIFT_STEP=1, VERBOSE=false]
+
+  sim_shift1_act4_i_sll_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4_i_sll_00]
+    description     : SHIFT_STEP 1 - ACT4 I-sll-00 testcase
+    parameters      : [FIRMWARE_FILE=act4/I-sll-00.hex, TEST_ENV=ACT4, SHIFT_STEP=1, VERBOSE=false]
+
+  sim_shift1_act4_i_slli_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4_i_slli_00]
+    description     : SHIFT_STEP 1 - ACT4 I-slli-00 testcase
+    parameters      : [FIRMWARE_FILE=act4/I-slli-00.hex, TEST_ENV=ACT4, SHIFT_STEP=1, VERBOSE=false]
+
+  sim_shift1_act4_i_srl_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4_i_srl_00]
+    description     : SHIFT_STEP 1 - ACT4 I-srl-00 testcase
+    parameters      : [FIRMWARE_FILE=act4/I-srl-00.hex, TEST_ENV=ACT4, SHIFT_STEP=1, VERBOSE=false]
+
+  sim_shift1_act4_i_srli_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4_i_srli_00]
+    description     : SHIFT_STEP 1 - ACT4 I-srli-00 testcase
+    parameters      : [FIRMWARE_FILE=act4/I-srli-00.hex, TEST_ENV=ACT4, SHIFT_STEP=1, VERBOSE=false]
+
+  sim_shift1_act4_i_sra_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4_i_sra_00]
+    description     : SHIFT_STEP 1 - ACT4 I-sra-00 testcase
+    parameters      : [FIRMWARE_FILE=act4/I-sra-00.hex, TEST_ENV=ACT4, SHIFT_STEP=1, VERBOSE=false]
+
+  sim_shift1_act4_i_srai_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4_i_srai_00]
+    description     : SHIFT_STEP 1 - ACT4 I-srai-00 testcase
+    parameters      : [FIRMWARE_FILE=act4/I-srai-00.hex, TEST_ENV=ACT4, SHIFT_STEP=1, VERBOSE=false]
 
   #---------------------------------------
   # Bridge
@@ -2643,6 +2708,12 @@ parameters :
     description : RV32E base (16 registers) instead of RV32I
     datatype    : bool
     default     : false
+    paramtype   : generic
+
+  SHIFT_STEP :
+    description : Bits shifted per cycle (1, 2, 4, 8, 16 or 32 = one cycle)
+    datatype    : int
+    default     : 32
     paramtype   : generic
 
   ZICSR :

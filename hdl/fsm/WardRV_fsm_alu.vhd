@@ -18,19 +18,36 @@
 -- 2026-11-20  1.2      mrosiere One adder for ADD, SUB, SLT and SLTU (flags of the
 --                               subtraction for the branches and SLT / SLTU)
 -- 2026-11-20  1.3      mrosiere One shifter for SLL, SRL and SRA
+-- 2026-12-18  1.4      mrosiere Generic SHIFT_STEP : shifts of 0 to SHIFT_STEP bits
+--                               (shamt_i), the shifter is only that wide
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
 use     ieee.numeric_std.all;
 
 library asylum;
+use     asylum.math_pkg.all;
 
 package WardRV_fsm_alu_pkg is
   -- ALU_CLR : bit clear, res = src_b and not src_a (CSRRC / CSRRCI)
   type alu_op_t is (ALU_ADD, ALU_SUB,ALU_SLL, ALU_SLT, ALU_SLTU, ALU_XOR, ALU_SRL, ALU_SRA, ALU_OR, ALU_AND, ALU_CLR
                     --, ALU_PASS_B
                     );
+
+  -- Bits of the shift amount of a cycle : 0 to SHIFT_STEP (0 to 31 for 32)
+  function shamt_width(shift_step : positive) return positive;
 end package WardRV_fsm_alu_pkg;
+
+package body WardRV_fsm_alu_pkg is
+  function shamt_width(shift_step : positive) return positive is
+  begin
+    if shift_step >= 32 then
+      return 5;
+    else
+      return log2(shift_step) + 1;
+    end if;
+  end function;
+end package body WardRV_fsm_alu_pkg;
 
 library ieee;
 use     ieee.std_logic_1164.all;
@@ -41,9 +58,13 @@ use     asylum.WardRV_fsm_alu_pkg.all;
 use     asylum.logic_pkg.all;
 
 entity WardRV_fsm_alu is
+  generic (
+    SHIFT_STEP : positive := 32  -- Largest shift of a cycle (1, 2, 4, 8, 16 or 32)
+  );
   port (
     src_a_i : in  std_logic_vector(31 downto 0);
     src_b_i : in  std_logic_vector(31 downto 0);
+    shamt_i : in  std_logic_vector(shamt_width(SHIFT_STEP)-1 downto 0); -- Shift amount (src_b(4:0), or a part of it : see WardRV_fsm)
     op_i    : in  alu_op_t;
     res_o   : out std_logic_vector(31 downto 0);
     zero_o  : out std_logic;
@@ -80,7 +101,7 @@ begin
   fill     <= src_a_i(31) when op_i = ALU_SRA else '0';
   shift_in <= reverse_bits(src_a_i) when op_i = ALU_SLL else src_a_i;
   shifted  <= std_logic_vector(shift_right(signed(fill & shift_in),
-                                           to_integer(unsigned(src_b_i(4 downto 0)))));
+                                           to_integer(unsigned(shamt_i))));
 
   process(all)
   begin
