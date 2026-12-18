@@ -1,0 +1,512 @@
+
+build/regfile_rv32i.elf:     file format elf32-littleriscv
+
+
+Disassembly of section .text:
+
+80000000 <_start>:
+80000000:	00200113          	li	sp,2
+80000004:	fff00193          	li	gp,-1
+80000008:	30119073          	csrw	misa,gp
+8000000c:	301021f3          	csrr	gp,misa
+80000010:	40000237          	lui	tp,0x40000
+80000014:	10020213          	addi	tp,tp,256 # 40000100 <MISA_VALUE>
+80000018:	7a419263          	bne	gp,tp,800007bc <fail>
+8000001c:	00300113          	li	sp,3
+80000020:	00500013          	li	zero,5
+80000024:	78001c63          	bnez	zero,800007bc <fail>
+80000028:	02fd0137          	lui	sp,0x2fd0
+8000002c:	2fd10113          	addi	sp,sp,765 # 2fd02fd <MISA_VALUE-0x3d02fe03>
+80000030:	03fc01b7          	lui	gp,0x3fc0
+80000034:	3fc18193          	addi	gp,gp,1020 # 3fc03fc <MISA_VALUE-0x3c03fd04>
+80000038:	04fb0237          	lui	tp,0x4fb0
+8000003c:	4fb20213          	addi	tp,tp,1275 # 4fb04fb <MISA_VALUE-0x3b04fc05>
+80000040:	05fa02b7          	lui	t0,0x5fa0
+80000044:	5fa28293          	addi	t0,t0,1530 # 5fa05fa <MISA_VALUE-0x3a05fb06>
+80000048:	06f90337          	lui	t1,0x6f90
+8000004c:	6f930313          	addi	t1,t1,1785 # 6f906f9 <MISA_VALUE-0x3906fa07>
+80000050:	07f803b7          	lui	t2,0x7f80
+80000054:	7f838393          	addi	t2,t2,2040 # 7f807f8 <MISA_VALUE-0x3807f908>
+80000058:	08f71437          	lui	s0,0x8f71
+8000005c:	8f740413          	addi	s0,s0,-1801 # 8f708f7 <MISA_VALUE-0x3708f809>
+80000060:	09f614b7          	lui	s1,0x9f61
+80000064:	9f648493          	addi	s1,s1,-1546 # 9f609f6 <MISA_VALUE-0x3609f70a>
+80000068:	0af51537          	lui	a0,0xaf51
+8000006c:	af550513          	addi	a0,a0,-1291 # af50af5 <MISA_VALUE-0x350af60b>
+80000070:	0bf415b7          	lui	a1,0xbf41
+80000074:	bf458593          	addi	a1,a1,-1036 # bf40bf4 <MISA_VALUE-0x340bf50c>
+80000078:	0cf31637          	lui	a2,0xcf31
+8000007c:	cf360613          	addi	a2,a2,-781 # cf30cf3 <MISA_VALUE-0x330cf40d>
+80000080:	0df216b7          	lui	a3,0xdf21
+80000084:	df268693          	addi	a3,a3,-526 # df20df2 <MISA_VALUE-0x320df30e>
+80000088:	0ef11737          	lui	a4,0xef11
+8000008c:	ef170713          	addi	a4,a4,-271 # ef10ef1 <MISA_VALUE-0x310ef20f>
+80000090:	0ff017b7          	lui	a5,0xff01
+80000094:	ff078793          	addi	a5,a5,-16 # ff00ff0 <MISA_VALUE-0x300ff110>
+80000098:	10ef1837          	lui	a6,0x10ef1
+8000009c:	0ef80813          	addi	a6,a6,239 # 10ef10ef <MISA_VALUE-0x2f10f011>
+800000a0:	11ee18b7          	lui	a7,0x11ee1
+800000a4:	1ee88893          	addi	a7,a7,494 # 11ee11ee <MISA_VALUE-0x2e11ef12>
+800000a8:	12ed1937          	lui	s2,0x12ed1
+800000ac:	2ed90913          	addi	s2,s2,749 # 12ed12ed <MISA_VALUE-0x2d12ee13>
+800000b0:	13ec19b7          	lui	s3,0x13ec1
+800000b4:	3ec98993          	addi	s3,s3,1004 # 13ec13ec <MISA_VALUE-0x2c13ed14>
+800000b8:	14eb1a37          	lui	s4,0x14eb1
+800000bc:	4eba0a13          	addi	s4,s4,1259 # 14eb14eb <MISA_VALUE-0x2b14ec15>
+800000c0:	15ea1ab7          	lui	s5,0x15ea1
+800000c4:	5eaa8a93          	addi	s5,s5,1514 # 15ea15ea <MISA_VALUE-0x2a15eb16>
+800000c8:	16e91b37          	lui	s6,0x16e91
+800000cc:	6e9b0b13          	addi	s6,s6,1769 # 16e916e9 <MISA_VALUE-0x2916ea17>
+800000d0:	17e81bb7          	lui	s7,0x17e81
+800000d4:	7e8b8b93          	addi	s7,s7,2024 # 17e817e8 <MISA_VALUE-0x2817e918>
+800000d8:	18e72c37          	lui	s8,0x18e72
+800000dc:	8e7c0c13          	addi	s8,s8,-1817 # 18e718e7 <MISA_VALUE-0x2718e819>
+800000e0:	19e62cb7          	lui	s9,0x19e62
+800000e4:	9e6c8c93          	addi	s9,s9,-1562 # 19e619e6 <MISA_VALUE-0x2619e71a>
+800000e8:	1ae52d37          	lui	s10,0x1ae52
+800000ec:	ae5d0d13          	addi	s10,s10,-1307 # 1ae51ae5 <MISA_VALUE-0x251ae61b>
+800000f0:	1be42db7          	lui	s11,0x1be42
+800000f4:	be4d8d93          	addi	s11,s11,-1052 # 1be41be4 <MISA_VALUE-0x241be51c>
+800000f8:	1ce32e37          	lui	t3,0x1ce32
+800000fc:	ce3e0e13          	addi	t3,t3,-797 # 1ce31ce3 <MISA_VALUE-0x231ce41d>
+80000100:	1de22eb7          	lui	t4,0x1de22
+80000104:	de2e8e93          	addi	t4,t4,-542 # 1de21de2 <MISA_VALUE-0x221de31e>
+80000108:	1ee12f37          	lui	t5,0x1ee12
+8000010c:	ee1f0f13          	addi	t5,t5,-287 # 1ee11ee1 <MISA_VALUE-0x211ee21f>
+80000110:	1fe02fb7          	lui	t6,0x1fe02
+80000114:	fe0f8f93          	addi	t6,t6,-32 # 1fe01fe0 <MISA_VALUE-0x201fe120>
+80000118:	00000097          	auipc	ra,0x0
+8000011c:	6b008093          	addi	ra,ra,1712 # 800007c8 <buffer>
+80000120:	0020a423          	sw	sp,8(ra)
+80000124:	0030a623          	sw	gp,12(ra)
+80000128:	0040a823          	sw	tp,16(ra)
+8000012c:	0050aa23          	sw	t0,20(ra)
+80000130:	0060ac23          	sw	t1,24(ra)
+80000134:	0070ae23          	sw	t2,28(ra)
+80000138:	0280a023          	sw	s0,32(ra)
+8000013c:	0290a223          	sw	s1,36(ra)
+80000140:	02a0a423          	sw	a0,40(ra)
+80000144:	02b0a623          	sw	a1,44(ra)
+80000148:	02c0a823          	sw	a2,48(ra)
+8000014c:	02d0aa23          	sw	a3,52(ra)
+80000150:	02e0ac23          	sw	a4,56(ra)
+80000154:	02f0ae23          	sw	a5,60(ra)
+80000158:	0500a023          	sw	a6,64(ra)
+8000015c:	0510a223          	sw	a7,68(ra)
+80000160:	0520a423          	sw	s2,72(ra)
+80000164:	0530a623          	sw	s3,76(ra)
+80000168:	0540a823          	sw	s4,80(ra)
+8000016c:	0550aa23          	sw	s5,84(ra)
+80000170:	0560ac23          	sw	s6,88(ra)
+80000174:	0570ae23          	sw	s7,92(ra)
+80000178:	0780a023          	sw	s8,96(ra)
+8000017c:	0790a223          	sw	s9,100(ra)
+80000180:	07a0a423          	sw	s10,104(ra)
+80000184:	07b0a623          	sw	s11,108(ra)
+80000188:	07c0a823          	sw	t3,112(ra)
+8000018c:	07d0aa23          	sw	t4,116(ra)
+80000190:	07e0ac23          	sw	t5,120(ra)
+80000194:	07f0ae23          	sw	t6,124(ra)
+80000198:	02200113          	li	sp,34
+8000019c:	0080a183          	lw	gp,8(ra)
+800001a0:	02fd0237          	lui	tp,0x2fd0
+800001a4:	2fd20213          	addi	tp,tp,765 # 2fd02fd <MISA_VALUE-0x3d02fe03>
+800001a8:	60419a63          	bne	gp,tp,800007bc <fail>
+800001ac:	02300113          	li	sp,35
+800001b0:	00c0a183          	lw	gp,12(ra)
+800001b4:	03fc0237          	lui	tp,0x3fc0
+800001b8:	3fc20213          	addi	tp,tp,1020 # 3fc03fc <MISA_VALUE-0x3c03fd04>
+800001bc:	60419063          	bne	gp,tp,800007bc <fail>
+800001c0:	02400113          	li	sp,36
+800001c4:	0100a183          	lw	gp,16(ra)
+800001c8:	04fb0237          	lui	tp,0x4fb0
+800001cc:	4fb20213          	addi	tp,tp,1275 # 4fb04fb <MISA_VALUE-0x3b04fc05>
+800001d0:	5e419663          	bne	gp,tp,800007bc <fail>
+800001d4:	02500113          	li	sp,37
+800001d8:	0140a183          	lw	gp,20(ra)
+800001dc:	05fa0237          	lui	tp,0x5fa0
+800001e0:	5fa20213          	addi	tp,tp,1530 # 5fa05fa <MISA_VALUE-0x3a05fb06>
+800001e4:	5c419c63          	bne	gp,tp,800007bc <fail>
+800001e8:	02600113          	li	sp,38
+800001ec:	0180a183          	lw	gp,24(ra)
+800001f0:	06f90237          	lui	tp,0x6f90
+800001f4:	6f920213          	addi	tp,tp,1785 # 6f906f9 <MISA_VALUE-0x3906fa07>
+800001f8:	5c419263          	bne	gp,tp,800007bc <fail>
+800001fc:	02700113          	li	sp,39
+80000200:	01c0a183          	lw	gp,28(ra)
+80000204:	07f80237          	lui	tp,0x7f80
+80000208:	7f820213          	addi	tp,tp,2040 # 7f807f8 <MISA_VALUE-0x3807f908>
+8000020c:	5a419863          	bne	gp,tp,800007bc <fail>
+80000210:	02800113          	li	sp,40
+80000214:	0200a183          	lw	gp,32(ra)
+80000218:	08f71237          	lui	tp,0x8f71
+8000021c:	8f720213          	addi	tp,tp,-1801 # 8f708f7 <MISA_VALUE-0x3708f809>
+80000220:	58419e63          	bne	gp,tp,800007bc <fail>
+80000224:	02900113          	li	sp,41
+80000228:	0240a183          	lw	gp,36(ra)
+8000022c:	09f61237          	lui	tp,0x9f61
+80000230:	9f620213          	addi	tp,tp,-1546 # 9f609f6 <MISA_VALUE-0x3609f70a>
+80000234:	58419463          	bne	gp,tp,800007bc <fail>
+80000238:	02a00113          	li	sp,42
+8000023c:	0280a183          	lw	gp,40(ra)
+80000240:	0af51237          	lui	tp,0xaf51
+80000244:	af520213          	addi	tp,tp,-1291 # af50af5 <MISA_VALUE-0x350af60b>
+80000248:	56419a63          	bne	gp,tp,800007bc <fail>
+8000024c:	02b00113          	li	sp,43
+80000250:	02c0a183          	lw	gp,44(ra)
+80000254:	0bf41237          	lui	tp,0xbf41
+80000258:	bf420213          	addi	tp,tp,-1036 # bf40bf4 <MISA_VALUE-0x340bf50c>
+8000025c:	56419063          	bne	gp,tp,800007bc <fail>
+80000260:	02c00113          	li	sp,44
+80000264:	0300a183          	lw	gp,48(ra)
+80000268:	0cf31237          	lui	tp,0xcf31
+8000026c:	cf320213          	addi	tp,tp,-781 # cf30cf3 <MISA_VALUE-0x330cf40d>
+80000270:	54419663          	bne	gp,tp,800007bc <fail>
+80000274:	02d00113          	li	sp,45
+80000278:	0340a183          	lw	gp,52(ra)
+8000027c:	0df21237          	lui	tp,0xdf21
+80000280:	df220213          	addi	tp,tp,-526 # df20df2 <MISA_VALUE-0x320df30e>
+80000284:	52419c63          	bne	gp,tp,800007bc <fail>
+80000288:	02e00113          	li	sp,46
+8000028c:	0380a183          	lw	gp,56(ra)
+80000290:	0ef11237          	lui	tp,0xef11
+80000294:	ef120213          	addi	tp,tp,-271 # ef10ef1 <MISA_VALUE-0x310ef20f>
+80000298:	52419263          	bne	gp,tp,800007bc <fail>
+8000029c:	02f00113          	li	sp,47
+800002a0:	03c0a183          	lw	gp,60(ra)
+800002a4:	0ff01237          	lui	tp,0xff01
+800002a8:	ff020213          	addi	tp,tp,-16 # ff00ff0 <MISA_VALUE-0x300ff110>
+800002ac:	50419863          	bne	gp,tp,800007bc <fail>
+800002b0:	03000113          	li	sp,48
+800002b4:	0400a183          	lw	gp,64(ra)
+800002b8:	10ef1237          	lui	tp,0x10ef1
+800002bc:	0ef20213          	addi	tp,tp,239 # 10ef10ef <MISA_VALUE-0x2f10f011>
+800002c0:	4e419e63          	bne	gp,tp,800007bc <fail>
+800002c4:	03100113          	li	sp,49
+800002c8:	0440a183          	lw	gp,68(ra)
+800002cc:	11ee1237          	lui	tp,0x11ee1
+800002d0:	1ee20213          	addi	tp,tp,494 # 11ee11ee <MISA_VALUE-0x2e11ef12>
+800002d4:	4e419463          	bne	gp,tp,800007bc <fail>
+800002d8:	03200113          	li	sp,50
+800002dc:	0480a183          	lw	gp,72(ra)
+800002e0:	12ed1237          	lui	tp,0x12ed1
+800002e4:	2ed20213          	addi	tp,tp,749 # 12ed12ed <MISA_VALUE-0x2d12ee13>
+800002e8:	4c419a63          	bne	gp,tp,800007bc <fail>
+800002ec:	03300113          	li	sp,51
+800002f0:	04c0a183          	lw	gp,76(ra)
+800002f4:	13ec1237          	lui	tp,0x13ec1
+800002f8:	3ec20213          	addi	tp,tp,1004 # 13ec13ec <MISA_VALUE-0x2c13ed14>
+800002fc:	4c419063          	bne	gp,tp,800007bc <fail>
+80000300:	03400113          	li	sp,52
+80000304:	0500a183          	lw	gp,80(ra)
+80000308:	14eb1237          	lui	tp,0x14eb1
+8000030c:	4eb20213          	addi	tp,tp,1259 # 14eb14eb <MISA_VALUE-0x2b14ec15>
+80000310:	4a419663          	bne	gp,tp,800007bc <fail>
+80000314:	03500113          	li	sp,53
+80000318:	0540a183          	lw	gp,84(ra)
+8000031c:	15ea1237          	lui	tp,0x15ea1
+80000320:	5ea20213          	addi	tp,tp,1514 # 15ea15ea <MISA_VALUE-0x2a15eb16>
+80000324:	48419c63          	bne	gp,tp,800007bc <fail>
+80000328:	03600113          	li	sp,54
+8000032c:	0580a183          	lw	gp,88(ra)
+80000330:	16e91237          	lui	tp,0x16e91
+80000334:	6e920213          	addi	tp,tp,1769 # 16e916e9 <MISA_VALUE-0x2916ea17>
+80000338:	48419263          	bne	gp,tp,800007bc <fail>
+8000033c:	03700113          	li	sp,55
+80000340:	05c0a183          	lw	gp,92(ra)
+80000344:	17e81237          	lui	tp,0x17e81
+80000348:	7e820213          	addi	tp,tp,2024 # 17e817e8 <MISA_VALUE-0x2817e918>
+8000034c:	46419863          	bne	gp,tp,800007bc <fail>
+80000350:	03800113          	li	sp,56
+80000354:	0600a183          	lw	gp,96(ra)
+80000358:	18e72237          	lui	tp,0x18e72
+8000035c:	8e720213          	addi	tp,tp,-1817 # 18e718e7 <MISA_VALUE-0x2718e819>
+80000360:	44419e63          	bne	gp,tp,800007bc <fail>
+80000364:	03900113          	li	sp,57
+80000368:	0640a183          	lw	gp,100(ra)
+8000036c:	19e62237          	lui	tp,0x19e62
+80000370:	9e620213          	addi	tp,tp,-1562 # 19e619e6 <MISA_VALUE-0x2619e71a>
+80000374:	44419463          	bne	gp,tp,800007bc <fail>
+80000378:	03a00113          	li	sp,58
+8000037c:	0680a183          	lw	gp,104(ra)
+80000380:	1ae52237          	lui	tp,0x1ae52
+80000384:	ae520213          	addi	tp,tp,-1307 # 1ae51ae5 <MISA_VALUE-0x251ae61b>
+80000388:	42419a63          	bne	gp,tp,800007bc <fail>
+8000038c:	03b00113          	li	sp,59
+80000390:	06c0a183          	lw	gp,108(ra)
+80000394:	1be42237          	lui	tp,0x1be42
+80000398:	be420213          	addi	tp,tp,-1052 # 1be41be4 <MISA_VALUE-0x241be51c>
+8000039c:	42419063          	bne	gp,tp,800007bc <fail>
+800003a0:	03c00113          	li	sp,60
+800003a4:	0700a183          	lw	gp,112(ra)
+800003a8:	1ce32237          	lui	tp,0x1ce32
+800003ac:	ce320213          	addi	tp,tp,-797 # 1ce31ce3 <MISA_VALUE-0x231ce41d>
+800003b0:	40419663          	bne	gp,tp,800007bc <fail>
+800003b4:	03d00113          	li	sp,61
+800003b8:	0740a183          	lw	gp,116(ra)
+800003bc:	1de22237          	lui	tp,0x1de22
+800003c0:	de220213          	addi	tp,tp,-542 # 1de21de2 <MISA_VALUE-0x221de31e>
+800003c4:	3e419c63          	bne	gp,tp,800007bc <fail>
+800003c8:	03e00113          	li	sp,62
+800003cc:	0780a183          	lw	gp,120(ra)
+800003d0:	1ee12237          	lui	tp,0x1ee12
+800003d4:	ee120213          	addi	tp,tp,-287 # 1ee11ee1 <MISA_VALUE-0x211ee21f>
+800003d8:	3e419263          	bne	gp,tp,800007bc <fail>
+800003dc:	03f00113          	li	sp,63
+800003e0:	07c0a183          	lw	gp,124(ra)
+800003e4:	1fe02237          	lui	tp,0x1fe02
+800003e8:	fe020213          	addi	tp,tp,-32 # 1fe01fe0 <MISA_VALUE-0x201fe120>
+800003ec:	3c419863          	bne	gp,tp,800007bc <fail>
+800003f0:	fd030137          	lui	sp,0xfd030
+800003f4:	d0210113          	addi	sp,sp,-766 # fd02fd02 <TOHOST_ADDR+0x7ce2fd02>
+800003f8:	fc0401b7          	lui	gp,0xfc040
+800003fc:	c0318193          	addi	gp,gp,-1021 # fc03fc03 <TOHOST_ADDR+0x7be3fc03>
+80000400:	fb050237          	lui	tp,0xfb050
+80000404:	b0420213          	addi	tp,tp,-1276 # fb04fb04 <TOHOST_ADDR+0x7ae4fb04>
+80000408:	fa0602b7          	lui	t0,0xfa060
+8000040c:	a0528293          	addi	t0,t0,-1531 # fa05fa05 <TOHOST_ADDR+0x79e5fa05>
+80000410:	f9070337          	lui	t1,0xf9070
+80000414:	90630313          	addi	t1,t1,-1786 # f906f906 <TOHOST_ADDR+0x78e6f906>
+80000418:	f80803b7          	lui	t2,0xf8080
+8000041c:	80738393          	addi	t2,t2,-2041 # f807f807 <TOHOST_ADDR+0x77e7f807>
+80000420:	f708f437          	lui	s0,0xf708f
+80000424:	70840413          	addi	s0,s0,1800 # f708f708 <TOHOST_ADDR+0x76e8f708>
+80000428:	f609f4b7          	lui	s1,0xf609f
+8000042c:	60948493          	addi	s1,s1,1545 # f609f609 <TOHOST_ADDR+0x75e9f609>
+80000430:	f50af537          	lui	a0,0xf50af
+80000434:	50a50513          	addi	a0,a0,1290 # f50af50a <TOHOST_ADDR+0x74eaf50a>
+80000438:	f40bf5b7          	lui	a1,0xf40bf
+8000043c:	40b58593          	addi	a1,a1,1035 # f40bf40b <TOHOST_ADDR+0x73ebf40b>
+80000440:	f30cf637          	lui	a2,0xf30cf
+80000444:	30c60613          	addi	a2,a2,780 # f30cf30c <TOHOST_ADDR+0x72ecf30c>
+80000448:	f20df6b7          	lui	a3,0xf20df
+8000044c:	20d68693          	addi	a3,a3,525 # f20df20d <TOHOST_ADDR+0x71edf20d>
+80000450:	f10ef737          	lui	a4,0xf10ef
+80000454:	10e70713          	addi	a4,a4,270 # f10ef10e <TOHOST_ADDR+0x70eef10e>
+80000458:	f00ff7b7          	lui	a5,0xf00ff
+8000045c:	00f78793          	addi	a5,a5,15 # f00ff00f <TOHOST_ADDR+0x6feff00f>
+80000460:	ef10f837          	lui	a6,0xef10f
+80000464:	f1080813          	addi	a6,a6,-240 # ef10ef10 <TOHOST_ADDR+0x6ef0ef10>
+80000468:	ee11f8b7          	lui	a7,0xee11f
+8000046c:	e1188893          	addi	a7,a7,-495 # ee11ee11 <TOHOST_ADDR+0x6df1ee11>
+80000470:	ed12f937          	lui	s2,0xed12f
+80000474:	d1290913          	addi	s2,s2,-750 # ed12ed12 <TOHOST_ADDR+0x6cf2ed12>
+80000478:	ec13f9b7          	lui	s3,0xec13f
+8000047c:	c1398993          	addi	s3,s3,-1005 # ec13ec13 <TOHOST_ADDR+0x6bf3ec13>
+80000480:	eb14fa37          	lui	s4,0xeb14f
+80000484:	b14a0a13          	addi	s4,s4,-1260 # eb14eb14 <TOHOST_ADDR+0x6af4eb14>
+80000488:	ea15fab7          	lui	s5,0xea15f
+8000048c:	a15a8a93          	addi	s5,s5,-1515 # ea15ea15 <TOHOST_ADDR+0x69f5ea15>
+80000490:	e916fb37          	lui	s6,0xe916f
+80000494:	916b0b13          	addi	s6,s6,-1770 # e916e916 <TOHOST_ADDR+0x68f6e916>
+80000498:	e817fbb7          	lui	s7,0xe817f
+8000049c:	817b8b93          	addi	s7,s7,-2025 # e817e817 <TOHOST_ADDR+0x67f7e817>
+800004a0:	e718ec37          	lui	s8,0xe718e
+800004a4:	718c0c13          	addi	s8,s8,1816 # e718e718 <TOHOST_ADDR+0x66f8e718>
+800004a8:	e619ecb7          	lui	s9,0xe619e
+800004ac:	619c8c93          	addi	s9,s9,1561 # e619e619 <TOHOST_ADDR+0x65f9e619>
+800004b0:	e51aed37          	lui	s10,0xe51ae
+800004b4:	51ad0d13          	addi	s10,s10,1306 # e51ae51a <TOHOST_ADDR+0x64fae51a>
+800004b8:	e41bedb7          	lui	s11,0xe41be
+800004bc:	41bd8d93          	addi	s11,s11,1051 # e41be41b <TOHOST_ADDR+0x63fbe41b>
+800004c0:	e31cee37          	lui	t3,0xe31ce
+800004c4:	31ce0e13          	addi	t3,t3,796 # e31ce31c <TOHOST_ADDR+0x62fce31c>
+800004c8:	e21deeb7          	lui	t4,0xe21de
+800004cc:	21de8e93          	addi	t4,t4,541 # e21de21d <TOHOST_ADDR+0x61fde21d>
+800004d0:	e11eef37          	lui	t5,0xe11ee
+800004d4:	11ef0f13          	addi	t5,t5,286 # e11ee11e <TOHOST_ADDR+0x60fee11e>
+800004d8:	e01fefb7          	lui	t6,0xe01fe
+800004dc:	01ff8f93          	addi	t6,t6,31 # e01fe01f <TOHOST_ADDR+0x5fffe01f>
+800004e0:	00000097          	auipc	ra,0x0
+800004e4:	2e808093          	addi	ra,ra,744 # 800007c8 <buffer>
+800004e8:	0020a423          	sw	sp,8(ra)
+800004ec:	0030a623          	sw	gp,12(ra)
+800004f0:	0040a823          	sw	tp,16(ra)
+800004f4:	0050aa23          	sw	t0,20(ra)
+800004f8:	0060ac23          	sw	t1,24(ra)
+800004fc:	0070ae23          	sw	t2,28(ra)
+80000500:	0280a023          	sw	s0,32(ra)
+80000504:	0290a223          	sw	s1,36(ra)
+80000508:	02a0a423          	sw	a0,40(ra)
+8000050c:	02b0a623          	sw	a1,44(ra)
+80000510:	02c0a823          	sw	a2,48(ra)
+80000514:	02d0aa23          	sw	a3,52(ra)
+80000518:	02e0ac23          	sw	a4,56(ra)
+8000051c:	02f0ae23          	sw	a5,60(ra)
+80000520:	0500a023          	sw	a6,64(ra)
+80000524:	0510a223          	sw	a7,68(ra)
+80000528:	0520a423          	sw	s2,72(ra)
+8000052c:	0530a623          	sw	s3,76(ra)
+80000530:	0540a823          	sw	s4,80(ra)
+80000534:	0550aa23          	sw	s5,84(ra)
+80000538:	0560ac23          	sw	s6,88(ra)
+8000053c:	0570ae23          	sw	s7,92(ra)
+80000540:	0780a023          	sw	s8,96(ra)
+80000544:	0790a223          	sw	s9,100(ra)
+80000548:	07a0a423          	sw	s10,104(ra)
+8000054c:	07b0a623          	sw	s11,108(ra)
+80000550:	07c0a823          	sw	t3,112(ra)
+80000554:	07d0aa23          	sw	t4,116(ra)
+80000558:	07e0ac23          	sw	t5,120(ra)
+8000055c:	07f0ae23          	sw	t6,124(ra)
+80000560:	04200113          	li	sp,66
+80000564:	0080a183          	lw	gp,8(ra)
+80000568:	fd030237          	lui	tp,0xfd030
+8000056c:	d0220213          	addi	tp,tp,-766 # fd02fd02 <TOHOST_ADDR+0x7ce2fd02>
+80000570:	24419663          	bne	gp,tp,800007bc <fail>
+80000574:	04300113          	li	sp,67
+80000578:	00c0a183          	lw	gp,12(ra)
+8000057c:	fc040237          	lui	tp,0xfc040
+80000580:	c0320213          	addi	tp,tp,-1021 # fc03fc03 <TOHOST_ADDR+0x7be3fc03>
+80000584:	22419c63          	bne	gp,tp,800007bc <fail>
+80000588:	04400113          	li	sp,68
+8000058c:	0100a183          	lw	gp,16(ra)
+80000590:	fb050237          	lui	tp,0xfb050
+80000594:	b0420213          	addi	tp,tp,-1276 # fb04fb04 <TOHOST_ADDR+0x7ae4fb04>
+80000598:	22419263          	bne	gp,tp,800007bc <fail>
+8000059c:	04500113          	li	sp,69
+800005a0:	0140a183          	lw	gp,20(ra)
+800005a4:	fa060237          	lui	tp,0xfa060
+800005a8:	a0520213          	addi	tp,tp,-1531 # fa05fa05 <TOHOST_ADDR+0x79e5fa05>
+800005ac:	20419863          	bne	gp,tp,800007bc <fail>
+800005b0:	04600113          	li	sp,70
+800005b4:	0180a183          	lw	gp,24(ra)
+800005b8:	f9070237          	lui	tp,0xf9070
+800005bc:	90620213          	addi	tp,tp,-1786 # f906f906 <TOHOST_ADDR+0x78e6f906>
+800005c0:	1e419e63          	bne	gp,tp,800007bc <fail>
+800005c4:	04700113          	li	sp,71
+800005c8:	01c0a183          	lw	gp,28(ra)
+800005cc:	f8080237          	lui	tp,0xf8080
+800005d0:	80720213          	addi	tp,tp,-2041 # f807f807 <TOHOST_ADDR+0x77e7f807>
+800005d4:	1e419463          	bne	gp,tp,800007bc <fail>
+800005d8:	04800113          	li	sp,72
+800005dc:	0200a183          	lw	gp,32(ra)
+800005e0:	f708f237          	lui	tp,0xf708f
+800005e4:	70820213          	addi	tp,tp,1800 # f708f708 <TOHOST_ADDR+0x76e8f708>
+800005e8:	1c419a63          	bne	gp,tp,800007bc <fail>
+800005ec:	04900113          	li	sp,73
+800005f0:	0240a183          	lw	gp,36(ra)
+800005f4:	f609f237          	lui	tp,0xf609f
+800005f8:	60920213          	addi	tp,tp,1545 # f609f609 <TOHOST_ADDR+0x75e9f609>
+800005fc:	1c419063          	bne	gp,tp,800007bc <fail>
+80000600:	04a00113          	li	sp,74
+80000604:	0280a183          	lw	gp,40(ra)
+80000608:	f50af237          	lui	tp,0xf50af
+8000060c:	50a20213          	addi	tp,tp,1290 # f50af50a <TOHOST_ADDR+0x74eaf50a>
+80000610:	1a419663          	bne	gp,tp,800007bc <fail>
+80000614:	04b00113          	li	sp,75
+80000618:	02c0a183          	lw	gp,44(ra)
+8000061c:	f40bf237          	lui	tp,0xf40bf
+80000620:	40b20213          	addi	tp,tp,1035 # f40bf40b <TOHOST_ADDR+0x73ebf40b>
+80000624:	18419c63          	bne	gp,tp,800007bc <fail>
+80000628:	04c00113          	li	sp,76
+8000062c:	0300a183          	lw	gp,48(ra)
+80000630:	f30cf237          	lui	tp,0xf30cf
+80000634:	30c20213          	addi	tp,tp,780 # f30cf30c <TOHOST_ADDR+0x72ecf30c>
+80000638:	18419263          	bne	gp,tp,800007bc <fail>
+8000063c:	04d00113          	li	sp,77
+80000640:	0340a183          	lw	gp,52(ra)
+80000644:	f20df237          	lui	tp,0xf20df
+80000648:	20d20213          	addi	tp,tp,525 # f20df20d <TOHOST_ADDR+0x71edf20d>
+8000064c:	16419863          	bne	gp,tp,800007bc <fail>
+80000650:	04e00113          	li	sp,78
+80000654:	0380a183          	lw	gp,56(ra)
+80000658:	f10ef237          	lui	tp,0xf10ef
+8000065c:	10e20213          	addi	tp,tp,270 # f10ef10e <TOHOST_ADDR+0x70eef10e>
+80000660:	14419e63          	bne	gp,tp,800007bc <fail>
+80000664:	04f00113          	li	sp,79
+80000668:	03c0a183          	lw	gp,60(ra)
+8000066c:	f00ff237          	lui	tp,0xf00ff
+80000670:	00f20213          	addi	tp,tp,15 # f00ff00f <TOHOST_ADDR+0x6feff00f>
+80000674:	14419463          	bne	gp,tp,800007bc <fail>
+80000678:	05000113          	li	sp,80
+8000067c:	0400a183          	lw	gp,64(ra)
+80000680:	ef10f237          	lui	tp,0xef10f
+80000684:	f1020213          	addi	tp,tp,-240 # ef10ef10 <TOHOST_ADDR+0x6ef0ef10>
+80000688:	12419a63          	bne	gp,tp,800007bc <fail>
+8000068c:	05100113          	li	sp,81
+80000690:	0440a183          	lw	gp,68(ra)
+80000694:	ee11f237          	lui	tp,0xee11f
+80000698:	e1120213          	addi	tp,tp,-495 # ee11ee11 <TOHOST_ADDR+0x6df1ee11>
+8000069c:	12419063          	bne	gp,tp,800007bc <fail>
+800006a0:	05200113          	li	sp,82
+800006a4:	0480a183          	lw	gp,72(ra)
+800006a8:	ed12f237          	lui	tp,0xed12f
+800006ac:	d1220213          	addi	tp,tp,-750 # ed12ed12 <TOHOST_ADDR+0x6cf2ed12>
+800006b0:	10419663          	bne	gp,tp,800007bc <fail>
+800006b4:	05300113          	li	sp,83
+800006b8:	04c0a183          	lw	gp,76(ra)
+800006bc:	ec13f237          	lui	tp,0xec13f
+800006c0:	c1320213          	addi	tp,tp,-1005 # ec13ec13 <TOHOST_ADDR+0x6bf3ec13>
+800006c4:	0e419c63          	bne	gp,tp,800007bc <fail>
+800006c8:	05400113          	li	sp,84
+800006cc:	0500a183          	lw	gp,80(ra)
+800006d0:	eb14f237          	lui	tp,0xeb14f
+800006d4:	b1420213          	addi	tp,tp,-1260 # eb14eb14 <TOHOST_ADDR+0x6af4eb14>
+800006d8:	0e419263          	bne	gp,tp,800007bc <fail>
+800006dc:	05500113          	li	sp,85
+800006e0:	0540a183          	lw	gp,84(ra)
+800006e4:	ea15f237          	lui	tp,0xea15f
+800006e8:	a1520213          	addi	tp,tp,-1515 # ea15ea15 <TOHOST_ADDR+0x69f5ea15>
+800006ec:	0c419863          	bne	gp,tp,800007bc <fail>
+800006f0:	05600113          	li	sp,86
+800006f4:	0580a183          	lw	gp,88(ra)
+800006f8:	e916f237          	lui	tp,0xe916f
+800006fc:	91620213          	addi	tp,tp,-1770 # e916e916 <TOHOST_ADDR+0x68f6e916>
+80000700:	0a419e63          	bne	gp,tp,800007bc <fail>
+80000704:	05700113          	li	sp,87
+80000708:	05c0a183          	lw	gp,92(ra)
+8000070c:	e817f237          	lui	tp,0xe817f
+80000710:	81720213          	addi	tp,tp,-2025 # e817e817 <TOHOST_ADDR+0x67f7e817>
+80000714:	0a419463          	bne	gp,tp,800007bc <fail>
+80000718:	05800113          	li	sp,88
+8000071c:	0600a183          	lw	gp,96(ra)
+80000720:	e718e237          	lui	tp,0xe718e
+80000724:	71820213          	addi	tp,tp,1816 # e718e718 <TOHOST_ADDR+0x66f8e718>
+80000728:	08419a63          	bne	gp,tp,800007bc <fail>
+8000072c:	05900113          	li	sp,89
+80000730:	0640a183          	lw	gp,100(ra)
+80000734:	e619e237          	lui	tp,0xe619e
+80000738:	61920213          	addi	tp,tp,1561 # e619e619 <TOHOST_ADDR+0x65f9e619>
+8000073c:	08419063          	bne	gp,tp,800007bc <fail>
+80000740:	05a00113          	li	sp,90
+80000744:	0680a183          	lw	gp,104(ra)
+80000748:	e51ae237          	lui	tp,0xe51ae
+8000074c:	51a20213          	addi	tp,tp,1306 # e51ae51a <TOHOST_ADDR+0x64fae51a>
+80000750:	06419663          	bne	gp,tp,800007bc <fail>
+80000754:	05b00113          	li	sp,91
+80000758:	06c0a183          	lw	gp,108(ra)
+8000075c:	e41be237          	lui	tp,0xe41be
+80000760:	41b20213          	addi	tp,tp,1051 # e41be41b <TOHOST_ADDR+0x63fbe41b>
+80000764:	04419c63          	bne	gp,tp,800007bc <fail>
+80000768:	05c00113          	li	sp,92
+8000076c:	0700a183          	lw	gp,112(ra)
+80000770:	e31ce237          	lui	tp,0xe31ce
+80000774:	31c20213          	addi	tp,tp,796 # e31ce31c <TOHOST_ADDR+0x62fce31c>
+80000778:	04419263          	bne	gp,tp,800007bc <fail>
+8000077c:	05d00113          	li	sp,93
+80000780:	0740a183          	lw	gp,116(ra)
+80000784:	e21de237          	lui	tp,0xe21de
+80000788:	21d20213          	addi	tp,tp,541 # e21de21d <TOHOST_ADDR+0x61fde21d>
+8000078c:	02419863          	bne	gp,tp,800007bc <fail>
+80000790:	05e00113          	li	sp,94
+80000794:	0780a183          	lw	gp,120(ra)
+80000798:	e11ee237          	lui	tp,0xe11ee
+8000079c:	11e20213          	addi	tp,tp,286 # e11ee11e <TOHOST_ADDR+0x60fee11e>
+800007a0:	00419e63          	bne	gp,tp,800007bc <fail>
+800007a4:	05f00113          	li	sp,95
+800007a8:	07c0a183          	lw	gp,124(ra)
+800007ac:	e01fe237          	lui	tp,0xe01fe
+800007b0:	01f20213          	addi	tp,tp,31 # e01fe01f <TOHOST_ADDR+0x5fffe01f>
+800007b4:	00419463          	bne	gp,tp,800007bc <fail>
+
+800007b8 <pass>:
+800007b8:	00100113          	li	sp,1
+
+800007bc <fail>:
+800007bc:	802001b7          	lui	gp,0x80200
+800007c0:	0021a023          	sw	sp,0(gp) # 80200000 <TOHOST_ADDR>
+800007c4:	0000006f          	j	800007c4 <fail+0x8>
+
+800007c8 <buffer>:
+	...

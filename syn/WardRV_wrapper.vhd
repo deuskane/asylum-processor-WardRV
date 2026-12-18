@@ -21,6 +21,7 @@
 -- Date        Version  Author   Description
 -- 2026-11-15  1.0      mrosiere Created
 -- 2026-11-17  1.1      mrosiere Debug unit (DEBUG_ENABLE)
+-- 2026-12-17  1.2      mrosiere Generic RV32E
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -35,6 +36,7 @@ entity WardRV_wrapper is
   generic (
     IADDR_WIDTH             : natural  := 30    -- Width of iaddr_o
    ;IADDR_ALIGN_BITS        : natural  := 2     -- PC LSBs dropped on iaddr_o (2 = word address)
+   ;RV32E                   : boolean  := false -- RV32E base (16 registers) instead of RV32I
     -- Debug
    ;DEBUG_ENABLE            : boolean  := false
    ;NB_TRIGGERS             : natural  := 0
@@ -122,6 +124,7 @@ begin  -- architecture rtl
     generic map
     (IADDR_WIDTH          => IADDR_WIDTH
     ,IADDR_ALIGN_BITS     => IADDR_ALIGN_BITS
+    ,RV32E                => RV32E
     ,DEBUG_ENABLE         => DEBUG_ENABLE
     ,NB_TRIGGERS          => NB_TRIGGERS
     ,EBREAK_EXCEPTION     => EBREAK_EXCEPTION
@@ -157,7 +160,8 @@ begin  -- architecture rtl
   begin
     ins_debug : entity asylum.WardRV_debug
       generic map
-      (PROGBUF_SIZE            => PROGBUF_SIZE
+      (RV32E                   => RV32E
+      ,PROGBUF_SIZE            => PROGBUF_SIZE
       ,DATA_COUNT              => DATA_COUNT
       ,SBA_ENABLE              => SBA_ENABLE
       ,RESETHALTREQ_ENABLE     => RESETHALTREQ_ENABLE

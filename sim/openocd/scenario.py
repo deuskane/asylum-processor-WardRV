@@ -37,6 +37,7 @@ from   gdb_lib import connect, halt, resume, stop_at, openocd_log, main
 from   gdb_lib import EBREAK, TRIGGER, HALTREQ, STEP, RESETHALTREQ
 
 PROGBUF       = int(os.environ["PROGBUF_SIZE"])
+RV32E         = os.environ["RV32E"] == "1"
 DATA_COUNT    = int(os.environ["DATA_COUNT"])
 SBA           = os.environ["SBA_ENABLE"] == "1"
 TRIGGERS      = int(os.environ["NB_TRIGGERS"])
@@ -76,6 +77,17 @@ def step_registers():
         flush()
         check(u32(f"${reg}") == value, f"{reg} = 0x{value:08X}")
     check(u32("$zero") == 0, "x0 = 0")
+    # misa : RV32I, or RV32E (16 registers : a6 = x16 does not exist for OpenOCD)
+    check(u32("$misa") == (0x40000010 if RV32E else 0x40000100), f"misa : RV32{'E' if RV32E else 'I'}")
+    if RV32E:
+        # a7 = x17 does not exist : OpenOCD gives 0, not x1 (ra)
+        run("set $ra = 0x13579bdf")
+        flush()
+        check(u32("$a7") == 0 and u32("$ra") == 0x13579BDF, "a7 does not exist : reads 0")
+    else:
+        run("set $a7 = 0x13579bdf")
+        flush()
+        check(u32("$a7") == 0x13579BDF, "a7 = 0x13579BDF")
     check(u32("$mhartid") == HARTID, f"mhartid = 0x{HARTID:08X}")
     run("set $mscratch = 0xa5a5a5a5")
     flush()

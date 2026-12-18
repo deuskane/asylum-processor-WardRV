@@ -10,7 +10,7 @@ OBJDUMP      = $(RISCV_PREFIX)objdump
 # Files
 # -----------------------------------------------------------------------------
 SRC          = start.S main.c
-BUILD_DIR    = build
+BUILD_DIR   ?= build
 ELF          = $(BUILD_DIR)/firmware.elf
 BIN          = $(BUILD_DIR)/firmware.bin
 HEX          = $(BUILD_DIR)/firmware.hex
@@ -20,8 +20,12 @@ ASM          = $(BUILD_DIR)/main.s
 # -----------------------------------------------------------------------------
 # Flags
 # -----------------------------------------------------------------------------
-CFLAGS       = -march=rv32i_zicsr  # RISC-V 32-bit integer base architecture
-CFLAGS      += -mabi=ilp32         # Standard 32-bit ABI (int, long, pointers are 32-bit)
+# RISC-V 32-bit integer base : rv32i / ilp32, or rv32e / ilp32e (16 registers) :
+#   make BASE=rv32e ABI=ilp32e BUILD_DIR=build-rv32e -> firmware_rv32e.hex
+BASE        ?= rv32i
+ABI         ?= ilp32
+CFLAGS       = -march=$(BASE)_zicsr # RISC-V 32-bit integer base architecture
+CFLAGS      += -mabi=$(ABI)         # 32-bit ABI (int, long, pointers are 32-bit)
 CFLAGS      += -O2                 # Level 2 optimization for performance
 CFLAGS      += -ffreestanding      # OS-less environment (no full standard library)
 CFLAGS      += -nostartfiles       # Do not use standard startup files (crt0...)

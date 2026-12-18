@@ -9,6 +9,11 @@
 -------------------------------------------------------------------------------
 -- Copyright (c) 2026
 -------------------------------------------------------------------------------
+-- Revisions  :
+-- Date        Version  Author   Description
+-- 2026-12-17  1.0      mrosiere RV32E, sparse memory (tb_WardRV_mem_pkg), TEST_ENV
+--                               ACT3_RV32E (first line of this history)
+-------------------------------------------------------------------------------
 
 library ieee;
 use     ieee.std_logic_1164.all;
@@ -25,6 +30,7 @@ context uvvm_util.uvvm_util_context;
 
 use work.WardRV_vips.all;
 use work.tb_WardRV_pkg.all;
+use work.tb_WardRV_mem_pkg.all;
 
 entity tb_WardRV is
   generic (
@@ -32,8 +38,9 @@ entity tb_WardRV is
     SIGNATURE_FILE : string  := "";
     GOLDEN_FILE    : string  := "";
     VERBOSE        : boolean := false;
+    RV32E          : boolean := false; -- RV32E core (16 registers), MODEL FSM only
     MODEL          : string  := "FSM"; -- Options: "ISS", "FSM"
-    TEST_ENV       : string  := "ACT3" -- Options: "ACT3" (tohost + signature), "ACT4" (self-checking)
+    TEST_ENV       : string  := "ACT3" -- Options: "ACT3" (tohost + signature), "ACT3_RV32E" (the same, other address of tohost), "ACT4" (self-checking)
   );
 end tb_WardRV;
 
@@ -41,8 +48,8 @@ architecture rtl of tb_WardRV is
 
   -- Test environment
   constant C_IS_ACT4    : boolean := TEST_ENV = "ACT4";
+  constant C_TOHOST     : std_logic_vector(31 downto 0) := sel(TEST_ENV = "ACT3_RV32E", C_RV32E_TOHOST_ADDR, C_TOHOST_ADDR);
   constant C_BASE_ADDR  : std_logic_vector(31 downto 0) := sel(C_IS_ACT4, C_ACT4_FIRMWARE_ADDR, C_FIRMWARE_ADDR);
-  constant C_SIZE       : integer := sel(C_IS_ACT4, C_ACT4_MEM_SIZE   , C_MEM_SIZE     );
   constant C_TIMEOUT    : time    := sel(C_IS_ACT4, C_ACT4_SIM_TIMEOUT, C_SIM_TIMEOUT  );
 
   -- Signals
@@ -50,7 +57,26 @@ architecture rtl of tb_WardRV is
   signal arst_b_i    : std_logic := '0';
   signal sim_end     : boolean   := false;
 
-  signal mem : ram_t(0 to C_SIZE-1);
+  -- Program and data
+  shared variable mem : sparse_mem_t;
+
+  -- ACT3 : signature, at a fixed distance of the section .tohost
+  constant C_SIGNATURE     : unsigned(31 downto 0) := unsigned(C_TOHOST) + (unsigned(C_SIGNATURE_ADDR    ) - unsigned(C_TOHOST_ADDR));
+  constant C_SIGNATURE_END : unsigned(31 downto 0) := unsigned(C_TOHOST) + (unsigned(C_SIGNATURE_END_ADDR) - unsigned(C_TOHOST_ADDR));
+
+  -- Write the signature in a file, one word per line
+  procedure dump_signature(file_name : string) is
+    file     f    : text open write_mode is file_name;
+    variable l    : line;
+    variable addr : unsigned(31 downto 0) := C_SIGNATURE;
+  begin
+    log(ID_LOG_HDR, "ISS: Dump Signature to " & file_name);
+    while addr < C_SIGNATURE_END loop
+      write    (l, to_hstring(mem.read(std_logic_vector(addr))));
+      writeline(f, l);
+      addr := addr + 4;
+    end loop;
+  end procedure;
 
   -- ISS Interface
   signal imem_ini : imem_ini_t;
@@ -96,6 +122,7 @@ begin
       generic map (
         HARTID     => C_HARTID,
         RESET_ADDR => C_BASE_ADDR,
+        RV32E      => RV32E,
         VERBOSE    => true
       )
       port map (
@@ -116,13 +143,16 @@ begin
     variable v_char    : character;
     variable v_meip    : std_logic := '0';
     variable v_meip_we : boolean   := false;
+    variable v_words   : natural;
   begin
-    assert TEST_ENV = "ACT3" or TEST_ENV = "ACT4"
+    assert TEST_ENV = "ACT3" or TEST_ENV = "ACT3_RV32E" or TEST_ENV = "ACT4"
       report "Unknown TEST_ENV " & TEST_ENV severity failure;
 
     log(ID_LOG_HDR, "Starting ISS Execution Loop");
 
-    init_ram(FIRMWARE_FILE, mem);
+    log(ID_LOG_HDR, "Load data from " & FIRMWARE_FILE);
+    v_words := mem.load(FIRMWARE_FILE, C_BASE_ADDR);
+    log(ID_LOG_HDR, "Loaded " & integer'image(4*v_words) & " bytes from " & FIRMWARE_FILE);
     
     -- Initialize outputs
     imem_tgt.ready <= '0';
@@ -146,11 +176,7 @@ begin
           meip      <= v_meip;
           v_meip_we := false;
         end if;
-        if unsigned(imem_ini.addr) >= unsigned(C_BASE_ADDR) and unsigned(imem_ini.addr) < unsigned(C_BASE_ADDR) + C_SIZE - 3 then
-          read_mem(mem, imem_ini.addr, v_rdata, VERBOSE, C_BASE_ADDR);
-        else
-          v_rdata := (others => '0');
-        end if;
+        v_rdata := mem.read(imem_ini.addr);
         imem_tgt.inst  <= v_rdata;
         imem_tgt.ready <= '1';
         print_instruction(imem_ini.addr, v_rdata, VERBOSE);
@@ -184,7 +210,7 @@ begin
             elsif v_char /= CR then
               write(v_console, v_char);
             end if;
-          elsif not C_IS_ACT4 and dmem_ini.addr = C_TOHOST_ADDR then
+          elsif not C_IS_ACT4 and dmem_ini.addr = C_TOHOST then
             if dmem_ini.wdata = C_TOHOST_DATA_OK then
               log(ID_LOG_HDR, "ISS: TEST PASSED");
             else
@@ -192,7 +218,7 @@ begin
             end if;
             
             if SIGNATURE_FILE /= "" then
-              dump_signature(SIGNATURE_FILE, std_logic_vector(unsigned(C_SIGNATURE_ADDR) - unsigned(C_BASE_ADDR)), C_SIZE, mem);
+              dump_signature(SIGNATURE_FILE);
               if GOLDEN_FILE /= "" then
                 compare_signature(SIGNATURE_FILE, GOLDEN_FILE);
               end if;
@@ -204,11 +230,17 @@ begin
             v_meip    := dmem_ini.wdata(0);
             v_meip_we := true;
           else
-            write_mem(mem, dmem_ini.addr, dmem_ini.wdata, dmem_ini.be, VERBOSE, C_BASE_ADDR);
+            mem.write(dmem_ini.addr, dmem_ini.wdata, dmem_ini.be);
+            if VERBOSE then
+              log(ID_BFM, "Store @ 0x" & to_hstring(dmem_ini.addr) & " : 0x" & to_hstring(dmem_ini.wdata) & " (be:" & to_string(dmem_ini.be) & ")");
+            end if;
           end if;
         else
           -- Read
-          read_mem(mem, dmem_ini.addr, v_rdata, VERBOSE, C_BASE_ADDR);
+          v_rdata := mem.read(dmem_ini.addr);
+          if VERBOSE then
+            log(ID_BFM, "Load  @ 0x" & to_hstring(dmem_ini.addr) & " : 0x" & to_hstring(v_rdata));
+          end if;
           dmem_tgt.rdata <= v_rdata;
         end if;
         dmem_tgt.ready <= '1';

@@ -29,13 +29,15 @@
 [![sim](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdeuskane%2Fasylum-processor-WardRV%2Fbadges%2Fsim.json)](https://github.com/deuskane/asylum-processor-WardRV/actions/workflows/ci.yml)
 [![syn](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdeuskane%2Fasylum-processor-WardRV%2Fbadges%2Fsyn.json)](https://github.com/deuskane/asylum-processor-WardRV/actions/workflows/ci.yml)
 
-[![RISC-V](https://img.shields.io/badge/RISC--V-RV32I-blue)](#instruction-set)
+[![RISC-V](https://img.shields.io/badge/RISC--V-RV32I%20%7C%20RV32E-blue)](#instruction-set)
 [![Zicsr](https://img.shields.io/badge/extension-Zicsr-blue)](#instruction-set)
 [![Privileged](https://img.shields.io/badge/privileged-machine%20mode-blue)](#traps-and-csrs)
 [![Debug](https://img.shields.io/badge/debug-1.0%20(Sdext%2C%20Sdtrig)-blue)](#debug-unit)
 
 [![ACT3 RV32I](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdeuskane%2Fasylum-processor-WardRV%2Fbadges%2Fact3_rv32i.json)](#architecture-tests)
+[![ACT3 RV32E](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdeuskane%2Fasylum-processor-WardRV%2Fbadges%2Fact3_rv32e.json)](#architecture-tests)
 [![ACT4 RV32I](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdeuskane%2Fasylum-processor-WardRV%2Fbadges%2Fact4_rv32i.json)](#architecture-tests)
+[![ACT4 RV32E](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdeuskane%2Fasylum-processor-WardRV%2Fbadges%2Fact4_rv32e.json)](#architecture-tests)
 [![ACT4 Zicsr](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdeuskane%2Fasylum-processor-WardRV%2Fbadges%2Fact4_zicsr.json)](#architecture-tests)
 
 # WardRV
@@ -71,6 +73,7 @@ WardRV is a RISC-V processor written for teaching and for the Asylum SoC ([PicoS
 ## Features
 
 - RV32I base instructions: LUI, AUIPC, JAL, JALR, BEQ / BNE / BLT / BGE / BLTU / BGEU, LB / LH / LW / LBU / LHU, SB / SH / SW, the arithmetic, logic, shift and compare instructions with a register or an immediate
+- Optional RV32E base (generic `RV32E`): the same instructions with 16 registers instead of 32, one third less area in an ASIC (see [Resources](#resources))
 - Zicsr: CSRRW / CSRRS / CSRRC and their immediate forms; MRET
 - Machine mode: `mstatus`, `mie`, `mip`, `mtvec` (direct mode), `mscratch`, `mepc`, `mcause`, `mtval`, `mhartid`; machine external interrupt (`interrupt_i`)
 - Multi-cycle FSM with one shared ALU, register file in a 2-read 1-write RAM (`ram_2r1w`), `x0` read as 0
@@ -78,7 +81,7 @@ WardRV is a RISC-V processor written for teaching and for the Asylum SoC ([PicoS
 - Configurable reset address and width / alignment of the instruction address
 - Optional debug unit, every option a generic and off by default (the core is then unchanged): JTAG TAP and DTM, Debug Module (halt, resume, single step, abstract register access, program buffer, System Bus Access), triggers (hardware breakpoints / watchpoints, optionally address ranges), breakpoint exception, halt on reset
 - Simulation only: execution trace (`exec_fsm.log`) and instruction statistics
-- Verified with the RISC-V architecture tests (39 ACT3 tests with signature comparison, 45 self-checking ACT4 tests), a C test, an interrupt test, unit and system tests of the debug unit and an OpenOCD + GDB co-simulation
+- Verified with the RISC-V architecture tests (ACT3 with signature comparison: 39 tests RV32I, 37 tests RV32E; self-checking ACT4: 45 tests RV32I and Zicsr, 39 tests RV32E), a C test, an interrupt test, unit and system tests of the debug unit and an OpenOCD + GDB co-simulation
 
 ## Block Diagram
 
@@ -209,6 +212,7 @@ To add the debug unit, instantiate `WardRV_debug` next to the core: [syn/WardRV_
 |------|------|---------|-------------|
 | `HARTID` | std_logic_vector(31 downto 0) | `(others => '0')` | Value of `mhartid` |
 | `RESET_ADDR` | std_logic_vector(31 downto 0) | `(others => '0')` | pc after reset |
+| `RV32E` | boolean | `false` | RV32E base: 16 registers (`x0` to `x15`) instead of 32; the program must be compiled for it (`-march=rv32e_zicsr -mabi=ilp32e`) |
 | `IADDR_WIDTH` | natural | `32` | Width of `iaddr_o` |
 | `IADDR_ALIGN_BITS` | natural | `0` | pc LSBs dropped on `iaddr_o` (2 = word address); `IADDR_WIDTH + IADDR_ALIGN_BITS <= 32` |
 | `DEBUG_ENABLE` | boolean | `false` | Debug mode and debug memory port, for `WardRV_debug` |
@@ -226,6 +230,7 @@ To add the debug unit, instantiate `WardRV_debug` next to the core: [syn/WardRV_
 | `IDCODE_VALUE` | std_logic_vector(31 downto 0) | `x"10000001"` | JTAG IDCODE (bit 0 = 1, manufacturer 0x7F forbidden: assertion) |
 | `TRST_ENABLE` | boolean | `true` | Use TRST* |
 | `DTM_IDLE_CYCLES` | natural | `5` | `dtmcs.idle`: Run-Test/Idle cycles advised to the debugger between two DMI scans |
+| `RV32E` | boolean | `false` | Same value as the core: an abstract command on `x16` to `x31` fails (`cmderr` 3) |
 | `PROGBUF_SIZE` | natural | `2` | Program buffer words (0 to 16; 0: register access only, `postexec` not supported); the word after the program buffer is always an `ebreak` (`impebreak`) |
 | `DATA_COUNT` | positive | `2` | Data registers (1 to 12) |
 | `SBA_ENABLE` | boolean | `false` | System Bus Access (memory access without the core, also while it runs) |
@@ -238,7 +243,8 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 
 | Configuration | LUT¹ | LUTRAM¹ | FF¹ | CARRY4¹ | MUXF7/F8¹ | BRAM¹ | DSP¹ | Area² (µm²) | kGE³ |
 |---|---|---|---|---|---|---|---|---|---|
-| `syn_default` (core, no debug unit) | 985 | 48 | 325 | 13 | 152 | 0 | 0 | 66461.24 | 17.706 |
+| `syn_default` (core, no debug unit) | 1004 | 48 | 325 | 13 | 141 | 0 | 0 | 66547.60 | 17.729 |
+| `syn_rv32e` (the same with `RV32E`) | 1074 | 48 | 325 | 16 | 207 | 0 | 0 | 44101.10 | 11.749 |
 | `syn_debug` (debug unit: program buffer 2, 2 data, no trigger, no SBA) | 1890 | 48 | 780 | 20 | 184 | 0 | 0 | 90106.42 | 24.005 |
 | `syn_debug_max` (program buffer 16, 12 data, 8 triggers with ranges, SBA, every option) | 4417 | 48 | 2022 | 133 | 598 | 0 | 0 | 163754.55 | 43.626 |
 
@@ -248,7 +254,7 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 
 ³ Area in thousands of NAND2 gate equivalents (`sky130_fd_sc_hd__nand2_1` = 3.7536 µm²).
 
-In `syn_default`, 15 of the 985 LUTs are `INV`. For comparison, [PicoRV32](https://github.com/YosysHQ/picorv32) in the small configuration of its README (`top_small` of `scripts/vivado/synth_area_top.v`: no counters, no IRQ, synchronous reset, native 32-bit memory interface) gives in the same flow 936 LUT (39 `INV`), 48 LUTRAM, 437 FF, 62 CARRY4, 24 MUXF7/F8, 68831 µm², 18.337 kGE.
+`RV32E` halves the flip-flops of the register file in sky130 (512 instead of 1024). It saves nothing on Artix-7: a `RAM32M` holds 32 words in any case (the LUT count moves with the optimization of Yosys). In `syn_default`, some of the LUTs are `INV`. For comparison, [PicoRV32](https://github.com/YosysHQ/picorv32) in the small configuration of its README (`top_small` of `scripts/vivado/synth_area_top.v`: no counters, no IRQ, synchronous reset, native 32-bit memory interface) gives in the same flow 936 LUT (39 `INV`), 48 LUTRAM, 437 FF, 62 CARRY4, 24 MUXF7/F8, 68831 µm², 18.337 kGE.
 
 ## Theory of Operation
 
@@ -260,7 +266,7 @@ In `syn_default`, 15 of the 985 LUTs are `INV`. For comparison, [PicoRV32](https
 | [hdl/fsm/WardRV_fsm.vhd](hdl/fsm/WardRV_fsm.vhd) | `WardRV_fsm` | The core: FSM, pc, datapath multiplexers, instances below |
 | [hdl/fsm/WardRV_fsm_fetch.vhd](hdl/fsm/WardRV_fsm_fetch.vhd) | `WardRV_fsm_fetch` | Instruction request (`imem`) and instruction register `inst_r` |
 | [hdl/fsm/WardRV_fsm_decode.vhd](hdl/fsm/WardRV_fsm_decode.vhd) | `WardRV_fsm_decode` | Combinational decoder: the immediate of the instruction, register addresses, control signals |
-| [hdl/fsm/WardRV_fsm_regfile.vhd](hdl/fsm/WardRV_fsm_regfile.vhd) | `WardRV_fsm_regfile` | 32 x 32-bit register file (`ram_2r1w`), reads of `x0` return 0 |
+| [hdl/fsm/WardRV_fsm_regfile.vhd](hdl/fsm/WardRV_fsm_regfile.vhd) | `WardRV_fsm_regfile` | 32 x 32-bit register file (`ram_2r1w`), 16 x 32 bits with `RV32E`, reads of `x0` return 0 |
 | [hdl/fsm/WardRV_fsm_alu.vhd](hdl/fsm/WardRV_fsm_alu.vhd) | `WardRV_fsm_alu` | 32-bit ALU (ADD, SUB, SLL, SLT, SLTU, XOR, SRL, SRA, OR, AND, CLR) with zero, borrow and signed less-than flags: one adder, one shifter |
 | [hdl/fsm/WardRV_fsm_memory.vhd](hdl/fsm/WardRV_fsm_memory.vhd) | `WardRV_fsm_memory` | Data request (`dmem`): byte enables and store data shifted by `addr(1:0)`, load data shifted back, sign / zero extended, registered |
 | [hdl/fsm/WardRV_fsm_csr.vhd](hdl/fsm/WardRV_fsm_csr.vhd) | `WardRV_fsm_csr` | Machine CSRs (only their implemented bits), trap entry, MRET, interrupt request |
@@ -388,7 +394,7 @@ OpenOCD 0.12 uses neither `aarpostincrement` nor the range triggers: the co-simu
 
 ## Instruction Set
 
-RV32I (unprivileged ISA 2.1) and Zicsr (2.0) in machine mode, IALIGN = 32:
+RV32I (unprivileged ISA 2.1), or RV32E (2.0, generic `RV32E`: the same instructions, registers `x0` to `x15`), and Zicsr (2.0) in machine mode, IALIGN = 32. With `RV32E`, the instructions that name `x16` to `x31` are reserved: the core ignores bit 4 of the register address (`x16` is `x0`, `x17` is `x1` ...), and a simulation reports an error:
 
 | Group | Instructions |
 |-------|--------------|
@@ -405,6 +411,7 @@ Machine CSRs (every other CSR address reads 0 and ignores writes; in each CSR, t
 
 | CSR | Address | Reset | Notes |
 |-----|---------|-------|-------|
+| `misa` | `0x301` | `0x40000100` | Read-only: MXL 1 (32 bits), extension I; `0x40000010` (extension E) with `RV32E` |
 | `mstatus` | `0x300` | `0x00001800` | MIE (bit 3), MPIE (bit 7), updated on trap and MRET; MPP (bits 12..11) read-only 11 |
 | `mie` | `0x304` | `0` | MEIE (bit 11) enables the external interrupt, the only bit |
 | `mtvec` | `0x305` | `0` | Trap address, MODE (bits 1..0) read-only 0 (direct mode only) |
@@ -419,7 +426,7 @@ Debug CSRs (`DEBUG_ENABLE`, in debug mode only, otherwise read 0): `dcsr` (`0x7B
 
 ## Programmer's Guide
 
-Build programs with `-march=rv32i_zicsr -mabi=ilp32` (no M, no C extension), freestanding, with a `start.S` that sets the stack pointer and a `link.ld` for the memory map of the SoC (examples: [esw/testcase/](esw/testcase/), the templates of `rvcc_gen`). The data accesses of `sbi_WardRV_fsm` go to the SBI bus, byte by byte: software sees the registers of the Asylum peripherals at their SBI addresses.
+Build programs with `-march=rv32i_zicsr -mabi=ilp32`, or `-march=rv32e_zicsr -mabi=ilp32e` for an `RV32E` core (no M, no C extension), freestanding, with a `start.S` that sets the stack pointer and a `link.ld` for the memory map of the SoC (examples: [esw/testcase/](esw/testcase/), the templates of `rvcc_gen`). The data accesses of `sbi_WardRV_fsm` go to the SBI bus, byte by byte: software sees the registers of the Asylum peripherals at their SBI addresses.
 
 ### Example: count external interrupts
 
@@ -469,7 +476,7 @@ Compiles with `riscv64-unknown-elf-gcc -march=rv32i_zicsr -mabi=ilp32 -O2 -ffree
 
 | Directory | DUT | Description |
 |-----------|-----|-------------|
-| [sim/wardrv/](sim/wardrv/) | `WardRV_fsm` (`MODEL = "FSM"`, default) or `WardRV_iss` (`MODEL = "ISS"`) | `tb_WardRV` runs a firmware (`FIRMWARE_FILE`, hex) from a memory answering one cycle after each request. `TEST_ENV = "ACT3"` (default): memory at `0x80000000`, the program writes `tohost` (`0x80200000`): 1 = TEST PASSED; with `SIGNATURE_FILE` and `GOLDEN_FILE`, the signature area is dumped and compared word by word with the reference (`TB_ERROR` on the first mismatch); timeout 500 µs. `TEST_ENV = "ACT4"`: 512 KB at `0x00004000`, console at `0x10000000`, PASS / FAIL written at `0x20000000`; timeout 10 ms. A store at `0x80300000` drives `meip_i` from the next instruction fetch. `tb_WardRV_iss` drives the ISS protected type from a process (no target) |
+| [sim/wardrv/](sim/wardrv/) | `WardRV_fsm` (`MODEL = "FSM"`, default) or `WardRV_iss` (`MODEL = "ISS"`) | `tb_WardRV` runs a firmware (`FIRMWARE_FILE`: hex, one word per line, `@<byte address>` to move) from a memory answering one cycle after each request; the memory covers the 32-bit address space, its pages are allocated by their first write ([tb_WardRV_mem_pkg](sim/common/tb_WardRV_mem_pkg.vhd)). `TEST_ENV = "ACT3"` (default): memory at `0x80000000`, the program writes `tohost` (`0x80200000`): 1 = TEST PASSED; with `SIGNATURE_FILE` and `GOLDEN_FILE`, the signature area is dumped and compared word by word with the reference (`TB_ERROR` on the first mismatch); timeout 500 µs. `TEST_ENV = "ACT3_RV32E"`: the same with `tohost` at `0x81000000`. `TEST_ENV = "ACT4"`: program at `0x00004000`, console at `0x10000000`, PASS / FAIL written at `0x20000000`; timeout 10 ms. A store at `0x80300000` drives `meip_i` from the next instruction fetch. `tb_WardRV_iss` drives the ISS protected type from a process (no target) |
 | [sim/dbg_jtag/](sim/dbg_jtag/) | `WardRV_dbg_jtag` | JTAG BFM, fake Debug Module (128 registers), monitors of TDO (changes on the falling edge of TCK only) and of the Capture-IR value, clk period `CLK_PERIOD_NS` |
 | [sim/dbg_dm/](sim/dbg_dm/) | `WardRV_dbg_dm` (SBA, `PROGBUF_SIZE` 2 or 0, `AARPOSTINCREMENT_ENABLE`) | The sequencer is the debugger (DMI) and the hart (debug memory accesses, abstract programs checked against the GNU as encodings); SBA memory with a wait state |
 | [sim/dbg_system/](sim/dbg_system/) | `WardRV_fsm` (2 triggers) + `WardRV_debug` | System test: a debugger on the JTAG port, the core runs [esw/debug/debug_fw.S](esw/debug/debug_fw.S) (loaded again by each reset pulse) |
@@ -486,8 +493,12 @@ The RISC-V architecture tests ([riscv-arch-test](https://github.com/riscv/riscv-
 | Suite | Targets | Tests | Check |
 |-------|---------|-------|-------|
 | ACT3 RV32I (riscv-arch-test 3.10.0, `rv32i_m/I`) | `sim_compliance_act3_<test>` | 39 | `tohost = 1` and signature identical to the Sail reference model |
+| ACT3 RV32E (riscv-arch-test 3.10.0, `rv32e_m/E`) | `sim_compliance_act3e_<test>` | 37 | the same, core with `RV32E`, signatures of Sail with `base.E` |
 | ACT4 RV32I (riscv-arch-test 4.1.0) | `sim_compliance_act4_i_<instruction>_00` | 39 | self-checking program, PASS written at `0x20000000` |
+| ACT4 RV32E (riscv-arch-test 4.1.0, `rv32e/E`) | `sim_compliance_act4e_<instruction>_00` | 39 | the same, core with `RV32E`, expected values of Sail with `base.E` |
 | ACT4 Zicsr (riscv-arch-test 4.1.0) | `sim_compliance_act4_zicsr_<instruction>_00` | 6 | self-checking program |
+
+The programs of the RV32E suites (`make full BASE=rv32e` in each directory, results in `benchs_rv32e`, 10 MB) are sparse files: [bin2hex_sparse.py](esw/bin2hex_sparse.py) skips the long runs of 0 and `nop` that are never executed, with a line `@<byte address>` before the next word. `jal-01` of ACT3 (jumps of 1 MB: 15 MB of filler for 1205 useful words) is the only test that checks the high bits of the JAL offset on an `RV32E` core. ACT4 4.1.0 does not fully support the base E: the [Makefile](esw/compliance_act4/Makefile) validates the configuration with the base I, then selects the tests of `rv32e/E`, and corrects the failure report of the tests, which uses `x16` to `x31`.
 
 The programs and reference signatures are committed in `esw/compliance_act3/benchs` and `esw/compliance_act4/benchs`: a simulation needs neither a toolchain nor Sail. `make full` in [esw/compliance_act3](esw/compliance_act3/) or [esw/compliance_act4](esw/compliance_act4/) downloads the pinned tools (xPack GCC, Sail 0.13.1, riscv-arch-test) and rebuilds them, byte identical; their `docker/` directory builds an Ubuntu 24.04 image with these tools for a generation without network.
 
@@ -496,6 +507,8 @@ The programs and reference signatures are committed in `esw/compliance_act3/benc
 | Target | Firmware | Description |
 |--------|----------|-------------|
 | `sim_basic` | [esw/testcase/](esw/testcase/) (`start.S`, `main.c`) | Arithmetic, shifts, comparisons, immediates, loads / stores of every width in C, `tohost` = 1 or the failing check |
+| `sim_rv32i_regfile`, `sim_rv32e_regfile` | [esw/regfile/regfile.S](esw/regfile/regfile.S) | Every register of the base (`x1` to `x31`, or `x1` to `x15` with `RV32E`) holds its own value at the same time, then its complement; `x0`; `misa` read-only |
+| `sim_rv32e_basic` | [esw/testcase/](esw/testcase/) | The program of `sim_basic` compiled for `rv32e` / `ilp32e`, on an `RV32E` core |
 | `sim_irq` | [esw/irq/irq.S](esw/irq/irq.S) | `meip_i` pending during `csrci mstatus` / `csrc mie` (no trap) and during `csrsi mstatus` / `csrs mie` (trap right after: `mepc`, `mcause`, `mstatus.MPIE`), `mtvec.MODE` read back as 0, `mret` with `MPIE = 0`, `mstatus` / `mie` / `mtval` written with all ones read back only their implemented bits |
 
 The firmwares are built by the `Makefile` of their directory with the RISC-V toolchain; the `.hex` / `.lst` are committed.
@@ -529,6 +542,7 @@ The scenarios are chosen at run time with the generic `TESTS_LIST`: names separa
 | `sba` | 29 | System Bus Access 8 / 16 / 32 bits, autoincrement, `sbreadonaddr`, `sbreadondata`, `sberror`, `sbbusyerror` |
 | `progbuf0` | 25 | Configuration `sim_dbg_dm_progbuf0` (`PROGBUF_SIZE = 0`): `progbufsize` 0, `postexec` not supported, register access |
 | `postincrement` | 86 | Configuration `sim_dbg_dm_postincrement` (`AARPOSTINCREMENT_ENABLE`): `aarpostincrement` with `abstractauto` |
+| `rv32e` | 22 | Configuration `sim_dbg_dm_rv32e` (`RV32E`): commands on `x16` and `x31` fail (`cmderr` 3), `x15` is accessible |
 
 `tb_WardRV_debug` (`sim_dbg_system_<name>`, system test):
 
@@ -593,17 +607,17 @@ A campaign of RTL mutants (scratch copies of the RTL, never committed) checks th
 | `default` | `sbi_WardRV_fsm` | HDL fileset only |
 | `sim` | `tb_WardRV` | Base of the firmware targets (do not run) |
 | `sim_basic`, `sim_irq` | `tb_WardRV` | Firmware tests |
-| `sim_compliance_act3_<test>` (39), `sim_compliance_act4_i_<test>` (39), `sim_compliance_act4_zicsr_<test>` (6) | `tb_WardRV` | Architecture tests, one per target |
+| `sim_compliance_act3_<test>` (39), `sim_compliance_act3e_<test>` (37), `sim_compliance_act4_i_<test>` (39), `sim_compliance_act4e_<test>` (39), `sim_compliance_act4_zicsr_<test>` (6) | `tb_WardRV` | Architecture tests, one per target |
 | `sim_bridge_imem2sbi` | `tb_imem2sbi` | `imem2sbi` bridge (434 checks) |
 | `sim_pkg_vote` | `tb_pkg` | `vote` of the four interface records of `WardRV_pkg` (96 checks) |
 | `sim_dbg_jtag`, `sim_dbg_dm`, `sim_dbg_system` | `tb_WardRV_dbg_jtag`, `tb_WardRV_dbg_dm`, `tb_WardRV_debug` | Reference configurations of the debug testbenches: build and elaboration only (`TESTS_LIST` empty), base of the scenario targets and of the list runs |
 | `sim_dbg_jtag_<name>`, `sim_dbg_dm_<name>`, `sim_dbg_system_<name>` | same | One target per scenario of the reference configuration |
-| `sim_dbg_jtag_slow_dmi`; `sim_dbg_dm_progbuf0`, `_postincrement`; `sim_dbg_system_trigger_ge`, `_lt`, `_range_execute`, `_range_store`, `_exc_ebreak`, `_exc_trigger` | same | Other configurations (clk period, `PROGBUF_SIZE = 0`, `AARPOSTINCREMENT_ENABLE`, `TRIGGER_RANGE_ENABLE`, `EBREAK_EXCEPTION`), each with the scenario that needs it |
+| `sim_dbg_jtag_slow_dmi`; `sim_dbg_dm_progbuf0`, `_postincrement`, `_rv32e`; `sim_dbg_system_trigger_ge`, `_lt`, `_range_execute`, `_range_store`, `_exc_ebreak`, `_exc_trigger` | same | Other configurations (clk period, `PROGBUF_SIZE = 0`, `AARPOSTINCREMENT_ENABLE`, `TRIGGER_RANGE_ENABLE`, `EBREAK_EXCEPTION`), each with the scenario that needs it |
 | `dbg_openocd` | `tb_WardRV_openocd` | Base of the co-simulation targets (do not run alone) |
-| `sim_dbg_openocd_pb<0\|2>_sba<0\|1>_tr<0\|2>` (8), `sim_dbg_openocd_pb16_sba1_tr8` | `tb_WardRV_openocd` | OpenOCD + GDB co-simulation of a debug configuration: program buffer, SBA, triggers |
+| `sim_dbg_openocd_pb<0\|2>_sba<0\|1>_tr<0\|2>` (8), `sim_dbg_openocd_pb16_sba1_tr8`, `sim_dbg_openocd_rv32e` | `tb_WardRV_openocd` | OpenOCD + GDB co-simulation of a debug configuration: program buffer, SBA, triggers |
 | `lint_ghdl` | `asylum.WardRV_wrapper` | GHDL `-Wall` analysis and elaboration of [syn/WardRV_wrapper.vhd](syn/WardRV_wrapper.vhd) |
-| `lint_ghdl_synth_<config>` | `asylum.WardRV_wrapper` | `ghdl --synth` check (no latch, synthesizable) of 11 configurations: `default`, `byte_addr`, `picosoc`, `ebreak_exception`, `debug`, `debug_pb0`, `debug_trig2`, `debug_sba`, `debug_full`, `debug_large`, `debug_max` |
-| `syn_default`, `syn_debug`, `syn_debug_max` | `asylum.WardRV_wrapper` | Synthesis with Yosys, Artix-7 and sky130 (see [Resources](#resources)), generics of `lint_ghdl_synth_default`, `_debug`, `_debug_max` |
+| `lint_ghdl_synth_<config>` | `asylum.WardRV_wrapper` | `ghdl --synth` check (no latch, synthesizable) of 12 configurations: `default`, `rv32e`, `byte_addr`, `picosoc`, `ebreak_exception`, `debug`, `debug_pb0`, `debug_trig2`, `debug_sba`, `debug_full`, `debug_large`, `debug_max` |
+| `syn_default`, `syn_rv32e`, `syn_debug`, `syn_debug_max` | `asylum.WardRV_wrapper` | Synthesis with Yosys, Artix-7 and sky130 (see [Resources](#resources)), generics of `lint_ghdl_synth_default`, `_debug`, `_debug_max` |
 
 Every `sim_*`, `lint_*` and `syn_*` target is a job of the [GitHub CI](https://github.com/deuskane/asylum-processor-WardRV/actions/workflows/ci.yml), run in the [asylum-env](https://github.com/deuskane/asylum-ci) image (GHDL, FuseSoC, UVVM, Yosys, RISC-V toolchain, OpenOCD, gdb-multiarch). The `sim`, `lint` and `syn` badges count the passed and failed targets of the last run on `main`, the ACT badges the architecture tests of each suite ([.github/badges.json](.github/badges.json)).
 
@@ -625,8 +639,8 @@ To run a list of scenarios, build the testbench once, then run the list without 
 
 ```bash
 make sim_dbg_system                          # build and elaboration (TESTS_LIST empty)
-fusesoc --cores-root . run --build-root build --no-export --run --target sim_dbg_system asylum:processor:WardRV:1.5.0 --TESTS_LIST=halt_resume,step,halt_resume
-fusesoc --cores-root . run --build-root build --no-export --run --target sim_dbg_system asylum:processor:WardRV:1.5.0 --TESTS_LIST=trigger_ge,trigger_lt --TRIGGER_RANGE_ENABLE=true
+fusesoc --cores-root . run --build-root build --no-export --run --target sim_dbg_system asylum:processor:WardRV:1.6.0 --TESTS_LIST=halt_resume,step,halt_resume
+fusesoc --cores-root . run --build-root build --no-export --run --target sim_dbg_system asylum:processor:WardRV:1.6.0 --TESTS_LIST=trigger_ge,trigger_lt --TRIGGER_RANGE_ENABLE=true
 ```
 
 To add a scenario: a `tb_<tb>_<name>_pkg.vhd` with its procedure `run`, its name in `C_TESTS` and its case in `run_test` of the `tests_pkg`, the file in the `files_sim_debug` fileset and a `sim_dbg_<tb>_<name>` target in [WardRV.core](WardRV.core), then `make mk/targets.txt` and `make ci_generate`.
@@ -638,7 +652,7 @@ The debug targets do not write a waveform (long simulations): add `--fst=dut.fst
 | Core | Repository | Purpose |
 |------|------------|---------|
 | `asylum:utils:pkg` | [asylum-utils-pkg](https://github.com/deuskane/asylum-utils-pkg) | Common packages (`sbi_pkg`, `ft_pkg`, ...); the RTL needs >= 1.8.0 (`ft_pkg` TMR decoder of `vote`), the testbenches >= 1.10.0 (`string_pkg` lists of `TESTS_LIST`) |
-| `asylum:component:ram` | [asylum-component-ram](https://github.com/deuskane/asylum-component-ram) | `ram_2r1w` of the register file; `sbi_ram` of the bridge testbench |
+| `asylum:component:ram` | [asylum-component-ram](https://github.com/deuskane/asylum-component-ram) | `ram_2r1w` of the register file (>= 1.4.0: `SIM_RANDOM_INIT`, a random content at power-on in simulation); `sbi_ram` of the bridge testbench |
 | `asylum:target:techmap` | [asylum-target-techmap](https://github.com/deuskane/asylum-target-techmap) | `sync2dffrn` synchronizers of the debug unit (DMI CDC, hart reset) |
 | `asylum:debug:jtag` | [asylum-debug-jtag](https://github.com/deuskane/asylum-debug-jtag) | TAP `jtag_tap` of the debug unit and the JTAG records of `jtag_pkg` (>= 1.0.0) |
 | `asylum:utils:ghdl_synth` | [asylum-utils-generators](https://github.com/deuskane/asylum-utils-generators) | `ghdl --synth` check of the `lint_ghdl_synth_*` targets |
@@ -653,4 +667,4 @@ Used by [asylum-soc-picosoc](https://github.com/deuskane/asylum-soc-picosoc) (wi
 
 Apache License 2.0, see [LICENSE](LICENSE).
 
-Exceptions: the architecture test programs in `esw/compliance_act3/benchs` and `esw/compliance_act4/benchs` (`.hex`, `.lst`, reference `.signature`) are built from [riscv-arch-test](https://github.com/riscv/riscv-arch-test) and keep the license of that project; [esw/compliance_act4/config/wardrv/wardrv.yaml](esw/compliance_act4/config/wardrv/wardrv.yaml) keeps its header (Apache-2.0 WITH SHL-2.1, 10xEngineers, Harvey Mudd College and Eclipse Foundation). They are only used by the `sim_compliance_*` targets and are not part of the IP.
+Exceptions: the architecture test programs in `esw/compliance_act3/benchs`, `esw/compliance_act4/benchs` and their `benchs_rv32e` (`.hex`, `.lst`, reference `.signature`) are built from [riscv-arch-test](https://github.com/riscv/riscv-arch-test) and keep the license of that project; [esw/compliance_act4/config/wardrv/wardrv.yaml](esw/compliance_act4/config/wardrv/wardrv.yaml) keeps its header (Apache-2.0 WITH SHL-2.1, 10xEngineers, Harvey Mudd College and Eclipse Foundation). They are only used by the `sim_compliance_*` targets and are not part of the IP.

@@ -25,6 +25,7 @@ package tb_WardRV_pkg is
   constant C_SIM_TIMEOUT        : time := 500 us;
   constant C_FIRMWARE_ADDR      : std_logic_vector(31 downto 0) := x"80000000";
   constant C_TOHOST_ADDR        : std_logic_vector(31 downto 0) := x"80200000";
+  constant C_RV32E_TOHOST_ADDR  : std_logic_vector(31 downto 0) := x"81000000"; -- ACT3 suite RV32E (link_rv32e.ld) : after the 15 MB of jal-01
   constant C_FROMHOST_ADDR      : std_logic_vector(31 downto 0) := x"80200100";
   constant C_SIGNATURE_ADDR     : std_logic_vector(31 downto 0) := x"80202104";
   constant C_SIGNATURE_END_ADDR : std_logic_vector(31 downto 0) := x"80203000";

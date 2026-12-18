@@ -23,3 +23,6 @@ $ make CONFIG_FILES=<path>/config/wardrv/test_config.yaml EXTENSIONS=I,Zicsr
 ```
 
 If EXTENSIONS is left blank, the tests of all the extensions of the UDB config are built.
+
+The RV32E suite (`make full BASE=rv32e`) uses a copy of this directory, with
+`base.E` for Sail (rule `config` of the Makefile).

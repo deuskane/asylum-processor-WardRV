@@ -19,6 +19,7 @@
 -- 2026-11-20  1.3      mrosiere Only the implemented bits (WARL) : mstatus MIE,
 --                               MPIE, MPP = 3 ; mie MEIE ; mcause Interrupt and
 --                               Exception Code (4:0) ; mtval read-only zero
+-- 2026-12-17  1.4      mrosiere misa, read-only (RV32E)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -26,12 +27,14 @@ use     ieee.std_logic_1164.all;
 use     ieee.numeric_std.all;
 
 library asylum;
+use     asylum.logic_pkg.all;
 use     asylum.RV_pkg.all;
 use     asylum.WardRV_decode_pkg.all;
 
 entity WardRV_fsm_csr is
   generic (
-    HARTID     : std_logic_vector(31 downto 0) := (others => '0')
+    HARTID     : std_logic_vector(31 downto 0) := (others => '0');
+    RV32E      : boolean                       := false
   );
   port (
     clk_i               : in  std_logic;
@@ -65,10 +68,12 @@ architecture behavioural of WardRV_fsm_csr is
 
   -- Register Storage (Machine Mode Subset) : only the implemented bits, the
   -- other bits of each CSR read as 0 and ignore writes
+  --   misa    : read-only, MXL (31:30) = 1 (32 bits), extension I (8) or E (4)
   --   mstatus : MIE (3), MPIE (7), MPP (12:11) read-only 3 (machine mode only)
   --   mie     : MEIE (11)          mip    : MEIP (11), read-only
   --   mcause  : Interrupt (31) and Exception Code (4:0, WLRL : 0 to 31)
   --   mtval   : read-only zero (no trap writes a non-zero value)
+  constant MISA         : std_logic_vector(31 downto 0) := mux2(RV32E, x"40000010", x"40000100");
   signal mhartid_r      : std_logic_vector(31 downto 0) := HARTID;
   signal mstatus_mie_r  : std_logic;
   signal mstatus_mpie_r : std_logic;
@@ -92,6 +97,7 @@ begin
     csr_rdata_o <= (others => '0');
     case csr_addr_i is
       when CSR_MHARTID  => csr_rdata_o               <= mhartid_r ;
+      when CSR_MISA     => csr_rdata_o               <= MISA;
       when CSR_MSTATUS  => csr_rdata_o(12 downto 11) <= "11";  -- MPP = 3 (M-mode only)
                            csr_rdata_o( 7)           <= mstatus_mpie_r;
                            csr_rdata_o( 3)           <= mstatus_mie_r;

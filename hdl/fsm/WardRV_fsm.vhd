@@ -23,6 +23,7 @@
 -- 2026-11-17  1.3      mrosiere Debug hooks (WardRV_fsm_debug, WardRV_fsm_debug_bus)
 -- 2026-11-20  1.4      mrosiere trap_mtval removed (mtval read-only zero)
 -- 2026-11-20  1.5      mrosiere ALU source B : one immediate from the decoder
+-- 2026-12-17  1.6      mrosiere Generic RV32E
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -42,6 +43,7 @@ entity WardRV_fsm is
   --VENDORID   : std_logic_vector(31 downto 0) := (others => '0');
     HARTID     : std_logic_vector(31 downto 0) := (others => '0');
     RESET_ADDR : std_logic_vector(31 downto 0) := (others => '0');
+    RV32E      : boolean                       := false; -- RV32E base (16 registers) instead of RV32I
     VERBOSE    : boolean                       := true;
 
     -- Debug (RISC-V Debug Spec 1.0, see WardRV_fsm_debug)
@@ -297,7 +299,8 @@ begin
 
   csr_inst : entity asylum.WardRV_fsm_csr
   generic map (
-    HARTID              => HARTID
+    HARTID              => HARTID,
+    RV32E               => RV32E
   )
   port map (
     clk_i               => clk_i,
@@ -350,6 +353,9 @@ begin
                       alu_res_r; --when dec_rd_src = RD_SRC_ALU      else
                       
   inst_regfile : entity asylum.WardRV_fsm_regfile
+  generic map (
+    RV32E       => RV32E
+  )
   port map (
     clk_i       => clk_i,
     arst_b_i    => arst_b_i,

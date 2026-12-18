@@ -12,6 +12,7 @@ lint_ghdl_synth_debug_trig2           : Synthesis check of WardRV_wrapper, debug
 lint_ghdl_synth_default               : Synthesis check of WardRV_wrapper, word address on 32 bits (default generics)
 lint_ghdl_synth_ebreak_exception      : Synthesis check of WardRV_wrapper, EBREAK_EXCEPTION without debug unit
 lint_ghdl_synth_picosoc               : Synthesis check of WardRV_wrapper, PicoSoC (word address, ROM of 1024 words)
+lint_ghdl_synth_rv32e                 : Synthesis check of WardRV_wrapper, RV32E core with debug unit
 sim                                   : default rule to sim (DON'T RUN)
 sim_basic                             : Basic testcase
 sim_bridge_imem2sbi                   : Bridge - imem2sbi fetching from sbi_ram (asynchronous and synchronous read)
@@ -54,6 +55,43 @@ sim_compliance_act3_sub_01            : ACT3 sub-01 testcase
 sim_compliance_act3_sw_align_01       : ACT3 sw-align-01 testcase
 sim_compliance_act3_xor_01            : ACT3 xor-01 testcase
 sim_compliance_act3_xori_01           : ACT3 xori-01 testcase
+sim_compliance_act3e_add_01           : ACT3 RV32E add-01 testcase
+sim_compliance_act3e_addi_01          : ACT3 RV32E addi-01 testcase
+sim_compliance_act3e_and_01           : ACT3 RV32E and-01 testcase
+sim_compliance_act3e_andi_01          : ACT3 RV32E andi-01 testcase
+sim_compliance_act3e_auipc_01         : ACT3 RV32E auipc-01 testcase
+sim_compliance_act3e_beq_01           : ACT3 RV32E beq-01 testcase
+sim_compliance_act3e_bge_01           : ACT3 RV32E bge-01 testcase
+sim_compliance_act3e_bgeu_01          : ACT3 RV32E bgeu-01 testcase
+sim_compliance_act3e_blt_01           : ACT3 RV32E blt-01 testcase
+sim_compliance_act3e_bltu_01          : ACT3 RV32E bltu-01 testcase
+sim_compliance_act3e_bne_01           : ACT3 RV32E bne-01 testcase
+sim_compliance_act3e_jal_01           : ACT3 RV32E jal-01 testcase
+sim_compliance_act3e_jalr_01          : ACT3 RV32E jalr-01 testcase
+sim_compliance_act3e_lb_align_01      : ACT3 RV32E lb-align-01 testcase
+sim_compliance_act3e_lbu_align_01     : ACT3 RV32E lbu-align-01 testcase
+sim_compliance_act3e_lh_align_01      : ACT3 RV32E lh-align-01 testcase
+sim_compliance_act3e_lhu_align_01     : ACT3 RV32E lhu-align-01 testcase
+sim_compliance_act3e_lui_01           : ACT3 RV32E lui-01 testcase
+sim_compliance_act3e_lw_align_01      : ACT3 RV32E lw-align-01 testcase
+sim_compliance_act3e_or_01            : ACT3 RV32E or-01 testcase
+sim_compliance_act3e_ori_01           : ACT3 RV32E ori-01 testcase
+sim_compliance_act3e_sb_align_01      : ACT3 RV32E sb-align-01 testcase
+sim_compliance_act3e_sh_align_01      : ACT3 RV32E sh-align-01 testcase
+sim_compliance_act3e_sll_01           : ACT3 RV32E sll-01 testcase
+sim_compliance_act3e_slli_01          : ACT3 RV32E slli-01 testcase
+sim_compliance_act3e_slt_01           : ACT3 RV32E slt-01 testcase
+sim_compliance_act3e_slti_01          : ACT3 RV32E slti-01 testcase
+sim_compliance_act3e_sltiu_01         : ACT3 RV32E sltiu-01 testcase
+sim_compliance_act3e_sltu_01          : ACT3 RV32E sltu-01 testcase
+sim_compliance_act3e_sra_01           : ACT3 RV32E sra-01 testcase
+sim_compliance_act3e_srai_01          : ACT3 RV32E srai-01 testcase
+sim_compliance_act3e_srl_01           : ACT3 RV32E srl-01 testcase
+sim_compliance_act3e_srli_01          : ACT3 RV32E srli-01 testcase
+sim_compliance_act3e_sub_01           : ACT3 RV32E sub-01 testcase
+sim_compliance_act3e_sw_align_01      : ACT3 RV32E sw-align-01 testcase
+sim_compliance_act3e_xor_01           : ACT3 RV32E xor-01 testcase
+sim_compliance_act3e_xori_01          : ACT3 RV32E xori-01 testcase
 sim_compliance_act4_i_add_00          : ACT4 I-add-00 testcase
 sim_compliance_act4_i_addi_00         : ACT4 I-addi-00 testcase
 sim_compliance_act4_i_and_00          : ACT4 I-and-00 testcase
@@ -99,6 +137,45 @@ sim_compliance_act4_zicsr_csrrs_00    : ACT4 Zicsr-csrrs-00 testcase
 sim_compliance_act4_zicsr_csrrsi_00   : ACT4 Zicsr-csrrsi-00 testcase
 sim_compliance_act4_zicsr_csrrw_00    : ACT4 Zicsr-csrrw-00 testcase
 sim_compliance_act4_zicsr_csrrwi_00   : ACT4 Zicsr-csrrwi-00 testcase
+sim_compliance_act4e_add_00           : ACT4 RV32E E-add-00 testcase
+sim_compliance_act4e_addi_00          : ACT4 RV32E E-addi-00 testcase
+sim_compliance_act4e_and_00           : ACT4 RV32E E-and-00 testcase
+sim_compliance_act4e_andi_00          : ACT4 RV32E E-andi-00 testcase
+sim_compliance_act4e_auipc_00         : ACT4 RV32E E-auipc-00 testcase
+sim_compliance_act4e_beq_00           : ACT4 RV32E E-beq-00 testcase
+sim_compliance_act4e_bge_00           : ACT4 RV32E E-bge-00 testcase
+sim_compliance_act4e_bgeu_00          : ACT4 RV32E E-bgeu-00 testcase
+sim_compliance_act4e_blt_00           : ACT4 RV32E E-blt-00 testcase
+sim_compliance_act4e_bltu_00          : ACT4 RV32E E-bltu-00 testcase
+sim_compliance_act4e_bne_00           : ACT4 RV32E E-bne-00 testcase
+sim_compliance_act4e_fence_00         : ACT4 RV32E E-fence-00 testcase
+sim_compliance_act4e_jal_00           : ACT4 RV32E E-jal-00 testcase
+sim_compliance_act4e_jalr_00          : ACT4 RV32E E-jalr-00 testcase
+sim_compliance_act4e_lb_00            : ACT4 RV32E E-lb-00 testcase
+sim_compliance_act4e_lbu_00           : ACT4 RV32E E-lbu-00 testcase
+sim_compliance_act4e_lh_00            : ACT4 RV32E E-lh-00 testcase
+sim_compliance_act4e_lhu_00           : ACT4 RV32E E-lhu-00 testcase
+sim_compliance_act4e_lui_00           : ACT4 RV32E E-lui-00 testcase
+sim_compliance_act4e_lw_00            : ACT4 RV32E E-lw-00 testcase
+sim_compliance_act4e_nop_00           : ACT4 RV32E E-nop-00 testcase
+sim_compliance_act4e_or_00            : ACT4 RV32E E-or-00 testcase
+sim_compliance_act4e_ori_00           : ACT4 RV32E E-ori-00 testcase
+sim_compliance_act4e_sb_00            : ACT4 RV32E E-sb-00 testcase
+sim_compliance_act4e_sh_00            : ACT4 RV32E E-sh-00 testcase
+sim_compliance_act4e_sll_00           : ACT4 RV32E E-sll-00 testcase
+sim_compliance_act4e_slli_00          : ACT4 RV32E E-slli-00 testcase
+sim_compliance_act4e_slt_00           : ACT4 RV32E E-slt-00 testcase
+sim_compliance_act4e_slti_00          : ACT4 RV32E E-slti-00 testcase
+sim_compliance_act4e_sltiu_00         : ACT4 RV32E E-sltiu-00 testcase
+sim_compliance_act4e_sltu_00          : ACT4 RV32E E-sltu-00 testcase
+sim_compliance_act4e_sra_00           : ACT4 RV32E E-sra-00 testcase
+sim_compliance_act4e_srai_00          : ACT4 RV32E E-srai-00 testcase
+sim_compliance_act4e_srl_00           : ACT4 RV32E E-srl-00 testcase
+sim_compliance_act4e_srli_00          : ACT4 RV32E E-srli-00 testcase
+sim_compliance_act4e_sub_00           : ACT4 RV32E E-sub-00 testcase
+sim_compliance_act4e_sw_00            : ACT4 RV32E E-sw-00 testcase
+sim_compliance_act4e_xor_00           : ACT4 RV32E E-xor-00 testcase
+sim_compliance_act4e_xori_00          : ACT4 RV32E E-xori-00 testcase
 sim_dbg_dm                            : Debug - Debug Module - build and elaboration of tb_WardRV_dbg_dm (base of sim_dbg_dm_*, WardRV_dbg_dm unit test)
 sim_dbg_dm_abstract                   : Debug - Debug Module - abstract command programs (GPR / CSR read and write), postexec, program buffer, data registers
 sim_dbg_dm_autoexec                   : Debug - Debug Module - abstractauto on data and program buffer accesses
@@ -109,6 +186,7 @@ sim_dbg_dm_postincrement              : Debug - Debug Module with AARPOSTINCREME
 sim_dbg_dm_progbuf0                   : Debug - Debug Module without program buffer - progbufsize 0, postexec not supported, abstract register access
 sim_dbg_dm_reset                      : Debug - Debug Module - after reset, dmcontrol, dmstatus, abstractcs, sbcs, hartinfo, haltsum0
 sim_dbg_dm_resethaltreq               : Debug - Debug Module - set / clrresethaltreq, hart reset (havereset, unavail)
+sim_dbg_dm_rv32e                      : Debug - Debug Module of an RV32E core - x16 to x31 do not exist (cmderr 3)
 sim_dbg_dm_sba                        : Debug - Debug Module - System Bus Access, 8 / 16 / 32 bits, autoincrement, readonaddr, readondata, sberror, sbbusyerror
 sim_dbg_jtag                          : Debug - JTAG - build and elaboration of tb_WardRV_dbg_jtag (base of sim_dbg_jtag_*, WardRV_dbg_jtag unit test)
 sim_dbg_jtag_busy                     : Debug - JTAG DTM - sticky busy status, request ignored, dmireset, dmihardreset
@@ -125,6 +203,7 @@ sim_dbg_openocd_pb2_sba0_tr0          : Debug - OpenOCD + GDB - program buffer 2
 sim_dbg_openocd_pb2_sba0_tr2          : Debug - OpenOCD + GDB - program buffer 2, no SBA, 2 triggers
 sim_dbg_openocd_pb2_sba1_tr0          : Debug - OpenOCD + GDB - program buffer 2, SBA, 0 triggers
 sim_dbg_openocd_pb2_sba1_tr2          : Debug - OpenOCD + GDB - program buffer 2, SBA, 2 triggers
+sim_dbg_openocd_rv32e                 : Debug - OpenOCD + GDB - RV32E core and firmware, program buffer 2, no SBA, 2 triggers
 sim_dbg_system                        : Debug - System - build and elaboration of tb_WardRV_debug (base of sim_dbg_system_*, WardRV_fsm + WardRV_debug through JTAG)
 sim_dbg_system_cmderr                 : Debug - System - register that does not exist, command while running
 sim_dbg_system_ebreak                 : Debug - System - ebreak with dcsr.ebreakm (cause 1), NOP without
@@ -146,7 +225,11 @@ sim_dbg_system_trigger_range_store    : Debug - System - TRIGGER_RANGE_ENABLE, r
 sim_dbg_system_trigger_store          : Debug - System - store trigger (cause 2, dpc of the store)
 sim_irq                               : Interrupt - meip_i pending during the CSR instruction that clears / sets mstatus.MIE or mie.MEIE (esw/irq)
 sim_pkg_vote                          : Packages - vote of imem_ini_t, imem_tgt_t, dmem_ini_t and dmem_tgt_t (every bit of every field)
+sim_rv32e_basic                       : RV32E - Basic testcase compiled for rv32e / ilp32e
+sim_rv32e_regfile                     : RV32E - every register holds its own value, misa (esw/regfile)
+sim_rv32i_regfile                     : RV32I - every register holds its own value, misa (esw/regfile)
 syn_debug                             : Synthesis (Artix-7, sky130) of WardRV_wrapper, debug unit (generics of lint_ghdl_synth_debug)
 syn_debug_max                         : Synthesis (Artix-7, sky130) of WardRV_wrapper, debug unit, maximum configuration (generics of lint_ghdl_synth_debug_max)
 syn_default                           : Synthesis (Artix-7, sky130) of WardRV_wrapper, core without debug unit (default generics)
+syn_rv32e                             : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without debug unit
 

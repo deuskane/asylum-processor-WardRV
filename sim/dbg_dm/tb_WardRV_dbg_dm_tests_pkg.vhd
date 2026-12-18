@@ -31,14 +31,15 @@ use     work.tb_WardRV_dbg_dm_bfm_pkg.all;
 package tb_WardRV_dbg_dm_tests_pkg is
 
   -- Names of the scenarios (valid items of TESTS_LIST)
-  constant C_TESTS : string := "reset,dmcontrol,halt_resume,abstract,cmderr,autoexec,resethaltreq,sba,progbuf0,postincrement";
+  constant C_TESTS : string := "reset,dmcontrol,halt_resume,abstract,cmderr,autoexec,resethaltreq,sba,progbuf0,postincrement,rv32e";
 
   -- progbuf0 needs PROGBUF_SIZE = 0, postincrement AARPOSTINCREMENT_ENABLE,
-  -- the other scenarios the default generics
+  -- rv32e RV32E, the other scenarios the default generics
   function test_applies
     (constant name                    : string
     ;constant progbuf_size            : natural
     ;constant aarpostincrement_enable : boolean
+    ;constant rv32e                   : boolean
     ) return boolean;
 
   -- Run the scenario name
@@ -57,10 +58,12 @@ package body tb_WardRV_dbg_dm_tests_pkg is
     (constant name                    : string
     ;constant progbuf_size            : natural
     ;constant aarpostincrement_enable : boolean
+    ;constant rv32e                   : boolean
     ) return boolean is
   begin
     return string_eq(name, "progbuf0"     ) = (progbuf_size = 0) and
-           string_eq(name, "postincrement") = aarpostincrement_enable;
+           string_eq(name, "postincrement") = aarpostincrement_enable and
+           string_eq(name, "rv32e"        ) = rv32e;
   end function;
 
   procedure run_test
@@ -100,6 +103,9 @@ package body tb_WardRV_dbg_dm_tests_pkg is
     elsif string_eq(name, "postincrement")
     then
       work.tb_WardRV_dbg_dm_postincrement_pkg.run(clk, ini, tgt);
+    elsif string_eq(name, "rv32e")
+    then
+      work.tb_WardRV_dbg_dm_rv32e_pkg.run        (clk, ini, tgt);
     else
       alert(TB_ERROR, "Unknown test " & name, C_TB_SCOPE);
     end if;

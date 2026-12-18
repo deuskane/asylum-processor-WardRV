@@ -42,6 +42,7 @@
 -- 2026-11-17  1.0      mrosiere Created
 -- 2026-11-18  1.1      mrosiere impebreak always 1 (IMPEBREAK generic removed)
 --                               AARPOSTINCREMENT_ENABLE
+-- 2026-12-17  1.2      mrosiere Generic RV32E : x16 to x31 do not exist
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -52,10 +53,12 @@ library asylum;
 use     asylum.WardRV_pkg.all;
 use     asylum.WardRV_debug_pkg.all;
 use     asylum.techmap_pkg.all;
+use     asylum.logic_pkg.all;
 
 entity WardRV_dbg_dm is
   generic (
-    PROGBUF_SIZE            : natural  := 2                           -- Program buffer (0..16 words)
+    RV32E                   : boolean  := false                       -- As the core : x16 to x31 do not exist
+   ;PROGBUF_SIZE            : natural  := 2                           -- Program buffer (0..16 words)
    ;DATA_COUNT              : positive := 2                           -- Data registers (1..12)
    ;SBA_ENABLE              : boolean  := false                       -- System Bus Access
    ;RESETHALTREQ_ENABLE     : boolean  := false                       -- Halt on reset request
@@ -89,6 +92,9 @@ architecture rtl of WardRV_dbg_dm is
   -- hartinfo.dataaddr : x0-relative address of data0
   constant DATAADDR          : std_logic_vector(12-1 downto 0) := std_logic_vector(to_signed(DBG_DATA - 16#800#, 12));
 
+  -- regno of the last GPR
+  constant REGNO_GPR_LAST    : natural := mux2(RV32E, 16#100F#, 16#101F#);
+
   -- cmderr of a command : CMDERR_NONE if the DM can execute it
   function cmd_error(cmd : std_logic_vector(32-1 downto 0)) return std_logic_vector is
     constant REGNO : natural := to_integer(unsigned(cmd(15 downto 0)));
@@ -99,7 +105,7 @@ architecture rtl of WardRV_dbg_dm is
       (cmd(17) = '1' and cmd(22 downto 20) /= "010")                 -- transfer of 32 bits only
     then
       return CMDERR_NOTSUP;
-    elsif cmd(17) = '1' and REGNO > 16#101F#
+    elsif cmd(17) = '1' and REGNO > REGNO_GPR_LAST
     then
       return CMDERR_EXCEPTION;                                       -- Not a CSR nor a GPR
     end if;

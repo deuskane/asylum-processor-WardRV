@@ -45,6 +45,7 @@ entity tb_WardRV_dbg_dm is
     TESTS_LIST              : string  := ""                     -- Scenarios, "" : build only
    ;PROGBUF_SIZE            : natural := 2
    ;AARPOSTINCREMENT_ENABLE : boolean := false
+   ;RV32E                   : boolean := false
   );
 end entity tb_WardRV_dbg_dm;
 
@@ -70,7 +71,8 @@ begin  -- architecture sim
   -----------------------------------------------------------------------------
   dut : entity asylum.WardRV_dbg_dm
     generic map
-    (PROGBUF_SIZE            => PROGBUF_SIZE
+    (RV32E                   => RV32E
+    ,PROGBUF_SIZE            => PROGBUF_SIZE
     ,DATA_COUNT              => 2
     ,SBA_ENABLE              => true
     ,RESETHALTREQ_ENABLE     => true
@@ -122,16 +124,16 @@ begin  -- architecture sim
     report_global_ctrl(VOID);
     enable_log_msg(ALL_MESSAGES);
 
-    log(ID_LOG_HDR, "PROGBUF_SIZE " & integer'image(PROGBUF_SIZE) & ", AARPOSTINCREMENT_ENABLE " & boolean'image(AARPOSTINCREMENT_ENABLE) & ", TESTS_LIST : " & TESTS_LIST, C_SCOPE);
+    log(ID_LOG_HDR, "PROGBUF_SIZE " & integer'image(PROGBUF_SIZE) & ", AARPOSTINCREMENT_ENABLE " & boolean'image(AARPOSTINCREMENT_ENABLE) & ", RV32E " & boolean'image(RV32E) & ", TESTS_LIST : " & TESTS_LIST, C_SCOPE);
 
     -- Every name is checked before the first scenario
     for i in 1 to list_length(TESTS_LIST) loop
       if not list_contains(C_TESTS, list_item(TESTS_LIST, i))
       then
         alert(TB_ERROR, "Unknown test """ & list_item(TESTS_LIST, i) & """ (tests : " & C_TESTS & ")", C_SCOPE);
-      elsif not test_applies(list_item(TESTS_LIST, i), PROGBUF_SIZE, AARPOSTINCREMENT_ENABLE)
+      elsif not test_applies(list_item(TESTS_LIST, i), PROGBUF_SIZE, AARPOSTINCREMENT_ENABLE, RV32E)
       then
-        alert(TB_ERROR, "Test " & list_item(TESTS_LIST, i) & " : progbuf0 needs PROGBUF_SIZE = 0, postincrement AARPOSTINCREMENT_ENABLE, the others the defaults", C_SCOPE);
+        alert(TB_ERROR, "Test " & list_item(TESTS_LIST, i) & " : progbuf0 needs PROGBUF_SIZE = 0, postincrement AARPOSTINCREMENT_ENABLE, rv32e RV32E, the others the defaults", C_SCOPE);
       end if;
     end loop;
 
