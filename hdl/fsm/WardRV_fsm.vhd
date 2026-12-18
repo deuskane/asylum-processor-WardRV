@@ -23,7 +23,7 @@
 -- 2026-11-17  1.3      mrosiere Debug hooks (WardRV_fsm_debug, WardRV_fsm_debug_bus)
 -- 2026-11-20  1.4      mrosiere trap_mtval removed (mtval read-only zero)
 -- 2026-11-20  1.5      mrosiere ALU source B : one immediate from the decoder
--- 2026-12-17  1.6      mrosiere Generic RV32E
+-- 2026-12-17  1.6      mrosiere Generics RV32E, ZICSR
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -44,6 +44,7 @@ entity WardRV_fsm is
     HARTID     : std_logic_vector(31 downto 0) := (others => '0');
     RESET_ADDR : std_logic_vector(31 downto 0) := (others => '0');
     RV32E      : boolean                       := false; -- RV32E base (16 registers) instead of RV32I
+    ZICSR      : boolean                       := true;  -- Zicsr : CSRs, interrupt (needed by the debug options)
     VERBOSE    : boolean                       := true;
 
     -- Debug (RISC-V Debug Spec 1.0, see WardRV_fsm_debug)
@@ -252,6 +253,9 @@ begin
   -- and generates all necessary control signals and immediate values for the datapath.
   --------------------------------------------------------------------
   inst_decode : entity asylum.WardRV_fsm_decode
+  generic map (
+    ZICSR                    => ZICSR
+  )
   port map (
     inst_i                   => inst_r,
     imm_i_o                  => dec_imm_i,
@@ -297,31 +301,48 @@ begin
   csr_we                <= dec_csr_we       and state_is_writeback;
   inst_is_mret          <= dec_inst_is_mret and state_is_writeback;
 
-  csr_inst : entity asylum.WardRV_fsm_csr
-  generic map (
-    HARTID              => HARTID,
-    RV32E               => RV32E
-  )
-  port map (
-    clk_i               => clk_i,
-    arst_b_i            => arst_b_i,
-    csr_addr_i          => dec_csr_addr,
-    csr_we_i            => csr_we,
-    csr_re_i            => dec_csr_re,
-    csr_wdata_i         => alu_res_r,
-    csr_rdata_o         => csr_rdata_core,
+  -- Without Zicsr : no CSR (read 0), no interrupt
+  gen_zicsr_b : if not ZICSR
+  generate
+    csr_rdata_core <= (others => '0');
+    csr_mtvec      <= (others => '0');
+    trap_mirq      <= '0';
+  end generate gen_zicsr_b;
 
-    csr_mtvec_o         => csr_mtvec,
+  gen_zicsr : if ZICSR
+  generate
+    csr_inst : entity asylum.WardRV_fsm_csr
+    generic map (
+      HARTID              => HARTID,
+      RV32E               => RV32E
+    )
+    port map (
+      clk_i               => clk_i,
+      arst_b_i            => arst_b_i,
+      csr_addr_i          => dec_csr_addr,
+      csr_we_i            => csr_we,
+      csr_re_i            => dec_csr_re,
+      csr_wdata_i         => alu_res_r,
+      csr_rdata_o         => csr_rdata_core,
 
-    trap_i              => trap,
-    trap_cause_i        => trap_cause,
-    trap_pc_i           => trap_pc,
+      csr_mtvec_o         => csr_mtvec,
+
+      trap_i              => trap,
+      trap_cause_i        => trap_cause,
+      trap_pc_i           => trap_pc,
   
-    inst_is_mret_i      => inst_is_mret,
+      inst_is_mret_i      => inst_is_mret,
     
-    meip_i              => meip_i,
-    trap_mirq_o         => trap_mirq
-    );
+      meip_i              => meip_i,
+      trap_mirq_o         => trap_mirq
+      );
+  end generate gen_zicsr;
+
+  -- The debug unit reads and writes its CSRs (dcsr, dpc, dscratch0) with CSR
+  -- instructions, the breakpoint exception writes mepc and mcause
+  assert ZICSR or not (DEBUG_ENABLE or EBREAK_EXCEPTION)
+    report "WardRV_fsm : DEBUG_ENABLE and EBREAK_EXCEPTION need ZICSR"
+    severity failure;
 
   -- Debug CSRs : 0 when not implemented
   csr_rdata             <= csr_rdata_core or dbg_csr_rdata;

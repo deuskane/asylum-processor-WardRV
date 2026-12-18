@@ -11,7 +11,7 @@
 -------------------------------------------------------------------------------
 -- Revisions  :
 -- Date        Version  Author   Description
--- 2026-12-17  1.0      mrosiere RV32E, sparse memory (tb_WardRV_mem_pkg), TEST_ENV
+-- 2026-12-17  1.0      mrosiere RV32E, ZICSR, sparse memory (tb_WardRV_mem_pkg), TEST_ENV
 --                               ACT3_RV32E (first line of this history)
 -------------------------------------------------------------------------------
 
@@ -39,6 +39,7 @@ entity tb_WardRV is
     GOLDEN_FILE    : string  := "";
     VERBOSE        : boolean := false;
     RV32E          : boolean := false; -- RV32E core (16 registers), MODEL FSM only
+    ZICSR          : boolean := true;  -- Zicsr, MODEL FSM only
     MODEL          : string  := "FSM"; -- Options: "ISS", "FSM"
     TEST_ENV       : string  := "ACT3" -- Options: "ACT3" (tohost + signature), "ACT3_RV32E" (the same, other address of tohost), "ACT4" (self-checking)
   );
@@ -123,6 +124,7 @@ begin
         HARTID     => C_HARTID,
         RESET_ADDR => C_BASE_ADDR,
         RV32E      => RV32E,
+        ZICSR      => ZICSR,
         VERBOSE    => true
       )
       port map (

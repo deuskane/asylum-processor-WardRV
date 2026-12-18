@@ -16,7 +16,7 @@
 -- Date        Version  Author   Description
 -- 2026-11-17  1.1      mrosiere Debug generics and ports (to WardRV_fsm)
 -- 2026-11-18  1.2      mrosiere TRIGGER_RANGE_ENABLE
--- 2026-12-17  1.3      mrosiere Generic RV32E
+-- 2026-12-17  1.3      mrosiere Generics RV32E, ZICSR
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -34,6 +34,7 @@ entity sbi_WardRV_fsm is
      HARTID            : std_logic_vector(31 downto 0) := (others => '0');
      RESET_ADDR        : std_logic_vector(31 downto 0) := (others => '0');
      RV32E             : boolean := false; -- RV32E base (16 registers) instead of RV32I
+     ZICSR             : boolean := true;  -- Zicsr : CSRs, interrupt (needed by the debug options)
      IADDR_WIDTH       : natural := 32;
      IADDR_ALIGN_BITS  : natural := 0;  -- byte address : IADDR_WIDTH + IADDR_ALIGN_BITS <= 32
 
@@ -101,6 +102,7 @@ begin
       HARTID               => HARTID,
       RESET_ADDR           => RESET_ADDR,
       RV32E                => RV32E,
+      ZICSR                => ZICSR,
       DEBUG_ENABLE         => DEBUG_ENABLE,
       NB_TRIGGERS          => NB_TRIGGERS,
       EBREAK_EXCEPTION     => EBREAK_EXCEPTION,
