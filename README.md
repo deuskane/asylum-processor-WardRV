@@ -74,7 +74,7 @@ WardRV is a RISC-V processor written for teaching and for the Asylum SoC ([PicoS
 
 - RV32I base instructions: LUI, AUIPC, JAL, JALR, BEQ / BNE / BLT / BGE / BLTU / BGEU, LB / LH / LW / LBU / LHU, SB / SH / SW, the arithmetic, logic, shift and compare instructions with a register or an immediate
 - Optional RV32E base (generic `RV32E`): the same instructions with 16 registers instead of 32, one third less area in an ASIC (see [Resources](#resources))
-- Optional Zicsr (generic `ZICSR`, on by default): without it, no CSR, no interrupt and no debug unit, the CSR instructions and MRET are NOPs; 220 flip-flops instead of 325
+- Optional Zicsr (generic `ZICSR`, on by default): without it, no CSR, no interrupt and no debug unit, the CSR instructions and MRET are NOPs; 188 flip-flops instead of 293
 - Zicsr: CSRRW / CSRRS / CSRRC and their immediate forms; MRET
 - Machine mode: `mstatus`, `mie`, `mip`, `mtvec` (direct mode), `mscratch`, `mepc`, `mcause`, `mtval`, `mhartid`; machine external interrupt (`interrupt_i`)
 - Multi-cycle FSM with one shared ALU, register file in a 2-read 1-write RAM (`ram_2r1w`), `x0` read as 0
@@ -245,12 +245,12 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 
 | Configuration | LUT¹ | LUTRAM¹ | FF¹ | CARRY4¹ | MUXF7/F8¹ | BRAM¹ | DSP¹ | Area² (µm²) | kGE³ |
 |---|---|---|---|---|---|---|---|---|---|
-| `syn_default` (core, no debug unit) | 1059 | 48 | 325 | 13 | 182 | 0 | 0 | 66452.50 | 17.704 |
-| `syn_rv32e` (the same with `RV32E`) | 1004 | 48 | 325 | 16 | 149 | 0 | 0 | 43988.40 | 11.719 |
-| `syn_nozicsr` (core without Zicsr) | 901 | 48 | 220 | 10 | 259 | 0 | 0 | 60842.10 | 16.209 |
-| `syn_rv32e_nozicsr` (`RV32E` without Zicsr: the smallest core) | 901 | 48 | 220 | 10 | 259 | 0 | 0 | 38449.40 | 10.243 |
-| `syn_debug` (debug unit: program buffer 2, 2 data, no trigger, no SBA) | 1890 | 48 | 780 | 20 | 184 | 0 | 0 | 90106.42 | 24.005 |
-| `syn_debug_max` (program buffer 16, 12 data, 8 triggers with ranges, SBA, every option) | 4417 | 48 | 2022 | 133 | 598 | 0 | 0 | 163754.55 | 43.626 |
+| `syn_default` (core, no debug unit) | 1095 | 48 | 293 | 13 | 204 | 0 | 0 | 65464.00 | 17.440 |
+| `syn_rv32e` (the same with `RV32E`) | 1053 | 48 | 293 | 16 | 187 | 0 | 0 | 42949.90 | 11.442 |
+| `syn_nozicsr` (core without Zicsr) | 912 | 48 | 188 | 10 | 275 | 0 | 0 | 59689.80 | 15.902 |
+| `syn_rv32e_nozicsr` (`RV32E` without Zicsr: the smallest core) | 912 | 48 | 188 | 10 | 275 | 0 | 0 | 37465.90 | 9.981 |
+| `syn_debug` (debug unit: program buffer 2, 2 data, no trigger, no SBA) | 1960 | 48 | 748 | 20 | 361 | 0 | 0 | 89070.40 | 23.729 |
+| `syn_debug_max` (program buffer 16, 12 data, 8 triggers with ranges, SBA, every option) | 4427 | 48 | 1990 | 133 | 519 | 0 | 0 | 161990.00 | 43.156 |
 
 ¹ Xilinx Artix-7 (LUT6), Yosys 0.33 `synth_xilinx -flatten -noiopad -noclkbuf`, before place and route: every cell of the netlist is counted, Vivado may differ. Identical cells are merged as a vendor tool does (`opt_merge -share_all`): the inverters of an active-low reset net become one; every remaining cell is counted, an `INV` as a `LUT1`. The register file (`ram_2r1w`, 32 x 32 bits, asynchronous read) is in LUTRAM, not in BRAM.
 
@@ -258,7 +258,7 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 
 ³ Area in thousands of NAND2 gate equivalents (`sky130_fd_sc_hd__nand2_1` = 3.7536 µm²).
 
-`RV32E` halves the flip-flops of the register file in sky130 (512 instead of 1024). Without Zicsr, the CSRs (105 flip-flops: `mtvec`, `mepc`, `mscratch` ...) and their multiplexers disappear. It saves nothing on Artix-7: a `RAM32M` holds 32 words in any case (the LUT count moves with the optimization of Yosys). In `syn_default`, some of the LUTs are `INV`. For comparison, [PicoRV32](https://github.com/YosysHQ/picorv32) in the small configuration of its README (`top_small` of `scripts/vivado/synth_area_top.v`: no counters, no IRQ, synchronous reset, native 32-bit memory interface) gives in the same flow 936 LUT (39 `INV`), 48 LUTRAM, 437 FF, 62 CARRY4, 24 MUXF7/F8, 68831 µm², 18.337 kGE.
+`RV32E` halves the flip-flops of the register file in sky130 (512 instead of 1024). Without Zicsr, the CSRs (105 flip-flops: `mtvec`, `mepc`, `mscratch` ...) and their multiplexers disappear. The LUT count of Artix-7 moves by about 70 from one version to the other with the optimization of Yosys, even when the RTL that matters does not change: compare the flip-flops and the sky130 area. It saves nothing on Artix-7: a `RAM32M` holds 32 words in any case (the LUT count moves with the optimization of Yosys). In `syn_default`, some of the LUTs are `INV`. For comparison, [PicoRV32](https://github.com/YosysHQ/picorv32) in the small configuration of its README (`top_small` of `scripts/vivado/synth_area_top.v`: no counters, no IRQ, synchronous reset, native 32-bit memory interface) gives in the same flow 936 LUT (39 `INV`), 48 LUTRAM, 437 FF, 62 CARRY4, 24 MUXF7/F8, 68831 µm², 18.337 kGE.
 
 ## Theory of Operation
 
@@ -646,8 +646,8 @@ To run a list of scenarios, build the testbench once, then run the list without 
 
 ```bash
 make sim_dbg_system                          # build and elaboration (TESTS_LIST empty)
-fusesoc --cores-root . run --build-root build --no-export --run --target sim_dbg_system asylum:processor:WardRV:1.7.0 --TESTS_LIST=halt_resume,step,halt_resume
-fusesoc --cores-root . run --build-root build --no-export --run --target sim_dbg_system asylum:processor:WardRV:1.7.0 --TESTS_LIST=trigger_ge,trigger_lt --TRIGGER_RANGE_ENABLE=true
+fusesoc --cores-root . run --build-root build --no-export --run --target sim_dbg_system asylum:processor:WardRV:1.8.0 --TESTS_LIST=halt_resume,step,halt_resume
+fusesoc --cores-root . run --build-root build --no-export --run --target sim_dbg_system asylum:processor:WardRV:1.8.0 --TESTS_LIST=trigger_ge,trigger_lt --TRIGGER_RANGE_ENABLE=true
 ```
 
 To add a scenario: a `tb_<tb>_<name>_pkg.vhd` with its procedure `run`, its name in `C_TESTS` and its case in `run_test` of the `tests_pkg`, the file in the `files_sim_debug` fileset and a `sim_dbg_<tb>_<name>` target in [WardRV.core](WardRV.core), then `make mk/targets.txt` and `make ci_generate`.
