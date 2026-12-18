@@ -74,7 +74,7 @@ WardRV is a RISC-V processor written for teaching and for the Asylum SoC ([PicoS
 
 - RV32I base instructions: LUI, AUIPC, JAL, JALR, BEQ / BNE / BLT / BGE / BLTU / BGEU, LB / LH / LW / LBU / LHU, SB / SH / SW, the arithmetic, logic, shift and compare instructions with a register or an immediate
 - Optional RV32E base (generic `RV32E`): the same instructions with 16 registers instead of 32, one third less area in an ASIC (see [Resources](#resources))
-- Optional Zicsr (generic `ZICSR`, on by default): without it, no CSR, no interrupt and no debug unit, the CSR instructions and MRET are NOPs; 185 flip-flops instead of 292
+- Optional Zicsr (generic `ZICSR`, on by default): without it, no CSR, no interrupt and no debug unit, the CSR instructions and MRET are NOPs; 183 flip-flops instead of 290
 - Configurable ALU width (generic `ALU_WIDTH`): 8 or 32 bits computed per cycle, a smaller ALU for more cycles per instruction (32: one cycle); with 8 bits, the data accesses are made byte by byte and `sbi_WardRV_fsm` needs no bridge to the SBI bus
 - Configurable shifter (generic `SHIFT_STEP`): at most 1, 2, 4, 8, 16 or 32 bits per cycle, a smaller shifter for slower shifts (32: one cycle)
 - Zicsr: CSRRW / CSRRS / CSRRC and their immediate forms; MRET
@@ -249,14 +249,14 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 
 | Configuration | LUT¹ | LUTRAM¹ | FF¹ | CARRY4¹ | MUXF7/F8¹ | BRAM¹ | DSP¹ | Area² (µm²) | kGE³ |
 |---|---|---|---|---|---|---|---|---|---|
-| `syn_default` (core, no debug unit) | 1149 | 24 | 292 | 13 | 257 | 0 | 0 | 58688.80 | 15.635 |
-| `syn_rv32e` (the same with `RV32E`) | 1158 | 24 | 292 | 16 | 240 | 0 | 0 | 40084.70 | 10.679 |
-| `syn_nozicsr` (core without Zicsr) | 932 | 24 | 185 | 10 | 393 | 0 | 0 | 53024.60 | 14.126 |
-| `syn_rv32e_nozicsr` (`RV32E` without Zicsr) | 933 | 24 | 185 | 10 | 393 | 0 | 0 | 35215.00 | 9.382 |
-| `syn_rv32e_nozicsr_shift1` (the same with `SHIFT_STEP = 1`) | 855 | 24 | 191 | 12 | 344 | 0 | 0 | 33178.10 | 8.839 |
-| `syn_rv32e_nozicsr_alu8` (the same with `ALU_WIDTH = 8`: data accesses byte by byte, no `dmem2sbi`; the smallest core) | 553 | 24 | 158 | 6 | 103 | 0 | 0 | 29510.80 | 7.862 |
-| `syn_debug` (debug unit: program buffer 2, 2 data, no trigger, no SBA) | 2041 | 24 | 747 | 20 | 341 | 0 | 0 | 82515.40 | 21.983 |
-| `syn_debug_max` (program buffer 16, 12 data, 8 triggers with ranges, SBA, every option) | 4707 | 24 | 1989 | 133 | 696 | 0 | 0 | 155091.00 | 41.318 |
+| `syn_default` (core, no debug unit) | 1163 | 24 | 290 | 13 | 277 | 0 | 0 | 58628.70 | 15.619 |
+| `syn_rv32e` (the same with `RV32E`) | 1226 | 24 | 290 | 16 | 322 | 0 | 0 | 40117.20 | 10.688 |
+| `syn_nozicsr` (core without Zicsr) | 973 | 24 | 183 | 10 | 394 | 0 | 0 | 52899.50 | 14.093 |
+| `syn_rv32e_nozicsr` (`RV32E` without Zicsr) | 971 | 24 | 183 | 10 | 407 | 0 | 0 | 33926.30 | 9.038 |
+| `syn_rv32e_nozicsr_shift1` (the same with `SHIFT_STEP = 1`) | 779 | 24 | 189 | 12 | 321 | 0 | 0 | 33488.40 | 8.922 |
+| `syn_rv32e_nozicsr_alu8` (the same with `ALU_WIDTH = 8`: data accesses byte by byte, no `dmem2sbi`; the smallest core) | 577 | 24 | 156 | 6 | 124 | 0 | 0 | 29833.60 | 7.948 |
+| `syn_debug` (debug unit: program buffer 2, 2 data, no trigger, no SBA) | 2154 | 24 | 779 | 20 | 472 | 0 | 0 | 84566.10 | 22.529 |
+| `syn_debug_max` (program buffer 16, 12 data, 8 triggers with ranges, SBA, every option) | 4893 | 24 | 2021 | 133 | 651 | 0 | 0 | 156399.00 | 41.666 |
 
 ¹ Xilinx Artix-7 (LUT6), Yosys 0.33 `synth_xilinx -flatten -noiopad -noclkbuf`, before place and route: every cell of the netlist is counted, Vivado may differ. Identical cells are merged as a vendor tool does (`opt_merge -share_all`): the inverters of an active-low reset net become one; every remaining cell is counted, an `INV` as a `LUT1`. The register file (`ram_1r1w`, 32 x 32 bits, asynchronous read) is in LUTRAM, not in BRAM.
 
@@ -657,8 +657,8 @@ To run a list of scenarios, build the testbench once, then run the list without 
 
 ```bash
 make sim_dbg_system                          # build and elaboration (TESTS_LIST empty)
-fusesoc --cores-root . run --build-root build --no-export --run --target sim_dbg_system asylum:processor:WardRV:1.8.4 --TESTS_LIST=halt_resume,step,halt_resume
-fusesoc --cores-root . run --build-root build --no-export --run --target sim_dbg_system asylum:processor:WardRV:1.8.4 --TESTS_LIST=trigger_ge,trigger_lt --TRIGGER_RANGE_ENABLE=true
+fusesoc --cores-root . run --build-root build --no-export --run --target sim_dbg_system asylum:processor:WardRV:1.8.5 --TESTS_LIST=halt_resume,step,halt_resume
+fusesoc --cores-root . run --build-root build --no-export --run --target sim_dbg_system asylum:processor:WardRV:1.8.5 --TESTS_LIST=trigger_ge,trigger_lt --TRIGGER_RANGE_ENABLE=true
 ```
 
 To add a scenario: a `tb_<tb>_<name>_pkg.vhd` with its procedure `run`, its name in `C_TESTS` and its case in `run_test` of the `tests_pkg`, the file in the `files_sim_debug` fileset and a `sim_dbg_<tb>_<name>` target in [WardRV.core](WardRV.core), then `make mk/targets.txt` and `make ci_generate`.
