@@ -35,6 +35,9 @@
 --                               S_WRITEBACK last one cycle per slice
 -- 2026-12-18  1.11     mrosiere ALU_WIDTH = 8 : data accesses of one byte per
 --                               request ; ALU_WIDTH 8 or 32 only
+-- 2026-12-19  1.12     mrosiere S_BRANCH_DECISION removed : the target of a
+--                               taken branch is computed in S_WRITEBACK
+--                               (instead of pc + 4, not needed)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -124,7 +127,6 @@ architecture behavioural of WardRV_fsm is
                    S_FETCH, 
                    S_DECODE, 
                    S_EXECUTE,
-                   S_BRANCH_DECISION, 
                    S_MEMORY, 
                    S_WRITEBACK,
                    S_TRAP);
@@ -136,7 +138,6 @@ architecture behavioural of WardRV_fsm is
   signal state_is_fetch             : std_logic;
   signal state_is_decode            : std_logic;
   signal state_is_execute           : std_logic;
-  signal state_is_branch_decision   : std_logic;
   signal state_is_memory            : std_logic;
   signal state_is_writeback         : std_logic;
   signal state_is_trap              : std_logic;
@@ -176,8 +177,7 @@ architecture behavioural of WardRV_fsm is
   signal alu_res_full               : std_logic_vector(31 downto 0); -- Result of the instruction, last slice of S_EXECUTE
 
   -- Slice computed in this cycle : 0 (low) to NB_SLICES-1, from the high one
-  -- for SRL / SRA. slice_r counts the cycles of S_EXECUTE, S_BRANCH_DECISION
-  -- and S_WRITEBACK.
+  -- for SRL / SRA. slice_r counts the cycles of S_EXECUTE and S_WRITEBACK.
   signal slice_r                    : natural range 0 to NB_SLICES-1;
   signal slice_idx                  : natural range 0 to NB_SLICES-1;
   signal slice_first                : std_logic;
@@ -276,7 +276,7 @@ architecture behavioural of WardRV_fsm is
 
   -- Next PC of the instruction (without debug)
   signal pc_next                    : std_logic_vector(31 downto 0);
-  signal pc_plus4                   : std_logic_vector(31 downto 0); -- Last slice of S_WRITEBACK
+  signal pc_wb                      : std_logic_vector(31 downto 0); -- Result of S_WRITEBACK (last slice) : pc + 4, or the target of a taken branch
 
   -- Debug
   signal dbg_debug_mode             : std_logic; -- Hart in debug mode
@@ -434,7 +434,7 @@ begin
   -- Writeback data multiplexer: 
   -- selects between the ALU result, memory data or the link address (PC+4).
   regfile_rd_wdata <= dmem_rdata_r when dec_rd_src = RD_SRC_MEM      else
-                      pc_plus4     when dec_rd_src = RD_SRC_PC_PLUS4 else -- PC + 4 (S_WRITEBACK)
+                      pc_wb        when dec_rd_src = RD_SRC_PC_PLUS4 else -- PC + 4 (S_WRITEBACK of JAL / JALR)
                       csr_rdata    when dec_rd_src = RD_SRC_CSR      else
                       alu_res_r; --when dec_rd_src = RD_SRC_ALU      else
                       
@@ -469,15 +469,23 @@ begin
   begin
 
     case state_r is
-      -- Writeback : ALU computes PC + 4 (next pc, link address of JAL / JALR) :
-      -- every result of the instruction is already in alu_res_r
+      -- Writeback : ALU computes the next pc, every result of the instruction
+      -- is already in alu_res_r. PC + 4 (also the link address of JAL /
+      -- JALR), or pc + immediate for a taken branch (no link to write)
       when S_WRITEBACK =>
-        alu_op        <= ALU_ADD;
-        alu_src_a_sel <= ALU_SRC_A_PC;
-        alu_src_b_sel <= ALU_SRC_B_IMM_4;
+        if dec_is_branch = '1' and branch_taken_r = '1'
+        then
+          alu_op        <= dec_alu_op;          -- ALU_ADD, ALU_SRC_A_PC, ALU_SRC_B_IMM
+          alu_src_a_sel <= dec_alu_src_a_sel;
+          alu_src_b_sel <= dec_alu_src_b_sel;
+        else
+          alu_op        <= ALU_ADD;
+          alu_src_a_sel <= ALU_SRC_A_PC;
+          alu_src_b_sel <= ALU_SRC_B_IMM_4;
+        end if;
 
       -- Execute of a branch : ALU is used as a comparator (RS1 - RS2), the
-      -- target (pc + immediate) is computed in S_BRANCH_DECISION
+      -- target (pc + immediate) is computed in S_WRITEBACK
       when S_EXECUTE =>
         if dec_is_branch = '1'
         then
@@ -490,7 +498,7 @@ begin
           alu_src_b_sel <= dec_alu_src_b_sel;
         end if;
 
-      -- Normal Execution (S_FETCH, S_DECODE, S_BRANCH_DECISION, S_MEMORY): ALU sources and operation determined by instruction type
+      -- Normal Execution (S_FETCH, S_DECODE, S_MEMORY): ALU sources and operation determined by instruction type
       when others => 
         alu_op        <= dec_alu_op;
         alu_src_a_sel <= dec_alu_src_a_sel;
@@ -514,8 +522,8 @@ begin
                
   --------------------------------------------------------------------
   -- ALU slices : with ALU_WIDTH < 32, the ALU computes one slice of
-  -- ALU_WIDTH bits per cycle, S_EXECUTE, S_BRANCH_DECISION and S_WRITEBACK
-  -- last NB_SLICES cycles. The slices go from the low one to the high one
+  -- ALU_WIDTH bits per cycle, S_EXECUTE and S_WRITEBACK last NB_SLICES
+  -- cycles. The slices go from the low one to the high one
   -- (carry), from the high one for SRL / SRA (bits shifted in from above).
   -- The carry, the bits shifted out and the zero flag of a slice are kept
   -- for the next one. The flags of the last (high) slice decide a branch.
@@ -551,7 +559,7 @@ begin
         alu_link_r <= (others => '0');
         alu_zero_r <= '0';
       elsif rising_edge(clk_i) then
-        if state_is_execute = '1' or state_is_branch_decision = '1' or state_is_writeback = '1' then
+        if state_is_execute = '1' or state_is_writeback = '1' then
           slice_r <= (slice_r + 1) mod NB_SLICES;  -- The state changes after the last slice
         else
           slice_r <= 0;
@@ -636,11 +644,10 @@ begin
   -- alu_res_r holds rs1 from S_DECODE to S_EXECUTE (source A of the ALU),
   -- then the ALU result across multiple FSM cycles. For example, a memory
   -- address calculated in S_EXECUTE needs to be held until S_MEMORY, a jump
-  -- target until S_WRITEBACK, and a branch target computed in
-  -- S_BRANCH_DECISION until S_WRITEBACK. Each cycle writes its slice ;
+  -- target until S_WRITEBACK. Each cycle writes its slice ;
   -- SLT / SLTU : the comparison is known with the last (high) slice, its
   -- result goes to bit 0.
-  alu_res_r_we <= state_is_decode or state_is_execute or state_is_branch_decision;
+  alu_res_r_we <= state_is_decode or state_is_execute;
   process(clk_i, arst_b_i)
   begin
     if arst_b_i = '0' then
@@ -779,15 +786,15 @@ begin
                             (alu_carry and dec_branch_use_flag_carry ) or
                             (alu_sign  and dec_branch_use_flag_sign  )) = dec_branch_flag_is_set)                
                    else '0';
-  -- Next PC Mux: Sequential (+4), Branch target, or Jump target
+  -- Next PC Mux: jump target (S_EXECUTE), or the result of S_WRITEBACK :
+  -- pc + 4, or the target of a taken branch
   pc_next      <= csr_mtvec                     when trap = '1' else
                   csr_rdata                     when (dec_pc_sel = PC_SEL_XEPC) else
-                  alu_res_r(31 downto 2) & "00" when (dec_pc_sel = PC_SEL_JUMP) or
-                                                     (((dec_pc_sel = PC_SEL_BRANCH) and branch_taken_r = '1')) else
-                  pc_plus4;  -- PC + 4 (S_WRITEBACK)
+                  alu_res_r(31 downto 2) & "00" when (dec_pc_sel = PC_SEL_JUMP) else
+                  pc_wb(31 downto 2) & "00";
 
-  -- PC + 4 : the slices of pc_r already written, and the last one
-  pc_plus4     <= with_top(pc_r, alu_res);
+  -- Result of S_WRITEBACK : the slices of pc_r already written, and the last one
+  pc_wb        <= with_top(pc_r, alu_res);
 
   -- Debug : debug mode entry (0xFFFF_F800) or exit (dpc)
   pc_r_next    <= dbg_pc when dbg_pc_we = '1' else
@@ -834,7 +841,6 @@ begin
   state_is_fetch           <= '1' when state_r = S_FETCH            else '0';
   state_is_decode          <= '1' when state_r = S_DECODE           else '0';
   state_is_execute         <= '1' when state_r = S_EXECUTE          else '0';
-  state_is_branch_decision <= '1' when state_r = S_BRANCH_DECISION  else '0';
   state_is_memory          <= '1' when state_r = S_MEMORY           else '0';
   state_is_writeback       <= '1' when state_r = S_WRITEBACK        else '0';
   state_is_trap            <= '1' when state_r = S_TRAP             else '0';
@@ -879,19 +885,12 @@ begin
           elsif shift_busy = '1' then
               state_r_next <= S_EXECUTE;
           -- Fork the execution flow based on instruction requirements
-          elsif dec_is_branch = '1' then
-              state_r_next <= S_BRANCH_DECISION;
+          -- (a branch : its target is computed in S_WRITEBACK)
           elsif dec_dmem_req = '1' then
               state_r_next <= S_MEMORY;
           else
               state_r_next <= S_WRITEBACK;
           end if;
-
-      -- S_BRANCH_DECISION: Compute the branch target (the condition was evaluated in S_EXECUTE). Always transitions to S_WRITEBACK.
-      when S_BRANCH_DECISION =>
-        if slice_last = '1' then
-          state_r_next <= S_WRITEBACK;
-        end if;
 
       -- S_MEMORY: Request data from memory (load/store). Wait for memory ready.
       when S_MEMORY =>

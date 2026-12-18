@@ -345,9 +345,6 @@
         <mxCell id="wrv-fsm-4" value="S_EXECUTE" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="720" y="300" width="150" height="50" as="geometry"/>
         </mxCell>
-        <mxCell id="wrv-fsm-5" value="S_BRANCH_DECISION" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
-          <mxGeometry x="940" y="170" width="170" height="50" as="geometry"/>
-        </mxCell>
         <mxCell id="wrv-fsm-6" value="S_MEMORY" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="950" y="430" width="150" height="50" as="geometry"/>
         </mxCell>
@@ -375,22 +372,8 @@
         <mxCell id="wrv-fsm-14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-3" target="wrv-fsm-4">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="wrv-fsm-15" value="other instructions" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-4" target="wrv-fsm-7">
+        <mxCell id="wrv-fsm-15" value="branch, other instructions" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-4" target="wrv-fsm-7">
           <mxGeometry relative="1" as="geometry"/>
-        </mxCell>
-        <mxCell id="wrv-fsm-16" value="branch" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-4" target="wrv-fsm-5">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="795" y="195"/>
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="wrv-fsm-17" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-5" target="wrv-fsm-7">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="1255" y="195"/>
-            </Array>
-          </mxGeometry>
         </mxCell>
         <mxCell id="wrv-fsm-18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-4" target="wrv-fsm-6">
           <mxGeometry relative="1" as="geometry">
@@ -460,7 +443,7 @@
         <mxCell id="wrv-fsm-29" value="waits dmem ready" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=center;" vertex="1" parent="1">
           <mxGeometry x="950" y="485" width="150" height="30" as="geometry"/>
         </mxCell>
-        <mxCell id="wrv-fsm-30" value="One instruction : FETCH (imem request, ALU computes pc + 4), DECODE, EXECUTE (ALU, result in alu_res_r), BRANCH_DECISION (ALU computes rs1 - rs2) or MEMORY (dmem request), WRITEBACK (rd, CSR, pc). 4 cycles at least, plus the wait states of the memories." style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=left;" vertex="1" parent="1">
+        <mxCell id="wrv-fsm-30" value="One instruction : FETCH (imem request), DECODE (rs1 read into alu_res_r), EXECUTE (ALU on rs1 and rs2 or an immediate, result in alu_res_r ; a branch : rs1 - rs2), MEMORY (dmem request) for a load / store, WRITEBACK (ALU computes pc + 4, or the target of a taken branch ; rd, CSR, pc). 4 states at least, 5 cycles with memories that answer one cycle after the request (ALU_WIDTH = 32)." style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=left;" vertex="1" parent="1">
           <mxGeometry x="60" y="10" width="900" height="60" as="geometry"/>
         </mxCell>
       </root>
