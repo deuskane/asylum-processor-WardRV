@@ -30,6 +30,11 @@
 --                               S_DECODE into alu_res_r ; branch : comparison in
 --                               S_EXECUTE, target in S_BRANCH_DECISION
 -- 2026-12-18  1.9      mrosiere Generic SHIFT_STEP : bits shifted per cycle
+-- 2026-12-18  1.10     mrosiere Generic ALU_WIDTH : the ALU computes one slice
+--                               per cycle, S_EXECUTE, S_BRANCH_DECISION and
+--                               S_WRITEBACK last one cycle per slice
+-- 2026-12-18  1.11     mrosiere ALU_WIDTH = 8 : data accesses of one byte per
+--                               request ; ALU_WIDTH 8 or 32 only
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -51,7 +56,8 @@ entity WardRV_fsm is
     RESET_ADDR : std_logic_vector(31 downto 0) := (others => '0');
     RV32E      : boolean                       := false; -- RV32E base (16 registers) instead of RV32I
     ZICSR      : boolean                       := true;  -- Zicsr : CSRs, interrupt (needed by the debug options)
-    SHIFT_STEP : positive                      := 32;    -- Bits shifted per cycle (1, 2, 4, 8, 16 or 32 : one cycle)
+    ALU_WIDTH  : positive                      := 32;    -- Bits computed by the ALU per cycle (8 or 32)
+    SHIFT_STEP : positive                      := 32;    -- Bits shifted per cycle (1, 2, 4, 8, 16 or 32 : one cycle), limited to ALU_WIDTH
     VERBOSE    : boolean                       := true;
 
     -- Debug (RISC-V Debug Spec 1.0, see WardRV_fsm_debug)
@@ -85,6 +91,32 @@ end entity WardRV_fsm;
 
 architecture behavioural of WardRV_fsm is
   constant C_IMM_4 : std_logic_vector(31 downto 0) := (2 => '1', others => '0');
+
+  -- ALU slices : ALU_WIDTH bits per cycle
+  constant NB_SLICES : positive := 32 / ALU_WIDTH;
+  -- A pass of a shift moves the bits of a slice to the next one at most
+  constant C_SHIFT_STEP : positive := minimum(SHIFT_STEP, ALU_WIDTH);
+  subtype  slice_t   is std_logic_vector(ALU_WIDTH-1 downto 0);
+
+  -- Slice idx of v
+  function slice_of(v : std_logic_vector(31 downto 0); idx : natural) return slice_t is
+  begin
+    for i in 0 to NB_SLICES-1 loop
+      if i = idx then
+        return v(ALU_WIDTH*i+ALU_WIDTH-1 downto ALU_WIDTH*i);
+      end if;
+    end loop;
+    return v(ALU_WIDTH-1 downto 0);
+  end function;
+
+  -- v with its high slice replaced by top : the result of an operation when
+  -- its last slice is computed (the other slices are already in v)
+  function with_top(v : std_logic_vector(31 downto 0); top : slice_t) return std_logic_vector is
+    variable r : std_logic_vector(31 downto 0) := v;
+  begin
+    r(31 downto 32-ALU_WIDTH) := top;
+    return r;
+  end function;
 
   -- FSM states representing the standard RISC-V instruction cycle phases.
   -- This multi-cycle design explicitly separates these phases into distinct states.
@@ -127,7 +159,6 @@ architecture behavioural of WardRV_fsm is
   signal imem_tgt                   : imem_tgt_t;
   signal imem_valid                 : std_logic;
   signal imem_ready                 : std_logic;
-  signal imem_addr                  : std_logic_vector(31 downto 0);
   signal imem_rdata                 : std_logic_vector(31 downto 0);
 
   -- Internal
@@ -142,14 +173,35 @@ architecture behavioural of WardRV_fsm is
   -- Intermediate register for ALU result to be used across FSM cycles.
   signal alu_res_r_we               : std_logic;
   signal alu_res_r                  : std_logic_vector(31 downto 0);
+  signal alu_res_full               : std_logic_vector(31 downto 0); -- Result of the instruction, last slice of S_EXECUTE
+
+  -- Slice computed in this cycle : 0 (low) to NB_SLICES-1, from the high one
+  -- for SRL / SRA. slice_r counts the cycles of S_EXECUTE, S_BRANCH_DECISION
+  -- and S_WRITEBACK.
+  signal slice_r                    : natural range 0 to NB_SLICES-1;
+  signal slice_idx                  : natural range 0 to NB_SLICES-1;
+  signal slice_first                : std_logic;
+  signal slice_last                 : std_logic;
+  signal execute_last               : std_logic; -- Last cycle of S_EXECUTE (of its last shift pass)
+  signal writeback_last             : std_logic; -- Last cycle of S_WRITEBACK : the effects of the instruction
 
   -- ALU operation and flag signals. These control the ALU's function and capture its status.
   signal alu_src_a                  : std_logic_vector(31 downto 0);
   signal alu_src_b                  : std_logic_vector(31 downto 0);
   signal alu_op                     : alu_op_t;
-  signal alu_res                    : std_logic_vector(31 downto 0);
+  signal alu_a                      : slice_t;
+  signal alu_b                      : slice_t;
+  signal alu_res                    : slice_t;
   signal alu_carry                  : std_logic;
-  signal alu_shamt                  : std_logic_vector(shamt_width(SHIFT_STEP)-1 downto 0);  -- Shift amount of this cycle
+  signal alu_cout                   : std_logic;  -- Carry to the next slice
+  signal alu_cout_r                 : std_logic;
+  signal alu_link                   : std_logic_vector(C_SHIFT_STEP-1 downto 0); -- Bits shifted to the next slice
+  signal alu_link_r                 : std_logic_vector(C_SHIFT_STEP-1 downto 0);
+  signal alu_zero_all               : std_logic;  -- Every slice of the result is zero
+  signal alu_zero_r                 : std_logic;
+  signal alu_is_slt                 : std_logic;
+  signal alu_is_shift_right         : std_logic;
+  signal alu_shamt                  : std_logic_vector(shamt_width(C_SHIFT_STEP)-1 downto 0);  -- Shift amount of this cycle
   signal alu_is_shift               : std_logic;
   signal shift_busy                 : std_logic;  -- The shift goes on : S_EXECUTE again
   signal alu_zero                   : std_logic;
@@ -217,12 +269,14 @@ architecture behavioural of WardRV_fsm is
   signal rs_val                     : std_logic_vector(31 downto 0); -- rs1 in S_DECODE, rs2 after it
   -- synthesis translate_off
   signal rs1_report_r               : std_logic_vector(31 downto 0); -- Simulation trace only
+  signal pc_report_r                : std_logic_vector(31 downto 0); -- Simulation trace only (pc_r gets pc + 4 slice by slice)
   -- synthesis translate_on
   signal regfile_rd_we              : std_logic; -- Combined RF write enable
   signal regfile_rd_wdata           : std_logic_vector(31 downto 0); -- Data to write back
 
   -- Next PC of the instruction (without debug)
   signal pc_next                    : std_logic_vector(31 downto 0);
+  signal pc_plus4                   : std_logic_vector(31 downto 0); -- Last slice of S_WRITEBACK
 
   -- Debug
   signal dbg_debug_mode             : std_logic; -- Hart in debug mode
@@ -256,7 +310,6 @@ begin
   );
 
   imem_valid <= state_next_is_fetch;
-  imem_addr  <= pc_r;
   imem_rdata <= inst_r;
   
   --------------------------------------------------------------------
@@ -310,8 +363,8 @@ begin
   -- CSR Instance
   --------------------------------------------------------------------
   -- CSR write and MRET effect only at the end of the instruction (WRITEBACK)
-  csr_we                <= dec_csr_we       and state_is_writeback;
-  inst_is_mret          <= dec_inst_is_mret and state_is_writeback;
+  csr_we                <= dec_csr_we       and writeback_last;
+  inst_is_mret          <= dec_inst_is_mret and writeback_last;
 
   -- Without Zicsr : no CSR (read 0), no interrupt
   gen_zicsr_b : if not ZICSR
@@ -376,12 +429,12 @@ begin
 
   -- We only perform a Write Back to the Register File if the FSM is in the 
   -- WRITEBACK state AND the instruction actually targets a destination register.
-  regfile_rd_we    <= dec_rd_we and state_is_writeback;
+  regfile_rd_we    <= dec_rd_we and writeback_last;
 
   -- Writeback data multiplexer: 
   -- selects between the ALU result, memory data or the link address (PC+4).
   regfile_rd_wdata <= dmem_rdata_r when dec_rd_src = RD_SRC_MEM      else
-                      alu_res      when dec_rd_src = RD_SRC_PC_PLUS4 else -- PC + 4 (S_WRITEBACK)
+                      pc_plus4     when dec_rd_src = RD_SRC_PC_PLUS4 else -- PC + 4 (S_WRITEBACK)
                       csr_rdata    when dec_rd_src = RD_SRC_CSR      else
                       alu_res_r; --when dec_rd_src = RD_SRC_ALU      else
                       
@@ -459,15 +512,77 @@ begin
                csr_rdata     when alu_src_b_sel = ALU_SRC_B_CSR   else
                rs_val;     --when alu_src_b_sel = ALU_SRC_B_RS2
                
+  --------------------------------------------------------------------
+  -- ALU slices : with ALU_WIDTH < 32, the ALU computes one slice of
+  -- ALU_WIDTH bits per cycle, S_EXECUTE, S_BRANCH_DECISION and S_WRITEBACK
+  -- last NB_SLICES cycles. The slices go from the low one to the high one
+  -- (carry), from the high one for SRL / SRA (bits shifted in from above).
+  -- The carry, the bits shifted out and the zero flag of a slice are kept
+  -- for the next one. The flags of the last (high) slice decide a branch.
+  --------------------------------------------------------------------
+  alu_is_shift_right <= '1' when alu_op = ALU_SRL or alu_op = ALU_SRA else '0';
+  alu_is_slt         <= '1' when alu_op = ALU_SLT or alu_op = ALU_SLTU else '0';
+
+  slice_idx      <= NB_SLICES-1 - slice_r when alu_is_shift_right = '1' else slice_r;
+  slice_first    <= '1' when slice_r = 0           else '0';
+  slice_last     <= '1' when slice_r = NB_SLICES-1 else '0';
+  execute_last   <= state_is_execute   and slice_last;
+  writeback_last <= state_is_writeback and slice_last;
+
+  alu_a          <= slice_of(alu_src_a, slice_idx);
+  alu_b          <= slice_of(alu_src_b, slice_idx);
+  alu_zero_all   <= alu_zero and (alu_zero_r or slice_first);
+
+  gen_slices_1 : if NB_SLICES = 1
+  generate
+    slice_r    <= 0;
+    alu_cout_r <= '0';
+    alu_link_r <= (others => '0');
+    alu_zero_r <= '1';
+  end generate gen_slices_1;
+
+  gen_slices_n : if NB_SLICES > 1
+  generate
+    process(clk_i, arst_b_i)
+    begin
+      if arst_b_i = '0' then
+        slice_r    <= 0;
+        alu_cout_r <= '0';
+        alu_link_r <= (others => '0');
+        alu_zero_r <= '0';
+      elsif rising_edge(clk_i) then
+        if state_is_execute = '1' or state_is_branch_decision = '1' or state_is_writeback = '1' then
+          slice_r <= (slice_r + 1) mod NB_SLICES;  -- The state changes after the last slice
+        else
+          slice_r <= 0;
+        end if;
+        alu_cout_r <= alu_cout;
+        alu_link_r <= alu_link;
+        alu_zero_r <= alu_zero_all;
+      end if;
+    end process;
+  end generate gen_slices_n;
+
+  -- 8 : data accesses byte by byte, no bridge to the SBI bus ; 32 : one cycle
+  assert ALU_WIDTH = 8 or ALU_WIDTH = 32
+    report "WardRV_fsm : ALU_WIDTH must be 8 or 32"
+    severity failure;
+
   inst_alu : entity asylum.WardRV_fsm_alu
   generic map (
-    SHIFT_STEP => SHIFT_STEP
+    ALU_WIDTH  => ALU_WIDTH,
+    SHIFT_STEP => C_SHIFT_STEP
   )
   port map (
-    src_a_i => alu_src_a,
-    src_b_i => alu_src_b,
+    src_a_i => alu_a,
+    src_b_i => alu_b,
     shamt_i => alu_shamt,
     op_i    => alu_op,
+    first_i => slice_first,
+    cin_i   => alu_cout_r,
+    link_i  => alu_link_r,
+    cout_o  => alu_cout,
+    link_o  => alu_link,
     res_o   => alu_res,
     carry_o => alu_carry,
     zero_o  => alu_zero,
@@ -475,19 +590,20 @@ begin
   );
 
   --------------------------------------------------------------------
-  -- Shifts : at most SHIFT_STEP bits per cycle. Source (rs1) and result
-  -- are in alu_res_r, so S_EXECUTE repeats until the whole amount is
-  -- shifted ; one cycle with SHIFT_STEP = 32 (the barrel shifter).
+  -- Shifts : at most SHIFT_STEP bits per pass (one pass : the NB_SLICES
+  -- slices). Source (rs1) and result are in alu_res_r, so S_EXECUTE repeats
+  -- until the whole amount is shifted ; one pass with SHIFT_STEP = 32 (the
+  -- barrel shifter).
   --------------------------------------------------------------------
   alu_is_shift <= '1' when alu_op = ALU_SLL or alu_op = ALU_SRL or alu_op = ALU_SRA else '0';
 
-  gen_shift_1cycle : if SHIFT_STEP = 32
+  gen_shift_1cycle : if C_SHIFT_STEP = 32
   generate
     alu_shamt  <= alu_src_b(4 downto 0);
     shift_busy <= '0';
   end generate gen_shift_1cycle;
 
-  gen_shift_ncycles : if SHIFT_STEP < 32
+  gen_shift_ncycles : if C_SHIFT_STEP < 32
   generate
     signal shift_rem   : unsigned(4 downto 0);  -- Bits left to shift (this cycle included)
     signal shift_rem_r : unsigned(4 downto 0);
@@ -495,9 +611,9 @@ begin
   begin
     shift_rem  <= shift_rem_r when shift_run_r = '1' else unsigned(alu_src_b(4 downto 0));
     -- min(shift_rem, SHIFT_STEP)
-    alu_shamt  <= std_logic_vector(resize(shift_rem, alu_shamt'length)) when shift_rem <= SHIFT_STEP else
-                  std_logic_vector(to_unsigned(SHIFT_STEP, alu_shamt'length));
-    shift_busy <= state_is_execute and alu_is_shift when shift_rem > SHIFT_STEP else '0';
+    alu_shamt  <= std_logic_vector(resize(shift_rem, alu_shamt'length)) when shift_rem <= C_SHIFT_STEP else
+                  std_logic_vector(to_unsigned(C_SHIFT_STEP, alu_shamt'length));
+    shift_busy <= state_is_execute and alu_is_shift when shift_rem > C_SHIFT_STEP else '0';
 
     process(clk_i, arst_b_i)
     begin
@@ -505,8 +621,10 @@ begin
         shift_rem_r <= (others => '0');
         shift_run_r <= '0';
       elsif rising_edge(clk_i) then
-        shift_rem_r <= shift_rem - resize(unsigned(alu_shamt), 5);
-        shift_run_r <= shift_busy;
+        if slice_last = '1' then  -- End of a pass
+          shift_rem_r <= shift_rem - resize(unsigned(alu_shamt), 5);
+          shift_run_r <= shift_busy;
+        end if;
       end if;
     end process;
   end generate gen_shift_ncycles;
@@ -519,7 +637,9 @@ begin
   -- then the ALU result across multiple FSM cycles. For example, a memory
   -- address calculated in S_EXECUTE needs to be held until S_MEMORY, a jump
   -- target until S_WRITEBACK, and a branch target computed in
-  -- S_BRANCH_DECISION until S_WRITEBACK.
+  -- S_BRANCH_DECISION until S_WRITEBACK. Each cycle writes its slice ;
+  -- SLT / SLTU : the comparison is known with the last (high) slice, its
+  -- result goes to bit 0.
   alu_res_r_we <= state_is_decode or state_is_execute or state_is_branch_decision;
   process(clk_i, arst_b_i)
   begin
@@ -532,21 +652,35 @@ begin
         if state_is_decode = '1'
         then
           alu_res_r <= rs_val;  -- rs1
+        elsif NB_SLICES > 1 and alu_is_slt = '1' and slice_last = '1'
+        then
+          alu_res_r <= (0 => alu_res(0), others => '0');
         else
-          alu_res_r <= alu_res;
+          for i in 0 to NB_SLICES-1 loop
+            if i = slice_idx then
+              alu_res_r(ALU_WIDTH*i+ALU_WIDTH-1 downto ALU_WIDTH*i) <= alu_res;
+            end if;
+          end loop;
         end if;
       end if;
     end if;
   end process;  
   -- Note: the other ALU uses are consumed at once (PC + 4 in S_WRITEBACK,
-  -- comparison of a branch in S_EXECUTE).
+  -- written slice by slice in pc_r, comparison of a branch in S_EXECUTE).
+
+  alu_res_full <= with_top(alu_res_r, alu_res);
 
   --------------------------------------------------------------------
   -- Memory
   -- This section handles the data memory interface (DMEM) for loads and stores.
   --------------------------------------------------------------------
   --------------------------------------------------------------------
+  -- With an 8-bit ALU, one byte per request : an SBI bus of 8 bits needs no
+  -- bridge (sbi_WardRV_fsm)
   dmem_inst : entity asylum.WardRV_fsm_memory
+  generic map (
+    BYTE_ACCESS         => ALU_WIDTH = 8
+  )
   port map (
     clk_i               => clk_i,
     arst_b_i            => arst_b_i,
@@ -591,8 +725,8 @@ begin
     clk_i                => clk_i,
     arst_b_i             => arst_b_i,
     state_is_reset_i     => state_is_reset,
-    state_is_execute_i   => state_is_execute,
-    state_is_writeback_i => state_is_writeback,
+    state_is_execute_i   => execute_last,
+    state_is_writeback_i => writeback_last,
     state_is_trap_i      => state_is_trap,
     pc_i                 => pc_r,
     pc_next_i            => pc_next,
@@ -600,7 +734,7 @@ begin
     inst_is_dret_i       => dec_inst_is_dret,
     mem_req_i            => dec_dmem_req,
     mem_we_i             => dec_dmem_we,
-    mem_addr_i           => alu_res,
+    mem_addr_i           => alu_res_full,
     irq_i                => trap_valid,
     csr_addr_i           => dec_csr_addr,
     csr_we_i             => csr_we,
@@ -641,7 +775,7 @@ begin
 
   -- Evaluate if a branch should be taken based on ALU flags (zero, carry, sign)
   -- and the decoded branch condition from the instruction.
-  branch_taken <= '1' when(((alu_zero  and dec_branch_use_flag_zero  ) or
+  branch_taken <= '1' when(((alu_zero_all and dec_branch_use_flag_zero ) or
                             (alu_carry and dec_branch_use_flag_carry ) or
                             (alu_sign  and dec_branch_use_flag_sign  )) = dec_branch_flag_is_set)                
                    else '0';
@@ -650,14 +784,17 @@ begin
                   csr_rdata                     when (dec_pc_sel = PC_SEL_XEPC) else
                   alu_res_r(31 downto 2) & "00" when (dec_pc_sel = PC_SEL_JUMP) or
                                                      (((dec_pc_sel = PC_SEL_BRANCH) and branch_taken_r = '1')) else
-                  alu_res;  -- PC + 4 (S_WRITEBACK)
+                  pc_plus4;  -- PC + 4 (S_WRITEBACK)
+
+  -- PC + 4 : the slices of pc_r already written, and the last one
+  pc_plus4     <= with_top(pc_r, alu_res);
 
   -- Debug : debug mode entry (0xFFFF_F800) or exit (dpc)
   pc_r_next    <= dbg_pc when dbg_pc_we = '1' else
                   pc_next;
 
-  branch_taken_r_we <= state_is_execute and dec_is_branch; -- The comparison of a branch is done in S_EXECUTE (rs1 in alu_res_r, rs2 on the read port)
-  pc_r_we           <= state_is_writeback or state_is_trap or dbg_pc_we; -- We update the PC at the end of the WRITEBACK stage, so it's ready for the next instruction.
+  branch_taken_r_we <= execute_last and dec_is_branch; -- The comparison of a branch is done in S_EXECUTE (rs1 in alu_res_r, rs2 on the read port)
+  pc_r_we           <= writeback_last or state_is_trap or dbg_pc_we; -- We update the PC at the end of the WRITEBACK stage, so it's ready for the next instruction.
 
 
   process(clk_i, arst_b_i)
@@ -675,6 +812,14 @@ begin
       if (pc_r_we = '1')
       then
         pc_r <= pc_r_next;
+      elsif NB_SLICES > 1 and state_is_writeback = '1'
+      then
+        -- ALU_WIDTH < 32 : pc + 4, one slice per cycle of S_WRITEBACK
+        for i in 0 to NB_SLICES-1 loop
+          if i = slice_r then
+            pc_r(ALU_WIDTH*i+ALU_WIDTH-1 downto ALU_WIDTH*i) <= alu_res;
+          end if;
+        end loop;
       end if;
 
     end if;
@@ -721,9 +866,12 @@ begin
         -- alu_res_r).
 
       when S_EXECUTE =>
+          -- ALU_WIDTH < 32 : one cycle per slice, the last one decides
+          if slice_last = '0' then
+              state_r_next <= S_EXECUTE;
           -- Debug : the instruction is abandoned, trap (breakpoint exception)
           -- or debug mode entry / exit (pc <= dbg_pc)
-          if dbg_exception = '1' then
+          elsif dbg_exception = '1' then
               state_r_next <= S_TRAP;
           elsif dbg_pc_we = '1' then
               state_r_next <= S_FETCH;
@@ -741,7 +889,9 @@ begin
 
       -- S_BRANCH_DECISION: Compute the branch target (the condition was evaluated in S_EXECUTE). Always transitions to S_WRITEBACK.
       when S_BRANCH_DECISION =>
-        state_r_next <= S_WRITEBACK;
+        if slice_last = '1' then
+          state_r_next <= S_WRITEBACK;
+        end if;
 
       -- S_MEMORY: Request data from memory (load/store). Wait for memory ready.
       when S_MEMORY =>
@@ -751,7 +901,9 @@ begin
 
       -- S_WRITEBACK: Write result to register file and update PC. Always transitions back to S_FETCH.
       when S_WRITEBACK =>
-        if trap_valid = '1' then
+        if slice_last = '0' then
+          state_r_next <= S_WRITEBACK;
+        elsif trap_valid = '1' then
           state_r_next <= S_TRAP;
         else
           state_r_next <= S_FETCH;
@@ -777,12 +929,14 @@ begin
 
   -- synthesis translate_off
 
-  -- rs1 of the instruction for the report (alu_res_r holds the result in S_WRITEBACK)
+  -- rs1 and pc of the instruction for the report (alu_res_r holds the
+  -- result in S_WRITEBACK, pc_r gets pc + 4 slice by slice)
   process(clk_i)
   begin
     if rising_edge(clk_i) and state_is_decode = '1'
     then
       rs1_report_r <= rs_val;
+      pc_report_r  <= pc_r;
     end if;
   end process;
 
@@ -800,30 +954,31 @@ begin
         case state_r is
 
           when S_WRITEBACK =>
+            if slice_last = '1' then
+              v_report           := INST_UNKNOWN;
+              v_report.pc        := to_bitvector(pc_report_r);
+              v_report.inst      := to_bitvector(imem_rdata);
+              v_report.inst_type := dec_inst_type;
+              v_report.rd        := to_integer(unsigned(dec_rd_addr));
+              v_report.rs1       := to_integer(unsigned(dec_rs1_addr));
+              v_report.rs2       := to_integer(unsigned(dec_rs2_addr));
+              v_report.imm_i     := to_bitvector(dec_imm_i);
+              v_report.imm_s     := to_bitvector(dec_imm_s);
+              v_report.imm_b     := to_bitvector(dec_imm_b);
+              v_report.imm_u     := to_bitvector(dec_imm_u);
+              v_report.imm_j     := to_bitvector(dec_imm_j);
+              v_report.op1       := to_bitvector(rs1_report_r);
+              v_report.op2       := to_bitvector(rs_val);
+              v_report.mem_addr  := to_bitvector(dmem_ini.addr   );
+              v_report.mem_be    := to_bitvector(dmem_ini.be     );
+              v_report.mem_rdata := to_bitvector(dmem_rdata_r);
+              v_report.res       := to_bitvector(regfile_rd_wdata);
+              v_report.npc       := to_bitvector(pc_r_next);
 
-            v_report           := INST_UNKNOWN;
-            v_report.pc        := to_bitvector(imem_addr);
-            v_report.inst      := to_bitvector(imem_rdata);
-            v_report.inst_type := dec_inst_type;
-            v_report.rd        := to_integer(unsigned(dec_rd_addr));
-            v_report.rs1       := to_integer(unsigned(dec_rs1_addr));
-            v_report.rs2       := to_integer(unsigned(dec_rs2_addr));
-            v_report.imm_i     := to_bitvector(dec_imm_i);
-            v_report.imm_s     := to_bitvector(dec_imm_s);
-            v_report.imm_b     := to_bitvector(dec_imm_b);
-            v_report.imm_u     := to_bitvector(dec_imm_u);
-            v_report.imm_j     := to_bitvector(dec_imm_j);
-            v_report.op1       := to_bitvector(rs1_report_r);
-            v_report.op2       := to_bitvector(rs_val);
-            v_report.mem_addr  := to_bitvector(dmem_ini.addr   );
-            v_report.mem_be    := to_bitvector(dmem_ini.be     );             
-            v_report.mem_rdata := to_bitvector(dmem_rdata_r);
-            v_report.res       := to_bitvector(regfile_rd_wdata);
-            v_report.npc       := to_bitvector(pc_r_next);
-          
-            if VERBOSE 
-            then
-              print_inst(v_report, "exec_fsm.log");
+              if VERBOSE
+              then
+                print_inst(v_report, "exec_fsm.log");
+              end if;
             end if;
         when others => null;
       end case;

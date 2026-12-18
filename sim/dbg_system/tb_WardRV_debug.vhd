@@ -54,6 +54,7 @@ entity tb_WardRV_debug is
     TESTS_LIST           : string  := ""                        -- Scenarios, "" : build only
    ;EBREAK_EXCEPTION     : boolean := false
    ;TRIGGER_RANGE_ENABLE : boolean := false
+   ;ALU_WIDTH            : positive := 32                       -- Bits computed by the ALU per cycle
    ;FIRMWARE_FILE        : string  := "debug/debug_fw.hex"
    ;VERBOSE              : boolean := false
   );
@@ -100,6 +101,7 @@ begin  -- architecture sim
     ,EBREAK_EXCEPTION     => EBREAK_EXCEPTION
     ,RESETHALTREQ_ENABLE  => true
     ,TRIGGER_RANGE_ENABLE => TRIGGER_RANGE_ENABLE
+    ,ALU_WIDTH            => ALU_WIDTH
     )
     port map
     (clk_i               => clk_i

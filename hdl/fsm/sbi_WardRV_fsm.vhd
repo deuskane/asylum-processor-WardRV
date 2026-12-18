@@ -17,6 +17,8 @@
 -- 2026-11-17  1.1      mrosiere Debug generics and ports (to WardRV_fsm)
 -- 2026-11-18  1.2      mrosiere TRIGGER_RANGE_ENABLE
 -- 2026-12-17  1.3      mrosiere Generics RV32E, ZICSR
+-- 2026-12-18  1.4      mrosiere Generics SHIFT_STEP, ALU_WIDTH ; ALU_WIDTH = 8 :
+--                               byte requests on the SBI bus, no dmem2sbi
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -35,7 +37,8 @@ entity sbi_WardRV_fsm is
      RESET_ADDR        : std_logic_vector(31 downto 0) := (others => '0');
      RV32E             : boolean := false; -- RV32E base (16 registers) instead of RV32I
      ZICSR             : boolean := true;  -- Zicsr : CSRs, interrupt (needed by the debug options)
-     SHIFT_STEP        : positive := 32;   -- Bits shifted per cycle (1, 2, 4, 8, 16 or 32 : one cycle)
+     ALU_WIDTH         : positive := 32;   -- Bits computed by the ALU per cycle (8 or 32)
+     SHIFT_STEP        : positive := 32;   -- Bits shifted per cycle (1, 2, 4, 8, 16 or 32 : one cycle), limited to ALU_WIDTH
      IADDR_WIDTH       : natural := 32;
      IADDR_ALIGN_BITS  : natural := 0;  -- byte address : IADDR_WIDTH + IADDR_ALIGN_BITS <= 32
 
@@ -104,6 +107,7 @@ begin
       RESET_ADDR           => RESET_ADDR,
       RV32E                => RV32E,
       ZICSR                => ZICSR,
+      ALU_WIDTH            => ALU_WIDTH,
       SHIFT_STEP           => SHIFT_STEP,
       DEBUG_ENABLE         => DEBUG_ENABLE,
       NB_TRIGGERS          => NB_TRIGGERS,
@@ -124,14 +128,32 @@ begin
       dbg_mem_tgt_i  => dbg_mem_tgt_i
     );
 
-  ins_dmem2sbi : entity asylum.dmem2sbi
-    port map (
-      clk_i      => clk_i,
-      arst_b_i   => arstn_i,
-      dmem_ini_i => dmem_ini,
-      dmem_tgt_o => dmem_tgt,
-      sbi_ini_o  => sbi_ini_o,
-      sbi_tgt_i  => sbi_tgt_i
-    );
+  -- 32-bit requests : dmem2sbi makes one SBI access per byte
+  gen_dmem2sbi : if ALU_WIDTH /= 8
+  generate
+    ins_dmem2sbi : entity asylum.dmem2sbi
+      port map (
+        clk_i      => clk_i,
+        arst_b_i   => arstn_i,
+        dmem_ini_i => dmem_ini,
+        dmem_tgt_o => dmem_tgt,
+        sbi_ini_o  => sbi_ini_o,
+        sbi_tgt_i  => sbi_tgt_i
+      );
+  end generate gen_dmem2sbi;
+
+  -- 8-bit ALU : the core makes one request per byte (the byte on every lane),
+  -- one SBI access each : wires only
+  gen_byte : if ALU_WIDTH = 8
+  generate
+    sbi_ini_o.cs     <= dmem_ini.valid;
+    sbi_ini_o.we     <=     dmem_ini.we;
+    sbi_ini_o.re     <= not dmem_ini.we;
+    sbi_ini_o.addr   <= std_logic_vector(resize(unsigned(dmem_ini.addr), sbi_ini_o.addr'length));
+    sbi_ini_o.wdata  <= dmem_ini.wdata(7 downto 0);
+    dmem_tgt.ready   <= sbi_tgt_i.ready;
+    dmem_tgt.rdata   <= sbi_tgt_i.rdata & sbi_tgt_i.rdata & sbi_tgt_i.rdata & sbi_tgt_i.rdata;
+    dmem_tgt.err     <= '0';
+  end generate gen_byte;
 
 end architecture rtl;

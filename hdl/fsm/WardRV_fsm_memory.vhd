@@ -6,12 +6,16 @@
 -- This module handles the Data Memory (MEM) stage.
 -- It manages the alignment of memory accesses (Byte, Half-word, Word) for both
 -- read and write operations, and handles sign extension for load instructions.
+-- BYTE_ACCESS (core with an 8-bit ALU) : each access is a sequence of byte
+-- requests (one byte enable, the byte on every lane), no alignment shifter :
+-- an SBI bus of 8 bits needs no bridge.
 -------------------------------------------------------------------------------
 -- Copyright (c) 2026
 -------------------------------------------------------------------------------
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026-04-06  1.0      mrosiere Created
+-- 2026-12-18  1.1      mrosiere Generic BYTE_ACCESS : one byte per request
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
@@ -21,6 +25,9 @@ library asylum;
 use     asylum.WardRV_pkg.all;
 
 entity WardRV_fsm_memory is
+  generic (
+    BYTE_ACCESS         : boolean := false   -- One byte per request (sequence of bytes)
+  );
   port (
     clk_i               : in  std_logic;
     arst_b_i            : in  std_logic;
@@ -30,7 +37,7 @@ entity WardRV_fsm_memory is
     addr_i              : in  std_logic_vector(31 downto 0);
     wdata_i             : in  std_logic_vector(31 downto 0);
     we_i                : in  std_logic;
-    be_i                : in  std_logic_vector(3 downto 0);
+    be_i                : in  std_logic_vector(3 downto 0);  -- Size : "0001" byte, "0011" half-word, "1111" word
     data_unsigned_i     : in  std_logic;
 
     -- Status/Data back to FSM and Register File
@@ -44,69 +51,131 @@ entity WardRV_fsm_memory is
 end entity WardRV_fsm_memory;
 
 architecture behavioural of WardRV_fsm_memory is
+
+  -- Load data : sign / zero extension of a byte or a half-word
+  function extend(d : std_logic_vector(31 downto 0); be : std_logic_vector(3 downto 0); is_unsigned : std_logic) return std_logic_vector is
+  begin
+    case be is
+      when "0001"  => -- Byte access
+        if is_unsigned = '1' then
+          return std_logic_vector(resize(unsigned(d(7 downto 0)), 32));
+        end if;
+        return std_logic_vector(resize(signed(d(7 downto 0)), 32));
+      when "0011"  => -- Half-word access
+        if is_unsigned = '1' then
+          return std_logic_vector(resize(unsigned(d(15 downto 0)), 32));
+        end if;
+        return std_logic_vector(resize(signed(d(15 downto 0)), 32));
+      when others  => -- Word access
+        return d;
+    end case;
+  end function;
+
   signal dmem_valid_r       : std_logic;
-  signal dmem_be_aligned    : std_logic_vector(3 downto 0);
-  signal dmem_wdata_aligned : std_logic_vector(31 downto 0);
-  signal dmem_rdata_aligned : std_logic_vector(31 downto 0);
 begin
 
-  -- Memory request valid signal (introduces a one-cycle delay for the bus handshake)
-  process(clk_i, arst_b_i)
+  gen_word : if not BYTE_ACCESS
+  generate
+    signal dmem_be_aligned    : std_logic_vector(3 downto 0);
+    signal dmem_wdata_aligned : std_logic_vector(31 downto 0);
+    signal dmem_rdata_aligned : std_logic_vector(31 downto 0);
   begin
-    if arst_b_i = '0' then
-      dmem_valid_r <= '0';
-    elsif rising_edge(clk_i) then
-      dmem_valid_r <= dmem_valid_i;
-    end if;
-  end process;
-
-  -- Alignment logic: Calculate Byte Enables and shift Write Data based on address LSBs
-  -- Junior note: In RISC-V, sub-word accesses must be shifted to their correct byte lane.
-  dmem_be_aligned     <= std_logic_vector(shift_left(unsigned(be_i   ), to_integer(unsigned(addr_i(1 downto 0)))));
-  dmem_wdata_aligned  <= std_logic_vector(shift_left(unsigned(wdata_i), to_integer(unsigned(addr_i(1 downto 0))) * 8));
-
-  -- SBI Output Assignment
-  dmem_ini_o.valid <= dmem_valid_r      ;
-  dmem_ini_o.addr  <= addr_i            ;
-  dmem_ini_o.wdata <= dmem_wdata_aligned;
-  dmem_ini_o.we    <= we_i              ;
-  dmem_ini_o.be    <= dmem_be_aligned   ;
-
-  dmem_ready_o    <= dmem_tgt_i.ready;
-
-  --------------------------------------------------------------------
-  -- Load Data Formatting (Combinatorial)
-  -- Extract the correct portion of the 32b word and apply sign/zero extension.
-  --------------------------------------------------------------------
-  process(all)
-    variable v_shamt : integer;
-    variable v_rdata : std_logic_vector(31 downto 0);
-  begin
-    v_shamt := to_integer(unsigned(addr_i(1 downto 0))) * 8;
-    v_rdata := std_logic_vector(shift_right(unsigned(dmem_tgt_i.rdata), v_shamt));
-
-    case be_i is
-      when "0001"  => -- Byte access
-        dmem_rdata_aligned <= std_logic_vector(resize(signed(v_rdata(7 downto 0)), 32)) when data_unsigned_i = '0' else 
-                           std_logic_vector(resize(unsigned(v_rdata(7 downto 0)), 32));
-      when "0011"  => -- Half-word access
-        dmem_rdata_aligned <= std_logic_vector(resize(signed(v_rdata(15 downto 0)), 32)) when data_unsigned_i = '0' else 
-                           std_logic_vector(resize(unsigned(v_rdata(15 downto 0)), 32));
-      when others  => -- Word access
-        dmem_rdata_aligned <= v_rdata;
-    end case;
-  end process;
-
-  -- Latch the formatted read data for the Writeback stage
-  process(clk_i, arst_b_i)
-  begin
-    if arst_b_i = '0' then
-      dmem_rdata_r_o <= (others => '0');
-    elsif rising_edge(clk_i) then
-      if dmem_valid_r = '1' and dmem_tgt_i.ready = '1' then
-        dmem_rdata_r_o <= dmem_rdata_aligned;
+    -- Memory request valid signal (introduces a one-cycle delay for the bus handshake)
+    process(clk_i, arst_b_i)
+    begin
+      if arst_b_i = '0' then
+        dmem_valid_r <= '0';
+      elsif rising_edge(clk_i) then
+        dmem_valid_r <= dmem_valid_i;
       end if;
-    end if; 
-  end process;
+    end process;
+
+    -- Alignment logic: Calculate Byte Enables and shift Write Data based on address LSBs
+    -- Junior note: In RISC-V, sub-word accesses must be shifted to their correct byte lane.
+    dmem_be_aligned     <= std_logic_vector(shift_left(unsigned(be_i   ), to_integer(unsigned(addr_i(1 downto 0)))));
+    dmem_wdata_aligned  <= std_logic_vector(shift_left(unsigned(wdata_i), to_integer(unsigned(addr_i(1 downto 0))) * 8));
+
+    -- SBI Output Assignment
+    dmem_ini_o.valid <= dmem_valid_r      ;
+    dmem_ini_o.addr  <= addr_i            ;
+    dmem_ini_o.wdata <= dmem_wdata_aligned;
+    dmem_ini_o.we    <= we_i              ;
+    dmem_ini_o.be    <= dmem_be_aligned   ;
+
+    dmem_ready_o    <= dmem_tgt_i.ready;
+
+    -- Load Data Formatting : extract the correct portion of the 32b word and
+    -- apply sign/zero extension.
+    dmem_rdata_aligned <= extend(std_logic_vector(shift_right(unsigned(dmem_tgt_i.rdata), to_integer(unsigned(addr_i(1 downto 0))) * 8)),
+                                 be_i, data_unsigned_i);
+
+    -- Latch the formatted read data for the Writeback stage
+    process(clk_i, arst_b_i)
+    begin
+      if arst_b_i = '0' then
+        dmem_rdata_r_o <= (others => '0');
+      elsif rising_edge(clk_i) then
+        if dmem_valid_r = '1' and dmem_tgt_i.ready = '1' then
+          dmem_rdata_r_o <= dmem_rdata_aligned;
+        end if;
+      end if;
+    end process;
+  end generate gen_word;
+
+  --------------------------------------------------------------------
+  -- Byte access : the bytes of the access one after the other, at
+  -- addr_i + byte_r (aligned access : no carry out of bits 1..0). Each
+  -- request is held until ready, then a cycle without request. The byte
+  -- is written on every lane, the byte enable is the lane of the address,
+  -- the byte read is taken from this lane.
+  --------------------------------------------------------------------
+  gen_byte : if BYTE_ACCESS
+  generate
+    signal byte_r  : unsigned(1 downto 0);           -- Byte of the access (0 to size - 1)
+    signal last    : std_logic;                      -- Last byte of the access
+    signal addr_lo : std_logic_vector(1 downto 0);   -- Address of the byte, bits 1..0
+    signal lane    : natural range 0 to 3;
+    signal wbyte   : std_logic_vector(7 downto 0);   -- Byte byte_r of wdata_i
+    signal data_r  : std_logic_vector(31 downto 0);  -- Bytes read, byte k in byte k
+  begin
+    last    <= '1' when byte_r = 3 else not be_i(to_integer(byte_r) + 1);
+    addr_lo <= addr_i(1 downto 0) or std_logic_vector(byte_r);
+    lane    <= to_integer(unsigned(addr_lo));
+    wbyte   <= wdata_i(8*to_integer(byte_r)+7 downto 8*to_integer(byte_r));
+
+    process(clk_i, arst_b_i)
+    begin
+      if arst_b_i = '0' then
+        dmem_valid_r <= '0';
+        byte_r       <= (others => '0');
+        data_r       <= (others => '0');
+      elsif rising_edge(clk_i) then
+        dmem_valid_r <= dmem_valid_i and not (dmem_valid_r and dmem_tgt_i.ready);
+        if dmem_valid_r = '1' and dmem_tgt_i.ready = '1' then
+          data_r(8*to_integer(byte_r)+7 downto 8*to_integer(byte_r)) <= dmem_tgt_i.rdata(8*lane+7 downto 8*lane);
+        end if;
+        -- Next byte ; 0 after the access (the FSM leaves S_MEMORY with the
+        -- ready of the last byte)
+        if dmem_valid_i = '0' then
+          byte_r <= (others => '0');
+        elsif dmem_valid_r = '1' and dmem_tgt_i.ready = '1' then
+          byte_r <= byte_r + 1;
+        end if;
+      end if;
+    end process;
+
+    dmem_ini_o.valid <= dmem_valid_r;
+    dmem_ini_o.addr  <= addr_i(31 downto 2) & addr_lo;
+    dmem_ini_o.wdata <= wbyte & wbyte & wbyte & wbyte;
+    dmem_ini_o.we    <= we_i;
+    process(all)
+    begin
+      dmem_ini_o.be       <= (others => '0');
+      dmem_ini_o.be(lane) <= '1';
+    end process;
+
+    dmem_ready_o   <= dmem_valid_r and dmem_tgt_i.ready and last;
+    dmem_rdata_r_o <= extend(data_r, be_i, data_unsigned_i);
+  end generate gen_byte;
 
 end architecture behavioural;

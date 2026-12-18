@@ -43,6 +43,8 @@
 -- 2026-11-18  1.1      mrosiere impebreak always 1 (IMPEBREAK generic removed)
 --                               AARPOSTINCREMENT_ENABLE
 -- 2026-12-17  1.2      mrosiere Generic RV32E : x16 to x31 do not exist
+-- 2026-12-18  1.3      mrosiere Data registers written byte by byte (be of the
+--                               debug memory)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -161,6 +163,7 @@ architecture rtl of WardRV_dbg_dm is
   signal   mem_data_we       : std_logic;
   signal   mem_data_idx      : natural range 0 to DATA_COUNT-1;
   signal   mem_data_wdata    : std_logic_vector(32-1 downto 0);
+  signal   mem_data_be       : std_logic_vector(4-1 downto 0);
 
 begin  -- architecture rtl
 
@@ -283,9 +286,15 @@ begin  -- architecture rtl
       -------------------------------------------------------------------------
       -- Hart : debug memory writes, reset
       -------------------------------------------------------------------------
+      -- Byte by byte : a core with a narrow ALU writes a word in four bytes
       if mem_data_we = '1'
       then
-        data_r(mem_data_idx) <= mem_data_wdata;
+        for b in 0 to 3 loop
+          if mem_data_be(b) = '1'
+          then
+            data_r(mem_data_idx)(8*b+7 downto 8*b) <= mem_data_wdata(8*b+7 downto 8*b);
+          end if;
+        end loop;
       end if;
 
       if mem_halted = '1'
@@ -437,6 +446,7 @@ begin  -- architecture rtl
     ,data_we_o       => mem_data_we
     ,data_idx_o      => mem_data_idx
     ,data_wdata_o    => mem_data_wdata
+    ,data_be_o       => mem_data_be
     );
 
   -----------------------------------------------------------------------------

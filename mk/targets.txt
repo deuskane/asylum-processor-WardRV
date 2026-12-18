@@ -1,6 +1,7 @@
 dbg_openocd                           : Base of sim_dbg_openocd_* (DON'T RUN alone), OpenOCD + GDB co-simulation
 default                               : Default Target
 lint_ghdl                             : Lint with GHDL (-Wall analysis and elaboration of WardRV_wrapper)
+lint_ghdl_synth_alu8                  : Synthesis check of WardRV_wrapper, ALU of 8 bits
 lint_ghdl_synth_byte_addr             : Synthesis check of WardRV_wrapper, byte address on 32 bits
 lint_ghdl_synth_debug                 : Synthesis check of WardRV_wrapper, debug unit, abstract commands and program buffer of 2 words, no trigger
 lint_ghdl_synth_debug_full            : Synthesis check of WardRV_wrapper, debug unit, 2 triggers, SBA, EBREAK_EXCEPTION, RESETHALTREQ_ENABLE
@@ -16,6 +17,30 @@ lint_ghdl_synth_picosoc               : Synthesis check of WardRV_wrapper, PicoS
 lint_ghdl_synth_rv32e                 : Synthesis check of WardRV_wrapper, RV32E core with debug unit
 lint_ghdl_synth_shift4                : Synthesis check of WardRV_wrapper, shifts of 4 bits per cycle
 sim                                   : default rule to sim (DON'T RUN)
+sim_alu8_act4_i_add_00                : ALU_WIDTH 8 - ACT4 I-add-00 testcase
+sim_alu8_act4_i_auipc_00              : ALU_WIDTH 8 - ACT4 I-auipc-00 testcase
+sim_alu8_act4_i_beq_00                : ALU_WIDTH 8 - ACT4 I-beq-00 testcase
+sim_alu8_act4_i_bge_00                : ALU_WIDTH 8 - ACT4 I-bge-00 testcase
+sim_alu8_act4_i_bltu_00               : ALU_WIDTH 8 - ACT4 I-bltu-00 testcase
+sim_alu8_act4_i_jal_00                : ALU_WIDTH 8 - ACT4 I-jal-00 testcase
+sim_alu8_act4_i_jalr_00               : ALU_WIDTH 8 - ACT4 I-jalr-00 testcase
+sim_alu8_act4_i_lb_00                 : ALU_WIDTH 8 - ACT4 I-lb-00 testcase (byte accesses)
+sim_alu8_act4_i_lbu_00                : ALU_WIDTH 8 - ACT4 I-lbu-00 testcase (byte accesses)
+sim_alu8_act4_i_lh_00                 : ALU_WIDTH 8 - ACT4 I-lh-00 testcase (byte accesses)
+sim_alu8_act4_i_lhu_00                : ALU_WIDTH 8 - ACT4 I-lhu-00 testcase (byte accesses)
+sim_alu8_act4_i_lw_00                 : ALU_WIDTH 8 - ACT4 I-lw-00 testcase
+sim_alu8_act4_i_sb_00                 : ALU_WIDTH 8 - ACT4 I-sb-00 testcase (byte accesses)
+sim_alu8_act4_i_sh_00                 : ALU_WIDTH 8 - ACT4 I-sh-00 testcase (byte accesses)
+sim_alu8_act4_i_sll_00                : ALU_WIDTH 8 - ACT4 I-sll-00 testcase
+sim_alu8_act4_i_slt_00                : ALU_WIDTH 8 - ACT4 I-slt-00 testcase
+sim_alu8_act4_i_sltu_00               : ALU_WIDTH 8 - ACT4 I-sltu-00 testcase
+sim_alu8_act4_i_sra_00                : ALU_WIDTH 8 - ACT4 I-sra-00 testcase
+sim_alu8_act4_i_srl_00                : ALU_WIDTH 8 - ACT4 I-srl-00 testcase
+sim_alu8_act4_i_sub_00                : ALU_WIDTH 8 - ACT4 I-sub-00 testcase
+sim_alu8_act4_i_sw_00                 : ALU_WIDTH 8 - ACT4 I-sw-00 testcase
+sim_alu8_basic                        : ALU_WIDTH 8 - Basic testcase
+sim_alu8_irq                          : ALU_WIDTH 8 - Interrupt (esw/irq)
+sim_alu8_shift1_basic                 : ALU_WIDTH 8, SHIFT_STEP 1 - Basic testcase
 sim_basic                             : Basic testcase
 sim_bridge_imem2sbi                   : Bridge - imem2sbi fetching from sbi_ram (asynchronous and synchronous read)
 sim_compliance_act3_add_01            : ACT3 add-01 testcase
@@ -181,6 +206,7 @@ sim_compliance_act4e_xori_00          : ACT4 RV32E E-xori-00 testcase
 sim_dbg_dm                            : Debug - Debug Module - build and elaboration of tb_WardRV_dbg_dm (base of sim_dbg_dm_*, WardRV_dbg_dm unit test)
 sim_dbg_dm_abstract                   : Debug - Debug Module - abstract command programs (GPR / CSR read and write), postexec, program buffer, data registers
 sim_dbg_dm_autoexec                   : Debug - Debug Module - abstractauto on data and program buffer accesses
+sim_dbg_dm_byte                       : Debug - Debug Module - byte writes of the hart, HALTED / RESUMING strobes on byte 0, data registers byte by byte
 sim_dbg_dm_cmderr                     : Debug - Debug Module - abstractcs.cmderr (not supported, exception, halt / resume, busy)
 sim_dbg_dm_dmcontrol                  : Debug - Debug Module - dmactive, ackhavereset, ndmreset, dmactive = 0 resets the DM
 sim_dbg_dm_halt_resume                : Debug - Debug Module - haltreq, halted, resumereq, resumeack
@@ -196,6 +222,7 @@ sim_dbg_jtag_dmi                      : Debug - JTAG DTM - DMI reads and writes 
 sim_dbg_jtag_reset                    : Debug - JTAG - after reset, IDCODE selected, dtmcs
 sim_dbg_jtag_slow_dmi                 : Debug - JTAG DTM - DMI reads and writes through the CDC (clk 40x slower than TCK, busy retries, requests in the end of the handshake)
 sim_dbg_jtag_tap                      : Debug - JTAG TAP - Test-Logic-Reset (TRST*, TMS), Capture-IR, IDCODE, BYPASS
+sim_dbg_openocd_alu8                  : Debug - OpenOCD + GDB - ALU of 8 bits, program buffer 2, SBA, 2 triggers
 sim_dbg_openocd_pb0_sba0_tr0          : Debug - OpenOCD + GDB - program buffer 0, no SBA, 0 triggers
 sim_dbg_openocd_pb0_sba0_tr2          : Debug - OpenOCD + GDB - program buffer 0, no SBA, 2 triggers
 sim_dbg_openocd_pb0_sba1_tr0          : Debug - OpenOCD + GDB - program buffer 0, SBA, 0 triggers
@@ -207,6 +234,8 @@ sim_dbg_openocd_pb2_sba1_tr0          : Debug - OpenOCD + GDB - program buffer 2
 sim_dbg_openocd_pb2_sba1_tr2          : Debug - OpenOCD + GDB - program buffer 2, SBA, 2 triggers
 sim_dbg_openocd_rv32e                 : Debug - OpenOCD + GDB - RV32E core and firmware, program buffer 2, no SBA, 2 triggers
 sim_dbg_system                        : Debug - System - build and elaboration of tb_WardRV_debug (base of sim_dbg_system_*, WardRV_fsm + WardRV_debug through JTAG)
+sim_dbg_system_alu8_registers         : Debug - System - ALU of 8 bits, GPR / CSR access with abstract commands, dpc write
+sim_dbg_system_alu8_step              : Debug - System - ALU of 8 bits, dcsr.step (cause 4, dpc of each instruction)
 sim_dbg_system_cmderr                 : Debug - System - register that does not exist, command while running
 sim_dbg_system_ebreak                 : Debug - System - ebreak with dcsr.ebreakm (cause 1), NOP without
 sim_dbg_system_exc_ebreak             : Debug - System - EBREAK_EXCEPTION, ebreak without dcsr.ebreakm traps (mcause 3), with it enters debug mode
@@ -243,6 +272,7 @@ syn_debug_max                         : Synthesis (Artix-7, sky130) of WardRV_wr
 syn_default                           : Synthesis (Artix-7, sky130) of WardRV_wrapper, core without debug unit (default generics)
 syn_nozicsr                           : Synthesis (Artix-7, sky130) of WardRV_wrapper, core without Zicsr
 syn_rv32e                             : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without debug unit
-syn_rv32e_nozicsr                     : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr (smallest core)
+syn_rv32e_nozicsr                     : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr
+syn_rv32e_nozicsr_alu8                : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr, ALU of 8 bits (smallest core)
 syn_rv32e_nozicsr_shift1              : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr, shifts of one bit per cycle
 

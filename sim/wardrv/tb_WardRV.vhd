@@ -40,6 +40,7 @@ entity tb_WardRV is
     VERBOSE        : boolean := false;
     RV32E          : boolean := false; -- RV32E core (16 registers), MODEL FSM only
     ZICSR          : boolean := true;  -- Zicsr, MODEL FSM only
+    ALU_WIDTH      : positive := 32;   -- Bits computed by the ALU per cycle, MODEL FSM only
     SHIFT_STEP     : positive := 32;   -- Bits shifted per cycle, MODEL FSM only
     MODEL          : string  := "FSM"; -- Options: "ISS", "FSM"
     TEST_ENV       : string  := "ACT3" -- Options: "ACT3" (tohost + signature), "ACT3_RV32E" (the same, other address of tohost), "ACT4" (self-checking)
@@ -52,7 +53,14 @@ architecture rtl of tb_WardRV is
   constant C_IS_ACT4    : boolean := TEST_ENV = "ACT4";
   constant C_TOHOST     : std_logic_vector(31 downto 0) := sel(TEST_ENV = "ACT3_RV32E", C_RV32E_TOHOST_ADDR, C_TOHOST_ADDR);
   constant C_BASE_ADDR  : std_logic_vector(31 downto 0) := sel(C_IS_ACT4, C_ACT4_FIRMWARE_ADDR, C_FIRMWARE_ADDR);
-  constant C_TIMEOUT    : time    := sel(C_IS_ACT4, C_ACT4_SIM_TIMEOUT, C_SIM_TIMEOUT  );
+  -- A narrow ALU (ALU_WIDTH < 32) takes more cycles per instruction
+  constant C_TIMEOUT    : time    := sel(C_IS_ACT4, C_ACT4_SIM_TIMEOUT, C_SIM_TIMEOUT  ) * (32 / ALU_WIDTH);
+
+  -- Same word (a store of an 8-bit ALU core : one request per byte)
+  function word_eq(a, b : std_logic_vector(31 downto 0)) return boolean is
+  begin
+    return a(31 downto 2) = b(31 downto 2);
+  end function;
 
   -- Signals
   signal clk_i       : std_logic := '0';
@@ -126,6 +134,7 @@ begin
         RESET_ADDR => C_BASE_ADDR,
         RV32E      => RV32E,
         ZICSR      => ZICSR,
+        ALU_WIDTH  => ALU_WIDTH,
         SHIFT_STEP => SHIFT_STEP,
         VERBOSE    => true
       )
@@ -187,17 +196,22 @@ begin
       end if;
       
       -- Handle Data Access
+      -- A core with an 8-bit ALU writes a word byte by byte : the special
+      -- words act on their last byte (be(3)), meip_i on its byte 0
       if dmem_ini.valid = '1' then
         if dmem_ini.we = '1' then
           -- Write
-          if C_IS_ACT4 and dmem_ini.addr = C_ACT4_HALT_ADDR then
+          if C_IS_ACT4 and word_eq(dmem_ini.addr, C_ACT4_HALT_ADDR) then
             -- ACT4 : self-checking test, RVMODEL_HALT_PASS/FAIL
-            if dmem_ini.wdata = C_ACT4_HALT_PASS then
+            mem.write(dmem_ini.addr, dmem_ini.wdata, dmem_ini.be);
+            if dmem_ini.be(3) = '0' then
+              null;
+            elsif mem.read(dmem_ini.addr) = C_ACT4_HALT_PASS then
               log(ID_LOG_HDR, "ACT4: TEST PASSED");
             else
               alert(TB_ERROR, "ACT4: TEST FAILED");
             end if;
-            sim_end <= true;
+            sim_end <= dmem_ini.be(3) = '1';
           elsif C_IS_ACT4 and dmem_ini.addr = C_ACT4_CONSOLE_ADDR then
             -- ACT4 : RVMODEL_IO_WRITE_STR, print each line
             -- The request is still valid the cycle after the acknowledge : take it once
@@ -214,11 +228,14 @@ begin
             elsif v_char /= CR then
               write(v_console, v_char);
             end if;
-          elsif not C_IS_ACT4 and dmem_ini.addr = C_TOHOST then
-            if dmem_ini.wdata = C_TOHOST_DATA_OK then
+          elsif not C_IS_ACT4 and word_eq(dmem_ini.addr, C_TOHOST) and dmem_ini.be(3) = '0' then
+            mem.write(dmem_ini.addr, dmem_ini.wdata, dmem_ini.be);
+          elsif not C_IS_ACT4 and word_eq(dmem_ini.addr, C_TOHOST) then
+            mem.write(dmem_ini.addr, dmem_ini.wdata, dmem_ini.be);
+            if mem.read(dmem_ini.addr) = C_TOHOST_DATA_OK then
               log(ID_LOG_HDR, "ISS: TEST PASSED");
             else
-              alert(TB_ERROR, "ISS: TEST FAILED (tohost = 0x" & to_hstring(dmem_ini.wdata) & ")");
+              alert(TB_ERROR, "ISS: TEST FAILED (tohost = 0x" & to_hstring(mem.read(dmem_ini.addr)) & ")");
             end if;
             
             if SIGNATURE_FILE /= "" then
@@ -228,11 +245,13 @@ begin
               end if;
             end if;
             sim_end <= true;
-          elsif dmem_ini.addr = C_MEIP_ADDR then
+          elsif word_eq(dmem_ini.addr, C_MEIP_ADDR) then
             -- meip_i <= wdata(0) at the next instruction fetch, so that the
             -- interrupt is pending during the instruction after the store
-            v_meip    := dmem_ini.wdata(0);
-            v_meip_we := true;
+            if dmem_ini.be(0) = '1' then
+              v_meip    := dmem_ini.wdata(0);
+              v_meip_we := true;
+            end if;
           else
             mem.write(dmem_ini.addr, dmem_ini.wdata, dmem_ini.be);
             if VERBOSE then
