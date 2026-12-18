@@ -26,6 +26,9 @@
 -- 2026-12-17  1.6      mrosiere Generics RV32E, ZICSR
 -- 2026-12-18  1.7      mrosiere pc_seq_r removed : the ALU computes pc + 4 in
 --                               S_WRITEBACK (was S_FETCH, kept in pc_seq_r)
+-- 2026-12-18  1.8      mrosiere Register file with one read port : rs1 read in
+--                               S_DECODE into alu_res_r ; branch : comparison in
+--                               S_EXECUTE, target in S_BRANCH_DECISION
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -204,8 +207,12 @@ architecture behavioural of WardRV_fsm is
   -- Mux selection signals for ALU inputs, determined by the FSM state or decoder.
   signal alu_src_a_sel              : alu_src_a_sel_t;
   signal alu_src_b_sel              : alu_src_b_sel_t;
-  signal src_a_val                  : std_logic_vector(31 downto 0);
-  signal src_b_val                  : std_logic_vector(31 downto 0);
+  signal rs_re                      : std_logic;                     -- Register file : one read port
+  signal rs_addr                    : std_logic_vector(4 downto 0);
+  signal rs_val                     : std_logic_vector(31 downto 0); -- rs1 in S_DECODE, rs2 after it
+  -- synthesis translate_off
+  signal rs1_report_r               : std_logic_vector(31 downto 0); -- Simulation trace only
+  -- synthesis translate_on
   signal regfile_rd_we              : std_logic; -- Combined RF write enable
   signal regfile_rd_wdata           : std_logic_vector(31 downto 0); -- Data to write back
 
@@ -373,6 +380,11 @@ begin
                       csr_rdata    when dec_rd_src = RD_SRC_CSR      else
                       alu_res_r; --when dec_rd_src = RD_SRC_ALU      else
                       
+  -- One read port : rs1 in S_DECODE (kept in alu_res_r), rs2 after it
+  -- (S_EXECUTE, and the data of a store in S_MEMORY)
+  rs_re            <= dec_rs1_re   when state_is_decode = '1' else dec_rs2_re;
+  rs_addr          <= dec_rs1_addr when state_is_decode = '1' else dec_rs2_addr;
+
   inst_regfile : entity asylum.WardRV_fsm_regfile
   generic map (
     RV32E       => RV32E
@@ -380,12 +392,9 @@ begin
   port map (
     clk_i       => clk_i,
     arst_b_i    => arst_b_i,
-    rs1_addr_i  => dec_rs1_addr,
-    rs1_re_i    => dec_rs1_re,
-    rs1_rdata_o => src_a_val,
-    rs2_addr_i  => dec_rs2_addr,
-    rs2_re_i    => dec_rs2_re,
-    rs2_rdata_o => src_b_val,
+    rs_re_i     => rs_re,
+    rs_addr_i   => rs_addr,
+    rs_rdata_o  => rs_val,
     rd_addr_i   => dec_rd_addr,
     rd_wdata_i  => regfile_rd_wdata,
     rd_we_i     => regfile_rd_we
@@ -409,15 +418,22 @@ begin
         alu_src_a_sel <= ALU_SRC_A_PC;
         alu_src_b_sel <= ALU_SRC_B_IMM_4;
 
-      -- Branch Decision: ALU is used as a comparator (subtracting RS1 and RS2)
-      when S_BRANCH_DECISION =>
-        alu_op        <= ALU_SUB;
-        alu_src_a_sel <= ALU_SRC_A_RS1;
-        alu_src_b_sel <= ALU_SRC_B_RS2;
-      
-      -- Normal Execution (S_FETCH, S_DECODE, S_EXECUTE, S_MEMORY): ALU sources and operation determined by instruction type
+      -- Execute of a branch : ALU is used as a comparator (RS1 - RS2), the
+      -- target (pc + immediate) is computed in S_BRANCH_DECISION
+      when S_EXECUTE =>
+        if dec_is_branch = '1'
+        then
+          alu_op        <= ALU_SUB;
+          alu_src_a_sel <= ALU_SRC_A_RS1;
+          alu_src_b_sel <= ALU_SRC_B_RS2;
+        else
+          alu_op        <= dec_alu_op;
+          alu_src_a_sel <= dec_alu_src_a_sel;
+          alu_src_b_sel <= dec_alu_src_b_sel;
+        end if;
+
+      -- Normal Execution (S_FETCH, S_DECODE, S_BRANCH_DECISION, S_MEMORY): ALU sources and operation determined by instruction type
       when others => 
-      --when S_EXECUTE =>
         alu_op        <= dec_alu_op;
         alu_src_a_sel <= dec_alu_src_a_sel;
         alu_src_b_sel <= dec_alu_src_b_sel;
@@ -431,12 +447,12 @@ begin
   --------------------------------------------------------------------
   alu_src_a <= pc_r          when alu_src_a_sel = ALU_SRC_A_PC    else 
                dec_imm_csr   when alu_src_a_sel = ALU_SRC_A_IMM_CSR else
-               src_a_val;  --when alu_src_a_sel = ALU_SRC_A_RS1
+               alu_res_r;  --when alu_src_a_sel = ALU_SRC_A_RS1 : rs1, read in S_DECODE
 
   alu_src_b <= dec_imm       when alu_src_b_sel = ALU_SRC_B_IMM   else
                C_IMM_4       when alu_src_b_sel = ALU_SRC_B_IMM_4 else
                csr_rdata     when alu_src_b_sel = ALU_SRC_B_CSR   else
-               src_b_val;  --when alu_src_b_sel = ALU_SRC_B_RS2 
+               rs_val;     --when alu_src_b_sel = ALU_SRC_B_RS2
                
   inst_alu : entity asylum.WardRV_fsm_alu
   port map (
@@ -449,11 +465,12 @@ begin
     sign_o  => alu_sign
   );
 
-  -- The ALU result is buffered in `alu_res_r` to maintain its value
-  -- across multiple FSM cycles. For example, a memory address calculated
-  -- in S_EXECUTE needs to be held until S_MEMORY, and a jump target
-  -- until S_WRITEBACK.
-  alu_res_r_we <= state_is_execute; -- We only latch the ALU result at the end of the EXECUTE state, as this is when the final result is ready for all instruction types.
+  -- alu_res_r holds rs1 from S_DECODE to S_EXECUTE (source A of the ALU),
+  -- then the ALU result across multiple FSM cycles. For example, a memory
+  -- address calculated in S_EXECUTE needs to be held until S_MEMORY, a jump
+  -- target until S_WRITEBACK, and a branch target computed in
+  -- S_BRANCH_DECISION until S_WRITEBACK.
+  alu_res_r_we <= state_is_decode or state_is_execute or state_is_branch_decision;
   process(clk_i, arst_b_i)
   begin
     if arst_b_i = '0' then
@@ -462,13 +479,17 @@ begin
     then
       if (alu_res_r_we = '1')
       then
-        alu_res_r <= alu_res;
+        if state_is_decode = '1'
+        then
+          alu_res_r <= rs_val;  -- rs1
+        else
+          alu_res_r <= alu_res;
+        end if;
       end if;
     end if;
   end process;  
-  -- Note: alu_res_r_we is asserted only in S_EXECUTE, as the other ALU uses
-  -- are consumed at once (PC + 4 in S_WRITEBACK, comparison in
-  -- S_BRANCH_DECISION).
+  -- Note: the other ALU uses are consumed at once (PC + 4 in S_WRITEBACK,
+  -- comparison of a branch in S_EXECUTE).
 
   --------------------------------------------------------------------
   -- Memory
@@ -482,7 +503,7 @@ begin
     
     dmem_valid_i        => dmem_valid,
     addr_i              => alu_res_r,
-    wdata_i             => src_b_val,
+    wdata_i             => rs_val,  -- rs2 (S_MEMORY)
     we_i                => dec_dmem_we,
     be_i                => dec_dmem_be,
     data_unsigned_i     => dec_dmem_data_unsigned,
@@ -585,7 +606,7 @@ begin
   pc_r_next    <= dbg_pc when dbg_pc_we = '1' else
                   pc_next;
 
-  branch_taken_r_we <= state_is_branch_decision; -- We determine if the branch is taken at the end of the BRANCH_DECISION stage, so we latch it then for use in the next cycle when we decide the next PC.
+  branch_taken_r_we <= state_is_execute and dec_is_branch; -- The comparison of a branch is done in S_EXECUTE (rs1 in alu_res_r, rs2 on the read port)
   pc_r_we           <= state_is_writeback or state_is_trap or dbg_pc_we; -- We update the PC at the end of the WRITEBACK stage, so it's ready for the next instruction.
 
 
@@ -645,8 +666,9 @@ begin
 
       when S_DECODE =>
         state_r_next <= S_EXECUTE;
-        -- S_DECODE is a single-cycle combinatorial state where the instruction
-        -- is interpreted and control signals are generated.
+        -- S_DECODE is a single-cycle state where the instruction is
+        -- interpreted, control signals are generated and rs1 is read (kept in
+        -- alu_res_r).
 
       when S_EXECUTE =>
           -- Debug : the instruction is abandoned, trap (breakpoint exception)
@@ -664,7 +686,7 @@ begin
               state_r_next <= S_WRITEBACK;
           end if;
 
-      -- S_BRANCH_DECISION: Evaluate branch condition. Always transitions to S_WRITEBACK.
+      -- S_BRANCH_DECISION: Compute the branch target (the condition was evaluated in S_EXECUTE). Always transitions to S_WRITEBACK.
       when S_BRANCH_DECISION =>
         state_r_next <= S_WRITEBACK;
 
@@ -702,6 +724,15 @@ begin
 
   -- synthesis translate_off
 
+  -- rs1 of the instruction for the report (alu_res_r holds the result in S_WRITEBACK)
+  process(clk_i)
+  begin
+    if rising_edge(clk_i) and state_is_decode = '1'
+    then
+      rs1_report_r <= rs_val;
+    end if;
+  end process;
+
   --------------------------------------------------------------------
   -- Simulation-Only Reporting Process
   -- This block accumulates instruction data throughout the cycles 
@@ -729,8 +760,8 @@ begin
             v_report.imm_b     := to_bitvector(dec_imm_b);
             v_report.imm_u     := to_bitvector(dec_imm_u);
             v_report.imm_j     := to_bitvector(dec_imm_j);
-            v_report.op1       := to_bitvector(src_a_val);
-            v_report.op2       := to_bitvector(src_b_val);
+            v_report.op1       := to_bitvector(rs1_report_r);
+            v_report.op2       := to_bitvector(rs_val);
             v_report.mem_addr  := to_bitvector(dmem_ini.addr   );
             v_report.mem_be    := to_bitvector(dmem_ini.be     );             
             v_report.mem_rdata := to_bitvector(dmem_rdata_r);

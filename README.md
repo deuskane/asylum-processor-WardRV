@@ -77,7 +77,7 @@ WardRV is a RISC-V processor written for teaching and for the Asylum SoC ([PicoS
 - Optional Zicsr (generic `ZICSR`, on by default): without it, no CSR, no interrupt and no debug unit, the CSR instructions and MRET are NOPs; 188 flip-flops instead of 293
 - Zicsr: CSRRW / CSRRS / CSRRC and their immediate forms; MRET
 - Machine mode: `mstatus`, `mie`, `mip`, `mtvec` (direct mode), `mscratch`, `mepc`, `mcause`, `mtval`, `mhartid`; machine external interrupt (`interrupt_i`)
-- Multi-cycle FSM with one shared ALU, register file in a 2-read 1-write RAM (`ram_2r1w`), `x0` read as 0
+- Multi-cycle FSM with one shared ALU, register file in a 1-read 1-write RAM (`ram_1r1w`: `rs1` read in DECODE, `rs2` after it), `x0` read as 0
 - Byte, half-word and word loads and stores with sign / zero extension
 - Configurable reset address and width / alignment of the instruction address
 - Optional debug unit, every option a generic and off by default (the core is then unchanged): JTAG TAP and DTM, Debug Module (halt, resume, single step, abstract register access, program buffer, System Bus Access), triggers (hardware breakpoints / watchpoints, optionally address ranges), breakpoint exception, halt on reset
@@ -245,14 +245,14 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 
 | Configuration | LUT¹ | LUTRAM¹ | FF¹ | CARRY4¹ | MUXF7/F8¹ | BRAM¹ | DSP¹ | Area² (µm²) | kGE³ |
 |---|---|---|---|---|---|---|---|---|---|
-| `syn_default` (core, no debug unit) | 1095 | 48 | 293 | 13 | 204 | 0 | 0 | 65464.00 | 17.440 |
-| `syn_rv32e` (the same with `RV32E`) | 1053 | 48 | 293 | 16 | 187 | 0 | 0 | 42949.90 | 11.442 |
-| `syn_nozicsr` (core without Zicsr) | 912 | 48 | 188 | 10 | 275 | 0 | 0 | 59689.80 | 15.902 |
-| `syn_rv32e_nozicsr` (`RV32E` without Zicsr: the smallest core) | 912 | 48 | 188 | 10 | 275 | 0 | 0 | 37465.90 | 9.981 |
-| `syn_debug` (debug unit: program buffer 2, 2 data, no trigger, no SBA) | 1960 | 48 | 748 | 20 | 361 | 0 | 0 | 89070.40 | 23.729 |
-| `syn_debug_max` (program buffer 16, 12 data, 8 triggers with ranges, SBA, every option) | 4427 | 48 | 1990 | 133 | 519 | 0 | 0 | 161990.00 | 43.156 |
+| `syn_default` (core, no debug unit) | 1161 | 24 | 293 | 13 | 251 | 0 | 0 | 58577.40 | 15.606 |
+| `syn_rv32e` (the same with `RV32E`) | 1172 | 24 | 293 | 16 | 252 | 0 | 0 | 40363.70 | 10.753 |
+| `syn_nozicsr` (core without Zicsr) | 958 | 24 | 188 | 10 | 329 | 0 | 0 | 52676.80 | 14.034 |
+| `syn_rv32e_nozicsr` (`RV32E` without Zicsr: the smallest core) | 957 | 24 | 188 | 10 | 329 | 0 | 0 | 33961.30 | 9.048 |
+| `syn_debug` (debug unit: program buffer 2, 2 data, no trigger, no SBA) | 1970 | 24 | 748 | 20 | 340 | 0 | 0 | 82510.40 | 21.982 |
+| `syn_debug_max` (program buffer 16, 12 data, 8 triggers with ranges, SBA, every option) | 4606 | 24 | 1990 | 133 | 556 | 0 | 0 | 155394.00 | 41.399 |
 
-¹ Xilinx Artix-7 (LUT6), Yosys 0.33 `synth_xilinx -flatten -noiopad -noclkbuf`, before place and route: every cell of the netlist is counted, Vivado may differ. Identical cells are merged as a vendor tool does (`opt_merge -share_all`): the inverters of an active-low reset net become one; every remaining cell is counted, an `INV` as a `LUT1`. The register file (`ram_2r1w`, 32 x 32 bits, asynchronous read) is in LUTRAM, not in BRAM.
+¹ Xilinx Artix-7 (LUT6), Yosys 0.33 `synth_xilinx -flatten -noiopad -noclkbuf`, before place and route: every cell of the netlist is counted, Vivado may differ. Identical cells are merged as a vendor tool does (`opt_merge -share_all`): the inverters of an active-low reset net become one; every remaining cell is counted, an `INV` as a `LUT1`. The register file (`ram_1r1w`, 32 x 32 bits, asynchronous read) is in LUTRAM, not in BRAM.
 
 ² SkyWater sky130 `sky130_fd_sc_hd`, typical corner (tt, 25 °C, 1.80 V), Yosys 0.33 `synth` + `dfflibmap` + `abc -liberty`: standard-cell area only, no timing constraint, no buffering, clock tree or placement; the register file becomes flip-flops (no SRAM macro).
 
@@ -270,7 +270,7 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 | [hdl/fsm/WardRV_fsm.vhd](hdl/fsm/WardRV_fsm.vhd) | `WardRV_fsm` | The core: FSM, pc, datapath multiplexers, instances below |
 | [hdl/fsm/WardRV_fsm_fetch.vhd](hdl/fsm/WardRV_fsm_fetch.vhd) | `WardRV_fsm_fetch` | Instruction request (`imem`) and instruction register `inst_r` |
 | [hdl/fsm/WardRV_fsm_decode.vhd](hdl/fsm/WardRV_fsm_decode.vhd) | `WardRV_fsm_decode` | Combinational decoder: the immediate of the instruction, register addresses, control signals |
-| [hdl/fsm/WardRV_fsm_regfile.vhd](hdl/fsm/WardRV_fsm_regfile.vhd) | `WardRV_fsm_regfile` | 32 x 32-bit register file (`ram_2r1w`), 16 x 32 bits with `RV32E`, reads of `x0` return 0 |
+| [hdl/fsm/WardRV_fsm_regfile.vhd](hdl/fsm/WardRV_fsm_regfile.vhd) | `WardRV_fsm_regfile` | 32 x 32-bit register file with one read port (`ram_1r1w`), 16 x 32 bits with `RV32E`, reads of `x0` return 0 |
 | [hdl/fsm/WardRV_fsm_alu.vhd](hdl/fsm/WardRV_fsm_alu.vhd) | `WardRV_fsm_alu` | 32-bit ALU (ADD, SUB, SLL, SLT, SLTU, XOR, SRL, SRA, OR, AND, CLR) with zero, borrow and signed less-than flags: one adder, one shifter |
 | [hdl/fsm/WardRV_fsm_memory.vhd](hdl/fsm/WardRV_fsm_memory.vhd) | `WardRV_fsm_memory` | Data request (`dmem`): byte enables and store data shifted by `addr(1:0)`, load data shifted back, sign / zero extended, registered |
 | [hdl/fsm/WardRV_fsm_csr.vhd](hdl/fsm/WardRV_fsm_csr.vhd) | `WardRV_fsm_csr` | Machine CSRs (only their implemented bits), trap entry, MRET, interrupt request |
@@ -289,10 +289,10 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 |-------|--------|------|
 | `S_RESET` | - | `S_FETCH` (debug: halt on reset request) |
 | `S_FETCH` | `imem` request at `pc` | `S_DECODE` when the instruction is ready |
-| `S_DECODE` | The decoder reads `inst_r` (combinational) | `S_EXECUTE` |
-| `S_EXECUTE` | The ALU executes the instruction, result kept in `alu_res_r` (value, address, jump or branch target) | `S_BRANCH_DECISION` (branch), `S_MEMORY` (load / store), else `S_WRITEBACK`; debug: `S_TRAP` on a breakpoint exception, `S_FETCH` on a debug mode entry / exit (the instruction is abandoned) |
-| `S_BRANCH_DECISION` | The ALU computes `rs1 - rs2`, the branch condition is kept (BEQ / BNE: zero, BLT / BGE: signed less-than `N xor V`, BLTU / BGEU: borrow) | `S_WRITEBACK` |
-| `S_MEMORY` | `dmem` request at `alu_res_r` | `S_WRITEBACK` when the data is ready |
+| `S_DECODE` | The decoder reads `inst_r` (combinational); `rs1` is read and kept in `alu_res_r` | `S_EXECUTE` |
+| `S_EXECUTE` | The ALU executes the instruction on `alu_res_r` (`rs1`) and `rs2` (read now) or an immediate, result kept in `alu_res_r` (value, address, jump target); a branch: the ALU computes `rs1 - rs2`, the condition is kept (BEQ / BNE: zero, BLT / BGE: signed less-than `N xor V`, BLTU / BGEU: borrow) | `S_BRANCH_DECISION` (branch), `S_MEMORY` (load / store), else `S_WRITEBACK`; debug: `S_TRAP` on a breakpoint exception, `S_FETCH` on a debug mode entry / exit (the instruction is abandoned) |
+| `S_BRANCH_DECISION` | The ALU computes the branch target `pc + imm`, kept in `alu_res_r` | `S_WRITEBACK` |
+| `S_MEMORY` | `dmem` request at `alu_res_r`, the data of a store is `rs2` (read port) | `S_WRITEBACK` when the data is ready |
 | `S_WRITEBACK` | The ALU computes `pc + 4`; register write (`alu_res_r`, memory, `pc + 4` or CSR), CSR write, pc update | `S_TRAP` if an interrupt is pending, else `S_FETCH` |
 | `S_TRAP` | `pc <= mtvec`, `mepc <= pc` (the next instruction), `mcause`, `mstatus` updated | `S_FETCH` |
 
@@ -302,7 +302,7 @@ Cycles per instruction: FETCH lasts until the instruction is ready, 2 cycles in 
 
 ### Datapath
 
-The ALU sources are chosen by the FSM state: `pc` and 4 in WRITEBACK, `rs1` and `rs2` in BRANCH_DECISION, the selections of the decoder otherwise (`rs1`, `pc` or the CSR immediate; `rs2`, the immediate of the instruction or the CSR value). The decoder selects the immediate by the format of the instruction (I, S, B, U or J), so the ALU sees one immediate. The register file is read asynchronously, written in WRITEBACK. CSRRC / CSRRCI use the ALU operation CLR (`csr and not rs1`), CSRRS / CSRRSI an OR.
+The ALU sources are chosen by the FSM state: `pc` and 4 in WRITEBACK, `rs1` and `rs2` in the EXECUTE of a branch, the selections of the decoder otherwise (`rs1` from `alu_res_r`, `pc` or the CSR immediate; `rs2`, the immediate of the instruction or the CSR value). The decoder selects the immediate by the format of the instruction (I, S, B, U or J), so the ALU sees one immediate. The register file is read asynchronously, written in WRITEBACK. CSRRC / CSRRCI use the ALU operation CLR (`csr and not rs1`), CSRRS / CSRRSI an OR.
 
 The ALU has one adder and one shifter, shared by the operations:
 
@@ -659,7 +659,7 @@ The debug targets do not write a waveform (long simulations): add `--fst=dut.fst
 | Core | Repository | Purpose |
 |------|------------|---------|
 | `asylum:utils:pkg` | [asylum-utils-pkg](https://github.com/deuskane/asylum-utils-pkg) | Common packages (`sbi_pkg`, `ft_pkg`, ...); the RTL needs >= 1.8.0 (`ft_pkg` TMR decoder of `vote`), the testbenches >= 1.10.0 (`string_pkg` lists of `TESTS_LIST`) |
-| `asylum:component:ram` | [asylum-component-ram](https://github.com/deuskane/asylum-component-ram) | `ram_2r1w` of the register file (>= 1.4.0: `SIM_RANDOM_INIT`, a random content at power-on in simulation); `sbi_ram` of the bridge testbench |
+| `asylum:component:ram` | [asylum-component-ram](https://github.com/deuskane/asylum-component-ram) | `ram_1r1w` of the register file (>= 1.4.0: `SIM_RANDOM_INIT`, a random content at power-on in simulation); `sbi_ram` of the bridge testbench |
 | `asylum:target:techmap` | [asylum-target-techmap](https://github.com/deuskane/asylum-target-techmap) | `sync2dffrn` synchronizers of the debug unit (DMI CDC, hart reset) |
 | `asylum:debug:jtag` | [asylum-debug-jtag](https://github.com/deuskane/asylum-debug-jtag) | TAP `jtag_tap` of the debug unit and the JTAG records of `jtag_pkg` (>= 1.0.0) |
 | `asylum:utils:ghdl_synth` | [asylum-utils-generators](https://github.com/deuskane/asylum-utils-generators) | `ghdl --synth` check of the `lint_ghdl_synth_*` targets |
