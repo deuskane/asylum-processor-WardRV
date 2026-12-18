@@ -57,9 +57,11 @@ CAPI=2:
 #                               read in S_DECODE into alu_res_r ; branch :
 #                               comparison in S_EXECUTE, target in
 #                               S_BRANCH_DECISION
+# 2026-12-18  1.8.2    mrosiere fsm : generic SHIFT_STEP, shifts of at most
+#                               SHIFT_STEP bits per cycle (smaller shifter)
 #-----------------------------------------------------------------------------
 
-name        : asylum:processor:WardRV:1.8.1
+name        : asylum:processor:WardRV:1.8.2
 description : WardRV - Academic RISCV processor
 
 #=========================================
