@@ -24,6 +24,8 @@
 -- 2026-11-20  1.4      mrosiere trap_mtval removed (mtval read-only zero)
 -- 2026-11-20  1.5      mrosiere ALU source B : one immediate from the decoder
 -- 2026-12-17  1.6      mrosiere Generics RV32E, ZICSR
+-- 2026-12-18  1.7      mrosiere pc_seq_r removed : the ALU computes pc + 4 in
+--                               S_WRITEBACK (was S_FETCH, kept in pc_seq_r)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -108,8 +110,6 @@ architecture behavioural of WardRV_fsm is
   signal pc_r_next                  : std_logic_vector(31 downto 0);
   signal pc_r_we                    : std_logic;
   signal pc_r                       : std_logic_vector(31 downto 0);
-  signal pc_seq_r_we                : std_logic;
-  signal pc_seq_r                   : std_logic_vector(31 downto 0); -- PC + 4
 
   signal branch_taken               : std_logic;
   signal branch_taken_r_we          : std_logic;
@@ -369,7 +369,7 @@ begin
   -- Writeback data multiplexer: 
   -- selects between the ALU result, memory data or the link address (PC+4).
   regfile_rd_wdata <= dmem_rdata_r when dec_rd_src = RD_SRC_MEM      else
-                      pc_seq_r     when dec_rd_src = RD_SRC_PC_PLUS4 else
+                      alu_res      when dec_rd_src = RD_SRC_PC_PLUS4 else -- PC + 4 (S_WRITEBACK)
                       csr_rdata    when dec_rd_src = RD_SRC_CSR      else
                       alu_res_r; --when dec_rd_src = RD_SRC_ALU      else
                       
@@ -402,8 +402,9 @@ begin
   begin
 
     case state_r is
-      -- Fetch: ALU computes PC + 4 for next instruction
-      when S_FETCH =>
+      -- Writeback : ALU computes PC + 4 (next pc, link address of JAL / JALR) :
+      -- every result of the instruction is already in alu_res_r
+      when S_WRITEBACK =>
         alu_op        <= ALU_ADD;
         alu_src_a_sel <= ALU_SRC_A_PC;
         alu_src_b_sel <= ALU_SRC_B_IMM_4;
@@ -414,7 +415,7 @@ begin
         alu_src_a_sel <= ALU_SRC_A_RS1;
         alu_src_b_sel <= ALU_SRC_B_RS2;
       
-      -- Normal Execution (S_DECODE, S_EXECUTE, S_MEMORY, S_WRITEBACK): ALU sources and operation determined by instruction type
+      -- Normal Execution (S_FETCH, S_DECODE, S_EXECUTE, S_MEMORY): ALU sources and operation determined by instruction type
       when others => 
       --when S_EXECUTE =>
         alu_op        <= dec_alu_op;
@@ -465,8 +466,9 @@ begin
       end if;
     end if;
   end process;  
-  -- Note: alu_res_r_we is asserted only in S_EXECUTE, as other ALU uses
-  -- (like PC+4 in S_FETCH) are immediately consumed or registered elsewhere (e.g., pc_seq_r).
+  -- Note: alu_res_r_we is asserted only in S_EXECUTE, as the other ALU uses
+  -- are consumed at once (PC + 4 in S_WRITEBACK, comparison in
+  -- S_BRANCH_DECISION).
 
   --------------------------------------------------------------------
   -- Memory
@@ -577,13 +579,12 @@ begin
                   csr_rdata                     when (dec_pc_sel = PC_SEL_XEPC) else
                   alu_res_r(31 downto 2) & "00" when (dec_pc_sel = PC_SEL_JUMP) or
                                                      (((dec_pc_sel = PC_SEL_BRANCH) and branch_taken_r = '1')) else
-                  pc_seq_r; -- pc_seq_r is already PC+4
+                  alu_res;  -- PC + 4 (S_WRITEBACK)
 
   -- Debug : debug mode entry (0xFFFF_F800) or exit (dpc)
   pc_r_next    <= dbg_pc when dbg_pc_we = '1' else
                   pc_next;
 
-  pc_seq_r_we       <= state_is_fetch; -- We compute PC+4 at the end of the FETCH stage, so it's ready for the next instruction. This also simplifies the logic, as we don't need to compute PC+4 in multiple places (e.g., for jumps/branches) and can rely on the FSM to have it ready when needed.
   branch_taken_r_we <= state_is_branch_decision; -- We determine if the branch is taken at the end of the BRANCH_DECISION stage, so we latch it then for use in the next cycle when we decide the next PC.
   pc_r_we           <= state_is_writeback or state_is_trap or dbg_pc_we; -- We update the PC at the end of the WRITEBACK stage, so it's ready for the next instruction.
 
@@ -591,16 +592,10 @@ begin
   process(clk_i, arst_b_i)
   begin
     if arst_b_i = '0' then
-      pc_seq_r       <= (others => '0');
       pc_r           <= RESET_ADDR;
       branch_taken_r <= '0';
     elsif rising_edge(clk_i)
     then
-      if (pc_seq_r_we = '1')
-      then
-        pc_seq_r <= alu_res; -- PC + 4 computed by ALU
-      end if;
-
       if (branch_taken_r_we = '1')
       then
         branch_taken_r <= branch_taken;

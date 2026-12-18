@@ -288,12 +288,12 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 | State | Action | Next |
 |-------|--------|------|
 | `S_RESET` | - | `S_FETCH` (debug: halt on reset request) |
-| `S_FETCH` | `imem` request at `pc`; the ALU computes `pc + 4` (kept in `pc_seq_r`) | `S_DECODE` when the instruction is ready |
+| `S_FETCH` | `imem` request at `pc` | `S_DECODE` when the instruction is ready |
 | `S_DECODE` | The decoder reads `inst_r` (combinational) | `S_EXECUTE` |
 | `S_EXECUTE` | The ALU executes the instruction, result kept in `alu_res_r` (value, address, jump or branch target) | `S_BRANCH_DECISION` (branch), `S_MEMORY` (load / store), else `S_WRITEBACK`; debug: `S_TRAP` on a breakpoint exception, `S_FETCH` on a debug mode entry / exit (the instruction is abandoned) |
 | `S_BRANCH_DECISION` | The ALU computes `rs1 - rs2`, the branch condition is kept (BEQ / BNE: zero, BLT / BGE: signed less-than `N xor V`, BLTU / BGEU: borrow) | `S_WRITEBACK` |
 | `S_MEMORY` | `dmem` request at `alu_res_r` | `S_WRITEBACK` when the data is ready |
-| `S_WRITEBACK` | Register write (ALU, memory, `pc + 4` or CSR), CSR write, pc update | `S_TRAP` if an interrupt is pending, else `S_FETCH` |
+| `S_WRITEBACK` | The ALU computes `pc + 4`; register write (`alu_res_r`, memory, `pc + 4` or CSR), CSR write, pc update | `S_TRAP` if an interrupt is pending, else `S_FETCH` |
 | `S_TRAP` | `pc <= mtvec`, `mepc <= pc` (the next instruction), `mcause`, `mstatus` updated | `S_FETCH` |
 
 Next pc: `mtvec` on a trap, `mepc` on MRET, `alu_res_r` with bits 1..0 cleared for JAL / JALR / a taken branch, else `pc + 4`.
@@ -302,7 +302,7 @@ Cycles per instruction: FETCH lasts until the instruction is ready, 2 cycles in 
 
 ### Datapath
 
-The ALU sources are chosen by the FSM state: `pc` and 4 in FETCH, `rs1` and `rs2` in BRANCH_DECISION, the selections of the decoder otherwise (`rs1`, `pc` or the CSR immediate; `rs2`, the immediate of the instruction or the CSR value). The decoder selects the immediate by the format of the instruction (I, S, B, U or J), so the ALU sees one immediate. The register file is read asynchronously, written in WRITEBACK. CSRRC / CSRRCI use the ALU operation CLR (`csr and not rs1`), CSRRS / CSRRSI an OR.
+The ALU sources are chosen by the FSM state: `pc` and 4 in WRITEBACK, `rs1` and `rs2` in BRANCH_DECISION, the selections of the decoder otherwise (`rs1`, `pc` or the CSR immediate; `rs2`, the immediate of the instruction or the CSR value). The decoder selects the immediate by the format of the instruction (I, S, B, U or J), so the ALU sees one immediate. The register file is read asynchronously, written in WRITEBACK. CSRRC / CSRRCI use the ALU operation CLR (`csr and not rs1`), CSRRS / CSRRSI an OR.
 
 The ALU has one adder and one shifter, shared by the operations:
 
