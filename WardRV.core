@@ -53,9 +53,13 @@ CAPI=2:
 #                               and MRET are NOPs ; tb : sim_nozicsr_csr
 # 2026-12-18  1.8.0    mrosiere fsm : pc_seq_r removed, the ALU computes pc + 4
 #                               in S_WRITEBACK (32 flip-flops less)
+# 2026-12-18  1.8.1    mrosiere fsm : register file with one read port, rs1
+#                               read in S_DECODE into alu_res_r ; branch :
+#                               comparison in S_EXECUTE, target in
+#                               S_BRANCH_DECISION
 #-----------------------------------------------------------------------------
 
-name        : asylum:processor:WardRV:1.8.0
+name        : asylum:processor:WardRV:1.8.1
 description : WardRV - Academic RISCV processor
 
 #=========================================
