@@ -33,6 +33,8 @@
 -- 2026-12-18  1.10     mrosiere Generic ALU_WIDTH : the ALU computes one slice
 --                               per cycle, S_EXECUTE, S_BRANCH_DECISION and
 --                               S_WRITEBACK last one cycle per slice
+-- 2026-12-18  1.11     mrosiere ALU_WIDTH = 8 : data accesses of one byte per
+--                               request
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -672,7 +674,12 @@ begin
   -- This section handles the data memory interface (DMEM) for loads and stores.
   --------------------------------------------------------------------
   --------------------------------------------------------------------
+  -- With an 8-bit ALU, one byte per request : an SBI bus of 8 bits needs no
+  -- bridge (sbi_WardRV_fsm)
   dmem_inst : entity asylum.WardRV_fsm_memory
+  generic map (
+    BYTE_ACCESS         => ALU_WIDTH = 8
+  )
   port map (
     clk_i               => clk_i,
     arst_b_i            => arst_b_i,

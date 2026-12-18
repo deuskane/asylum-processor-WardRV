@@ -1372,6 +1372,7 @@ targets:
   #---------------------------------------
   # ALU of 8 / 16 bits (ALU_WIDTH) : one slice per cycle. The ACT4 tests of
   # the operations that link the slices (carry, flags, shifted bits, pc + 4)
+  # and of the loads / stores (8 bits : one request per byte)
   #---------------------------------------
   sim_alu16_basic:
     << : *sim
@@ -1483,6 +1484,42 @@ targets:
     filesets_append : [files_sim, files_act4_i_sw_00]
     description     : ALU_WIDTH 8 - ACT4 I-sw-00 testcase
     parameters      : [FIRMWARE_FILE=act4/I-sw-00.hex, TEST_ENV=ACT4, ALU_WIDTH=8, VERBOSE=false]
+  sim_alu8_act4_i_lb_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4_i_lb_00]
+    description     : ALU_WIDTH 8 - ACT4 I-lb-00 testcase (byte accesses)
+    parameters      : [FIRMWARE_FILE=act4/I-lb-00.hex, TEST_ENV=ACT4, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_alu8_act4_i_lbu_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4_i_lbu_00]
+    description     : ALU_WIDTH 8 - ACT4 I-lbu-00 testcase (byte accesses)
+    parameters      : [FIRMWARE_FILE=act4/I-lbu-00.hex, TEST_ENV=ACT4, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_alu8_act4_i_lh_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4_i_lh_00]
+    description     : ALU_WIDTH 8 - ACT4 I-lh-00 testcase (byte accesses)
+    parameters      : [FIRMWARE_FILE=act4/I-lh-00.hex, TEST_ENV=ACT4, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_alu8_act4_i_lhu_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4_i_lhu_00]
+    description     : ALU_WIDTH 8 - ACT4 I-lhu-00 testcase (byte accesses)
+    parameters      : [FIRMWARE_FILE=act4/I-lhu-00.hex, TEST_ENV=ACT4, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_alu8_act4_i_sb_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4_i_sb_00]
+    description     : ALU_WIDTH 8 - ACT4 I-sb-00 testcase (byte accesses)
+    parameters      : [FIRMWARE_FILE=act4/I-sb-00.hex, TEST_ENV=ACT4, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_alu8_act4_i_sh_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4_i_sh_00]
+    description     : ALU_WIDTH 8 - ACT4 I-sh-00 testcase (byte accesses)
+    parameters      : [FIRMWARE_FILE=act4/I-sh-00.hex, TEST_ENV=ACT4, ALU_WIDTH=8, VERBOSE=false]
+
 
 
   #---------------------------------------

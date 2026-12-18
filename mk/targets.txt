@@ -25,7 +25,13 @@ sim_alu8_act4_i_bge_00                : ALU_WIDTH 8 - ACT4 I-bge-00 testcase
 sim_alu8_act4_i_bltu_00               : ALU_WIDTH 8 - ACT4 I-bltu-00 testcase
 sim_alu8_act4_i_jal_00                : ALU_WIDTH 8 - ACT4 I-jal-00 testcase
 sim_alu8_act4_i_jalr_00               : ALU_WIDTH 8 - ACT4 I-jalr-00 testcase
+sim_alu8_act4_i_lb_00                 : ALU_WIDTH 8 - ACT4 I-lb-00 testcase (byte accesses)
+sim_alu8_act4_i_lbu_00                : ALU_WIDTH 8 - ACT4 I-lbu-00 testcase (byte accesses)
+sim_alu8_act4_i_lh_00                 : ALU_WIDTH 8 - ACT4 I-lh-00 testcase (byte accesses)
+sim_alu8_act4_i_lhu_00                : ALU_WIDTH 8 - ACT4 I-lhu-00 testcase (byte accesses)
 sim_alu8_act4_i_lw_00                 : ALU_WIDTH 8 - ACT4 I-lw-00 testcase
+sim_alu8_act4_i_sb_00                 : ALU_WIDTH 8 - ACT4 I-sb-00 testcase (byte accesses)
+sim_alu8_act4_i_sh_00                 : ALU_WIDTH 8 - ACT4 I-sh-00 testcase (byte accesses)
 sim_alu8_act4_i_sll_00                : ALU_WIDTH 8 - ACT4 I-sll-00 testcase
 sim_alu8_act4_i_slt_00                : ALU_WIDTH 8 - ACT4 I-slt-00 testcase
 sim_alu8_act4_i_sltu_00               : ALU_WIDTH 8 - ACT4 I-sltu-00 testcase
