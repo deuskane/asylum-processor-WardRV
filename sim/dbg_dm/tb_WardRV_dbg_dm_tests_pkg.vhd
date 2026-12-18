@@ -15,6 +15,7 @@
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026-11-20  1.0      mrosiere Created (TESTS_LIST)
+-- 2026-12-18  1.1      mrosiere Scenario byte
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -31,7 +32,7 @@ use     work.tb_WardRV_dbg_dm_bfm_pkg.all;
 package tb_WardRV_dbg_dm_tests_pkg is
 
   -- Names of the scenarios (valid items of TESTS_LIST)
-  constant C_TESTS : string := "reset,dmcontrol,halt_resume,abstract,cmderr,autoexec,resethaltreq,sba,progbuf0,postincrement,rv32e";
+  constant C_TESTS : string := "reset,dmcontrol,halt_resume,abstract,cmderr,autoexec,resethaltreq,sba,progbuf0,postincrement,rv32e,byte";
 
   -- progbuf0 needs PROGBUF_SIZE = 0, postincrement AARPOSTINCREMENT_ENABLE,
   -- rv32e RV32E, the other scenarios the default generics
@@ -106,6 +107,9 @@ package body tb_WardRV_dbg_dm_tests_pkg is
     elsif string_eq(name, "rv32e")
     then
       work.tb_WardRV_dbg_dm_rv32e_pkg.run        (clk, ini, tgt);
+    elsif string_eq(name, "byte")
+    then
+      work.tb_WardRV_dbg_dm_byte_pkg.run         (clk, ini, tgt);
     else
       alert(TB_ERROR, "Unknown test " & name, C_TB_SCOPE);
     end if;

@@ -181,6 +181,7 @@ sim_compliance_act4e_xori_00          : ACT4 RV32E E-xori-00 testcase
 sim_dbg_dm                            : Debug - Debug Module - build and elaboration of tb_WardRV_dbg_dm (base of sim_dbg_dm_*, WardRV_dbg_dm unit test)
 sim_dbg_dm_abstract                   : Debug - Debug Module - abstract command programs (GPR / CSR read and write), postexec, program buffer, data registers
 sim_dbg_dm_autoexec                   : Debug - Debug Module - abstractauto on data and program buffer accesses
+sim_dbg_dm_byte                       : Debug - Debug Module - byte writes of the hart, HALTED / RESUMING strobes on byte 0, data registers byte by byte
 sim_dbg_dm_cmderr                     : Debug - Debug Module - abstractcs.cmderr (not supported, exception, halt / resume, busy)
 sim_dbg_dm_dmcontrol                  : Debug - Debug Module - dmactive, ackhavereset, ndmreset, dmactive = 0 resets the DM
 sim_dbg_dm_halt_resume                : Debug - Debug Module - haltreq, halted, resumereq, resumeack

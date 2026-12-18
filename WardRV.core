@@ -195,6 +195,7 @@ filesets:
       - sim/dbg_dm/tb_WardRV_dbg_dm_progbuf0_pkg.vhd
       - sim/dbg_dm/tb_WardRV_dbg_dm_postincrement_pkg.vhd
       - sim/dbg_dm/tb_WardRV_dbg_dm_rv32e_pkg.vhd
+      - sim/dbg_dm/tb_WardRV_dbg_dm_byte_pkg.vhd
       - sim/dbg_dm/tb_WardRV_dbg_dm_tests_pkg.vhd
       - sim/dbg_dm/tb_WardRV_dbg_dm.vhd
       # System test
@@ -1474,6 +1475,11 @@ targets:
     << : *sim_dbg_dm
     description     : Debug - Debug Module - System Bus Access, 8 / 16 / 32 bits, autoincrement, readonaddr, readondata, sberror, sbbusyerror
     parameters      : [TESTS_LIST=sba]
+
+  sim_dbg_dm_byte:
+    << : *sim_dbg_dm
+    description     : Debug - Debug Module - byte writes of the hart, HALTED / RESUMING strobes on byte 0, data registers byte by byte
+    parameters      : [TESTS_LIST=byte]
 
   sim_dbg_dm_progbuf0:
     << : *sim_dbg_dm

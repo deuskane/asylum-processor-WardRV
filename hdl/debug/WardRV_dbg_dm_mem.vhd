@@ -22,6 +22,8 @@
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026-11-17  1.0      mrosiere Created
+-- 2026-12-18  1.1      mrosiere Byte writes (be) : data_be_o for the data
+--                               registers, strobes on byte 0 only
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -55,6 +57,7 @@ entity WardRV_dbg_dm_mem is
    ;data_we_o      : out std_logic
    ;data_idx_o     : out natural range 0 to DATA_COUNT-1
    ;data_wdata_o   : out std_logic_vector(32-1 downto 0)
+   ;data_be_o      : out std_logic_vector(4-1 downto 0)            -- Bytes written
   );
 end entity WardRV_dbg_dm_mem;
 
@@ -174,12 +177,15 @@ begin  -- architecture rtl
   dbg_mem_tgt_o.err   <= '0';
 
   -----------------------------------------------------------------------------
-  -- Writes (full words only, as the ROM and the abstract programs do)
+  -- Writes, of a word or of some bytes (be) : a core with a narrow ALU
+  -- writes a word byte by byte. HALTED and RESUMING : one strobe per word,
+  -- on byte 0. Data registers : only the enabled bytes are written.
   -----------------------------------------------------------------------------
-  halted_o     <= write when wi = WI_HALTED   else '0';
-  resuming_o   <= write when wi = WI_RESUMING else '0';
+  halted_o     <= write and dbg_mem_ini_i.be(0) when wi = WI_HALTED   else '0';
+  resuming_o   <= write and dbg_mem_ini_i.be(0) when wi = WI_RESUMING else '0';
   data_we_o    <= write when wi >= WI_DATA and wi < WI_DATA + DATA_COUNT else '0';
   data_idx_o   <= wi - WI_DATA when wi >= WI_DATA and wi < WI_DATA + DATA_COUNT else 0;
   data_wdata_o <= dbg_mem_ini_i.wdata;
+  data_be_o    <= dbg_mem_ini_i.be;
 
 end architecture rtl;

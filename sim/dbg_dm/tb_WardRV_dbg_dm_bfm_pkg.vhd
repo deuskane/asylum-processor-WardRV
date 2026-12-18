@@ -15,6 +15,7 @@
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026-11-20  1.0      mrosiere Created (split of tb_WardRV_dbg_dm_pkg.vhd)
+-- 2026-12-18  1.1      mrosiere hart_access / hart_write : byte enables (be)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -84,10 +85,12 @@ package tb_WardRV_dbg_dm_bfm_pkg is
                       addr : std_logic_vector; exp : std_logic_vector; msg : string);
 
   procedure hart_access(signal clk : in std_logic; signal ini : out dm_ini_t; signal tgt : in dm_tgt_t;
-                        we : std_logic; offset : natural; wdata : std_logic_vector; variable rdata : out std_logic_vector);
+                        we : std_logic; offset : natural; wdata : std_logic_vector; variable rdata : out std_logic_vector;
+                        be : std_logic_vector(4-1 downto 0) := "1111");
 
   procedure hart_write(signal clk : in std_logic; signal ini : out dm_ini_t; signal tgt : in dm_tgt_t;
-                       offset : natural; data : std_logic_vector := x"00000000");
+                       offset : natural; data : std_logic_vector := x"00000000";
+                       be : std_logic_vector(4-1 downto 0) := "1111");
 
   procedure hart_check(signal clk : in std_logic; signal ini : out dm_ini_t; signal tgt : in dm_tgt_t;
                        offset : natural; exp : std_logic_vector; msg : string);
@@ -141,9 +144,10 @@ package body tb_WardRV_dbg_dm_bfm_pkg is
   end procedure;
 
   procedure hart_access(signal clk : in std_logic; signal ini : out dm_ini_t; signal tgt : in dm_tgt_t;
-                        we : std_logic; offset : natural; wdata : std_logic_vector; variable rdata : out std_logic_vector) is
+                        we : std_logic; offset : natural; wdata : std_logic_vector; variable rdata : out std_logic_vector;
+                        be : std_logic_vector(4-1 downto 0) := "1111") is
   begin
-    ini.mem_ini <= (valid => '1', addr => std_logic_vector(unsigned(DBG_MEM_BASE) + offset), wdata => wdata, we => we, be => "1111");
+    ini.mem_ini <= (valid => '1', addr => std_logic_vector(unsigned(DBG_MEM_BASE) + offset), wdata => wdata, we => we, be => be);
     wait until rising_edge(clk);
     check_value(tgt.mem_tgt.ready, '1', ERROR, "Debug memory without wait state", C_TB_SCOPE);
     rdata       := tgt.mem_tgt.rdata;
@@ -152,10 +156,11 @@ package body tb_WardRV_dbg_dm_bfm_pkg is
   end procedure;
 
   procedure hart_write(signal clk : in std_logic; signal ini : out dm_ini_t; signal tgt : in dm_tgt_t;
-                       offset : natural; data : std_logic_vector := x"00000000") is
+                       offset : natural; data : std_logic_vector := x"00000000";
+                       be : std_logic_vector(4-1 downto 0) := "1111") is
     variable v_rdata : std_logic_vector(32-1 downto 0);
   begin
-    hart_access(clk, ini, tgt, '1', offset, data, v_rdata);
+    hart_access(clk, ini, tgt, '1', offset, data, v_rdata, be);
   end procedure;
 
   procedure hart_check(signal clk : in std_logic; signal ini : out dm_ini_t; signal tgt : in dm_tgt_t;

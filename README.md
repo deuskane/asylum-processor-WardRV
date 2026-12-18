@@ -552,6 +552,7 @@ The scenarios are chosen at run time with the generic `TESTS_LIST`: names separa
 | `sba` | 29 | System Bus Access 8 / 16 / 32 bits, autoincrement, `sbreadonaddr`, `sbreadondata`, `sberror`, `sbbusyerror` |
 | `progbuf0` | 25 | Configuration `sim_dbg_dm_progbuf0` (`PROGBUF_SIZE = 0`): `progbufsize` 0, `postexec` not supported, register access |
 | `postincrement` | 86 | Configuration `sim_dbg_dm_postincrement` (`AARPOSTINCREMENT_ENABLE`): `aarpostincrement` with `abstractauto` |
+| `byte` | 19 | Byte writes of the hart (a core with a narrow ALU writes a word byte by byte): HALTED and RESUMING act on byte 0 only, the data registers keep the bytes not enabled |
 | `rv32e` | 22 | Configuration `sim_dbg_dm_rv32e` (`RV32E`): commands on `x16` and `x31` fail (`cmderr` 3), `x15` is accessible |
 
 `tb_WardRV_debug` (`sim_dbg_system_<name>`, system test):
