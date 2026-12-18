@@ -48,9 +48,12 @@ CAPI=2:
 #                               co-simulations, asylum:component:ram >= 1.4.0) ;
 #                               tb : sparse memory and program files, ACT3 and
 #                               ACT4 suites RV32E (76 targets)
+# 2026-12-18  1.7.0    mrosiere fsm : generic ZICSR (default true) ; without
+#                               Zicsr no CSR nor interrupt, the CSR instructions
+#                               and MRET are NOPs ; tb : sim_nozicsr_csr
 #-----------------------------------------------------------------------------
 
-name        : asylum:processor:WardRV:1.6.0
+name        : asylum:processor:WardRV:1.7.0
 description : WardRV - Academic RISCV processor
 
 #=========================================
