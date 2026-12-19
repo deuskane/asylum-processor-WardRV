@@ -174,6 +174,18 @@ filesets:
       - esw/irq/irq_fw.hex                                           : {file_type : user, copyto : irq/irq_fw.hex}
 
   #---------------------------------------
+  files_sim_ecall:
+  #---------------------------------------
+    files        :
+      - esw/ecall/ecall_fw.hex                                       : {file_type : user, copyto : ecall/ecall_fw.hex}
+
+  #---------------------------------------
+  files_sim_mtip:
+  #---------------------------------------
+    files        :
+      - esw/mtip/mtip_fw.hex                                         : {file_type : user, copyto : mtip/mtip_fw.hex}
+
+  #---------------------------------------
   files_sim_nozicsr:
   #---------------------------------------
     files        :
@@ -1338,7 +1350,7 @@ targets:
   #---------------------------------------
   sim_nozicsr_csr:
     << : *sim
-    description     : Without Zicsr - CSR instructions and MRET are NOPs, no interrupt (esw/nozicsr)
+    description     : Without Zicsr - CSR instructions, MRET and ECALL are NOPs, no interrupt (esw/nozicsr)
     filesets_append : [files_sim, files_sim_nozicsr]
     parameters      : [FIRMWARE_FILE=nozicsr/nozicsr.hex, ZICSR=false, VERBOSE=false]
 
@@ -1406,6 +1418,18 @@ targets:
     description     : ALU_WIDTH 8 - Interrupt (esw/irq)
     filesets_append : [files_sim, files_sim_irq]
     parameters      : [FIRMWARE_FILE=irq/irq_fw.hex, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_alu8_ecall:
+    << : *sim
+    description     : ALU_WIDTH 8 - Environment call exception (esw/ecall)
+    filesets_append : [files_sim, files_sim_ecall]
+    parameters      : [FIRMWARE_FILE=ecall/ecall_fw.hex, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_alu8_mtip:
+    << : *sim
+    description     : ALU_WIDTH 8 - Timer interrupt (esw/mtip)
+    filesets_append : [files_sim, files_sim_mtip]
+    parameters      : [FIRMWARE_FILE=mtip/mtip_fw.hex, ALU_WIDTH=8, VERBOSE=false]
 
   sim_alu8_act4_i_add_00:
     << : *sim
@@ -1562,6 +1586,24 @@ targets:
     description     : Interrupt - meip_i pending during the CSR instruction that clears / sets mstatus.MIE or mie.MEIE (esw/irq)
     filesets_append : [files_sim, files_sim_irq]
     parameters      : [FIRMWARE_FILE=irq/irq_fw.hex, VERBOSE=false]
+
+  #---------------------------------------
+  # Environment call : ECALL raises an exception (mcause 11, mepc = ecall)
+  #---------------------------------------
+  sim_ecall:
+    << : *sim
+    description     : Environment call - ECALL with mstatus.MIE 1 / 0 traps (mcause 11, mepc = address of the ecall), return after it (esw/ecall)
+    filesets_append : [files_sim, files_sim_ecall]
+    parameters      : [FIRMWARE_FILE=ecall/ecall_fw.hex, VERBOSE=false]
+
+  #---------------------------------------
+  # Timer interrupt : mtip_i driven by the program (tb_WardRV, C_MTIP_ADDR)
+  #---------------------------------------
+  sim_mtip:
+    << : *sim
+    description     : Timer interrupt - mtip_i masked by mie.MTIE, trap when MTIE is set (mcause 0x80000007), external interrupt first when both are pending (esw/mtip)
+    filesets_append : [files_sim, files_sim_mtip]
+    parameters      : [FIRMWARE_FILE=mtip/mtip_fw.hex, VERBOSE=false]
 
   #---------------------------------------
   # Debug unit : scenarios chosen at run time by the generic TESTS_LIST

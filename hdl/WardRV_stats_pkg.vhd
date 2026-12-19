@@ -14,6 +14,7 @@
 -- Date        Version  Author   Description
 -- 2026-11-17  1.1      mrosiere Add I_EBREAK and I_DRET
 -- 2026-12-19  1.2      mrosiere Description: used by WardRV_fsm (ISS removed)
+-- 2026-12-19  1.3      mrosiere Add I_ECALL
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -68,6 +69,7 @@ package WardRV_stats_pkg is
     I_CSRRSI,
     I_CSRRCI,
     I_MRET,
+    I_ECALL,
     I_EBREAK,
     I_DRET,
     I_UNKNOWN,
@@ -181,6 +183,7 @@ package body WardRV_stats_pkg is
     I_CSRRSI      => "CSRRSI  ",
     I_CSRRCI      => "CSRRCI  ",
     I_MRET        => "MRET    ",
+    I_ECALL       => "ECALL   ",
     I_EBREAK      => "EBREAK  ",
     I_DRET        => "DRET    ",
     
@@ -223,7 +226,7 @@ package body WardRV_stats_pkg is
              write(l, "PC=0x" & to_hstring(r.pc) & " NPC=0x" & to_hstring(r.npc) & " : " & INST_NAMES(r.inst_type) & " R" & integer'image(r.rd) & ", R" & integer'image(r.rs1) & ", R" & integer'image(r.rs2) & " (0x" & to_hstring(r.op1) & ", 0x" & to_hstring(r.op2) & ") = 0x" & to_hstring(r.res));
          when I_CSRRW | I_CSRRS | I_CSRRC | I_CSRRWI | I_CSRRSI | I_CSRRCI =>
              write(l, "PC=0x" & to_hstring(r.pc) & " NPC=0x" & to_hstring(r.npc) & " : " & INST_NAMES(r.inst_type) & " R" & integer'image(r.rd) & ", CSR=0x" & to_hstring(r.inst(31 downto 20)) & " = 0x" & to_hstring(r.res));
-         when I_MRET | I_EBREAK | I_DRET =>
+         when I_MRET | I_ECALL | I_EBREAK | I_DRET =>
              write(l, "PC=0x" & to_hstring(r.pc) & " NPC=0x" & to_hstring(r.npc) & " : " & INST_NAMES(r.inst_type));
          when others =>
              write(l, "PC=0x" & to_hstring(r.pc) & " NPC=0x" & to_hstring(r.npc) & " : " & INST_NAMES(r.inst_type));

@@ -1,0 +1,73 @@
+
+build/ecall.elf:     file format elf32-littleriscv
+
+
+Disassembly of section .text:
+
+80000000 <_start>:
+80000000:	802005b7          	lui	a1,0x80200
+80000004:	00100693          	li	a3,1
+80000008:	00b00913          	li	s2,11
+8000000c:	00000a13          	li	s4,0
+80000010:	00000a93          	li	s5,0
+80000014:	00000617          	auipc	a2,0x0
+80000018:	0a460613          	addi	a2,a2,164 # 800000b8 <handler>
+8000001c:	30561073          	csrw	mtvec,a2
+80000020:	00200f93          	li	t6,2
+80000024:	30046073          	csrsi	mstatus,8
+
+80000028 <ecall2>:
+80000028:	00000073          	ecall
+
+8000002c <ret2>:
+8000002c:	001a8a93          	addi	s5,s5,1
+80000030:	00100793          	li	a5,1
+80000034:	06fa1e63          	bne	s4,a5,800000b0 <fail>
+80000038:	06fa9c63          	bne	s5,a5,800000b0 <fail>
+8000003c:	060c9a63          	bnez	s9,800000b0 <fail>
+80000040:	00000817          	auipc	a6,0x0
+80000044:	fe880813          	addi	a6,a6,-24 # 80000028 <ecall2>
+80000048:	070b1463          	bne	s6,a6,800000b0 <fail>
+8000004c:	00002837          	lui	a6,0x2
+80000050:	88080813          	addi	a6,a6,-1920 # 1880 <MSTATUS_T1>
+80000054:	050b9e63          	bne	s7,a6,800000b0 <fail>
+80000058:	052c1c63          	bne	s8,s2,800000b0 <fail>
+8000005c:	300029f3          	csrr	s3,mstatus
+80000060:	00002837          	lui	a6,0x2
+80000064:	88880813          	addi	a6,a6,-1912 # 1888 <MSTATUS_MRET>
+80000068:	05099463          	bne	s3,a6,800000b0 <fail>
+8000006c:	00300f93          	li	t6,3
+80000070:	30047073          	csrci	mstatus,8
+
+80000074 <ecall3>:
+80000074:	00000073          	ecall
+80000078:	00200793          	li	a5,2
+8000007c:	02fa1a63          	bne	s4,a5,800000b0 <fail>
+80000080:	00000817          	auipc	a6,0x0
+80000084:	ff480813          	addi	a6,a6,-12 # 80000074 <ecall3>
+80000088:	030b1463          	bne	s6,a6,800000b0 <fail>
+8000008c:	00002837          	lui	a6,0x2
+80000090:	80080813          	addi	a6,a6,-2048 # 1800 <MSTATUS_T0>
+80000094:	010b9e63          	bne	s7,a6,800000b0 <fail>
+80000098:	012c1c63          	bne	s8,s2,800000b0 <fail>
+8000009c:	00400f93          	li	t6,4
+800000a0:	343029f3          	csrr	s3,mtval
+800000a4:	00099663          	bnez	s3,800000b0 <fail>
+
+800000a8 <pass>:
+800000a8:	00d5a023          	sw	a3,0(a1) # 80200000 <TOHOST_ADDR>
+800000ac:	0000006f          	j	800000ac <pass+0x4>
+
+800000b0 <fail>:
+800000b0:	01f5a023          	sw	t6,0(a1)
+800000b4:	0000006f          	j	800000b4 <fail+0x4>
+
+800000b8 <handler>:
+800000b8:	001a0a13          	addi	s4,s4,1
+800000bc:	34102b73          	csrr	s6,mepc
+800000c0:	30002bf3          	csrr	s7,mstatus
+800000c4:	34202c73          	csrr	s8,mcause
+800000c8:	000a8c93          	mv	s9,s5
+800000cc:	004b0293          	addi	t0,s6,4
+800000d0:	34129073          	csrw	mepc,t0
+800000d4:	30200073          	mret
