@@ -58,7 +58,8 @@
 --                               control, debug mode entry in each state
 -- 2026-12-19  1.16     mrosiere Comments (contract of the ALU sources,
 --                               alu_addr), alu_slice_en ; simulation checks
---                               (dbg_pc_we, source A of a shift)
+--                               (dbg_pc_we, source A of a shift) ; unused
+--                               signals removed
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -148,7 +149,6 @@ architecture behavioural of WardRV_fsm is
   signal state_is_fetch_decode      : std_logic;
   signal inst_ready                 : std_logic; -- S_FETCH_DECODE, the instruction arrives
   signal state_is_execute           : std_logic;
-  signal state_is_memory            : std_logic;
   signal state_is_writeback         : std_logic;
   signal state_is_trap              : std_logic;
   signal state_next_is_memory       : std_logic;
@@ -178,8 +178,6 @@ architecture behavioural of WardRV_fsm is
   -- Internal
   signal dmem_valid                 : std_logic;
   signal dmem_ready                 : std_logic;
-  signal dmem_be                    : std_logic_vector(3 downto 0);
-  signal dmem_addr                  : std_logic_vector(31 downto 0);
   signal dmem_rdata_r               : std_logic_vector(31 downto 0);
   signal dmem_ini                   : dmem_ini_t;
   signal dmem_tgt                   : dmem_tgt_t;
@@ -205,9 +203,6 @@ architecture behavioural of WardRV_fsm is
   signal alu_is_slt                 : std_logic;
   signal alu_sign                   : std_logic;
 
-  -- Report structure for logging
-  signal pending_report_r           : inst_t;
-
   -- Control signals decoded from the current instruction
   signal dec_imm_i                  : std_logic_vector(31 downto 0);
   signal dec_imm_s                  : std_logic_vector(31 downto 0);
@@ -221,7 +216,6 @@ architecture behavioural of WardRV_fsm is
   signal dec_rs2_addr               : std_logic_vector(4 downto 0);
   signal dec_rd_we                  : std_logic;
   signal dec_rd_src                 : rd_src_t;
-  signal dec_rs1_re                 : std_logic;
   signal dec_rs2_re                 : std_logic;
   signal dec_alu_op                 : alu_op_t;
   signal dec_alu_src_a_sel          : alu_src_a_sel_t;
@@ -252,7 +246,7 @@ architecture behavioural of WardRV_fsm is
   signal csr_rdata_core             : std_logic_vector(31 downto 0);
   signal csr_mtvec                  : std_logic_vector(31 downto 0);  
 
-  -- Trap Handling (Stubs for now)
+  -- Trap
   signal trap_valid                 : std_logic;
   signal trap                       : std_logic;
   signal trap_mirq                  : std_logic;
@@ -348,7 +342,7 @@ begin
     rs2_addr_o               => dec_rs2_addr,
     rd_we_o                  => dec_rd_we,
     rd_src_o                 => dec_rd_src,
-    rs1_re_o                 => dec_rs1_re,
+    rs1_re_o                 => open,  -- rs1 is read when the instruction arrives (WardRV_fsm_fetch)
     rs2_re_o                 => dec_rs2_re,
     alu_op_o                 => dec_alu_op,
     alu_src_a_sel_o          => dec_alu_src_a_sel,
@@ -434,7 +428,7 @@ begin
   trap       <= state_is_trap;
   trap_cause <= MCAUSE_BREAKPOINT when dbg_trap_bkpt = '1' else
                 MCAUSE_M_EXT_INT;
-  trap_pc    <= pc_r       ;--when trap_mirq = '1' else (others => '0');
+  trap_pc    <= pc_r;
 
   --------------------------------------------------------------------
   -- Register File Instance
@@ -631,8 +625,6 @@ begin
   );
 
   dmem_valid <= state_next_is_memory;
-  dmem_addr  <= dmem_ini.addr;
-  dmem_be    <= dmem_ini.be;
 
 
   --------------------------------------------------------------------
@@ -768,7 +760,6 @@ begin
   state_is_reset           <= '1' when state_r = S_RESET            else '0';
   state_is_fetch_decode    <= '1' when state_r = S_FETCH_DECODE     else '0';
   state_is_execute         <= '1' when state_r = S_EXECUTE          else '0';
-  state_is_memory          <= '1' when state_r = S_MEMORY           else '0';
   state_is_writeback       <= '1' when state_r = S_WRITEBACK        else '0';
   state_is_trap            <= '1' when state_r = S_TRAP             else '0';
 
