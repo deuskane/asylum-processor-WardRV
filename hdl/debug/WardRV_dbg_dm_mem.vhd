@@ -8,8 +8,10 @@
 -- Description:
 -- Debug memory of the Debug Module (execution-based debug, Debug Spec 1.0
 -- chapter 3.7.1 and appendix A.2) : what the hart executes and accesses in
--- debug mode at 0xFFFF_F800 (map in WardRV_debug_pkg). Combinational, no
--- wait state (ready = valid).
+-- debug mode at 0xFFFF_F800 (map in WardRV_debug_pkg). Synchronous : one
+-- wait state, the read data is registered and an access takes place in the
+-- cycle of ready (the core reads rs1 from the instruction that arrives : a
+-- combinational memory would close a loop through the ALU and the pc).
 --  * debug ROM (WardRV_dbg_rom_pkg, from esw/debug_rom/debug_rom.S)
 --  * GO / RESUME flags read by the ROM, HALTED / RESUMING strobes written
 --    by the ROM
@@ -24,6 +26,8 @@
 -- 2026-11-17  1.0      mrosiere Created
 -- 2026-12-18  1.1      mrosiere Byte writes (be) : data_be_o for the data
 --                               registers, strobes on byte 0 only
+-- 2026-12-19  1.2      mrosiere Synchronous : one wait state, read data
+--                               registered
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -42,8 +46,10 @@ entity WardRV_dbg_dm_mem is
    ;DATA_COUNT     : positive := 2                                -- Data registers
   );
   port (
+    clk_i          : in  std_logic
+   ;arst_b_i       : in  std_logic
     -- Hart (debug mode)
-    dbg_mem_ini_i  : in  dmem_ini_t
+   ;dbg_mem_ini_i  : in  dmem_ini_t
    ;dbg_mem_tgt_o  : out dmem_tgt_t
     -- From the Debug Module
    ;cmd_i          : in  std_logic_vector(32-1 downto 0)          -- command register
@@ -132,6 +138,9 @@ architecture rtl of WardRV_dbg_dm_mem is
   signal   wi          : natural range 0 to 2**(DBG_MEM_AWIDTH-2)-1;
   signal   write       : std_logic;
   signal   abstract    : dbg_words_t(0 to DBG_ABSTRACT_SIZE-1);
+  signal   rdata       : std_logic_vector(32-1 downto 0);
+  signal   rdata_r     : std_logic_vector(32-1 downto 0);
+  signal   ready_r     : std_logic;
 
 begin  -- architecture rtl
 
@@ -139,7 +148,7 @@ begin  -- architecture rtl
     report "WardRV_dbg_dm_mem : the debug ROM overlaps HALTED" severity failure;
 
   wi       <= to_integer(unsigned(dbg_mem_ini_i.addr(DBG_MEM_AWIDTH-1 downto 2)));
-  write    <= dbg_mem_ini_i.valid and dbg_mem_ini_i.we;
+  write    <= dbg_mem_ini_i.valid and dbg_mem_ini_i.we and ready_r;  -- In the cycle of ready
   abstract <= abstract_program(cmd_i);
 
   -----------------------------------------------------------------------------
@@ -147,33 +156,49 @@ begin  -- architecture rtl
   -----------------------------------------------------------------------------
   process(all)
   begin
-    dbg_mem_tgt_o.rdata <= (others => '0');
+    rdata <= (others => '0');
     if    wi < DBG_ROM_CONTENT'length
     then
-      dbg_mem_tgt_o.rdata    <= DBG_ROM_CONTENT(wi);
+      rdata    <= DBG_ROM_CONTENT(wi);
     elsif wi = WI_GO
     then
-      dbg_mem_tgt_o.rdata(0) <= go_i;
+      rdata(0) <= go_i;
     elsif wi = WI_RESUME
     then
-      dbg_mem_tgt_o.rdata(0) <= resume_i;
+      rdata(0) <= resume_i;
     elsif wi >= WI_ABSTRACT and wi < WI_ABSTRACT + DBG_ABSTRACT_SIZE
     then
-      dbg_mem_tgt_o.rdata    <= abstract(wi - WI_ABSTRACT);
+      rdata    <= abstract(wi - WI_ABSTRACT);
     elsif wi >= WI_PROGBUF  and wi < WI_PROGBUF  + PROGBUF_SIZE
     then
-      dbg_mem_tgt_o.rdata    <= progbuf_i(wi - WI_PROGBUF);
+      rdata    <= progbuf_i(wi - WI_PROGBUF);
     elsif wi  = WI_PROGBUF  + PROGBUF_SIZE
     then
       -- Implicit ebreak after the program buffer
-      dbg_mem_tgt_o.rdata    <= EBREAK;
+      rdata    <= EBREAK;
     elsif wi >= WI_DATA     and wi < WI_DATA     + DATA_COUNT
     then
-      dbg_mem_tgt_o.rdata    <= data_i(wi - WI_DATA);
+      rdata    <= data_i(wi - WI_DATA);
     end if;
   end process;
 
-  dbg_mem_tgt_o.ready <= dbg_mem_ini_i.valid;
+  -- One wait state : ready the cycle after the request (the request is held
+  -- until ready), with the data read at its address
+  process(clk_i, arst_b_i)
+  begin
+    if arst_b_i = '0'
+    then
+      ready_r <= '0';
+      rdata_r <= (others => '0');
+    elsif rising_edge(clk_i)
+    then
+      ready_r <= dbg_mem_ini_i.valid and not ready_r;
+      rdata_r <= rdata;
+    end if;
+  end process;
+
+  dbg_mem_tgt_o.ready <= ready_r;
+  dbg_mem_tgt_o.rdata <= rdata_r;
   dbg_mem_tgt_o.err   <= '0';
 
   -----------------------------------------------------------------------------

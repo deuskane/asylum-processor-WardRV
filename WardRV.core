@@ -66,9 +66,15 @@ CAPI=2:
 # 2026-12-19  1.8.4    mrosiere fsm : S_BRANCH_DECISION removed, the target of
 #                               a taken branch is computed in S_WRITEBACK (a
 #                               branch takes 5 cycles instead of 6)
+# 2026-12-19  1.8.5    mrosiere fsm : instruction request in the cycle that
+#                               writes the pc, S_FETCH_DECODE (rs1 read from
+#                               the instruction that arrives), S_DEBUG : 3
+#                               cycles per instruction, synchronous
+#                               instruction memory ; debug memory : one wait
+#                               state
 #-----------------------------------------------------------------------------
 
-name        : asylum:processor:WardRV:1.8.4
+name        : asylum:processor:WardRV:1.8.5
 description : WardRV - Academic RISCV processor
 
 #=========================================

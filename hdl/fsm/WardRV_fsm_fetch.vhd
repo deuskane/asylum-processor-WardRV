@@ -12,6 +12,8 @@
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026-04-06  1.0      mrosiere Created
+-- 2026-12-19  1.1      mrosiere Request not registered : it goes out in the
+--                               cycle before S_FETCH_DECODE
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
@@ -26,7 +28,7 @@ entity WardRV_fsm_fetch is
     arst_b_i        : in  std_logic;
 
     -- Control from FSM
-    imem_valid_i    : in  std_logic;                     -- FSM requests a new fetch
+    imem_valid_i    : in  std_logic;                     -- Request (until the instruction is ready)
     pc_i            : in  std_logic_vector(31 downto 0); -- Address to fetch from
     
     -- Status to FSM
@@ -40,43 +42,23 @@ entity WardRV_fsm_fetch is
 end entity WardRV_fsm_fetch;
 
 architecture behavioural of WardRV_fsm_fetch is
-  -- Internal register to track the active request on the bus.
-  -- In many bus protocols, the 'valid' signal must remain stable until 'ready' is received.
-  signal imem_valid_r : std_logic;
 begin
 
-  --------------------------------------------------------------------
-  -- Bus Interface Mapping
-  --------------------------------------------------------------------
-  -- We directly drive the address from the PC.
+  -- The request goes out in the cycle before S_FETCH_DECODE (the cycle that
+  -- writes the pc), and is held until the instruction is ready
   imem_ini_o.addr  <= pc_i;
-  imem_ini_o.valid <= imem_valid_r;
-  
-  -- Expose the memory ready signal to the FSM so it knows when to transition states.
+  imem_ini_o.valid <= imem_valid_i;
   imem_ready_o     <= imem_tgt_i.ready;
 
-  --------------------------------------------------------------------
-  -- Request Logic & Instruction Latch
-  --------------------------------------------------------------------
-  -- This process manages the lifecycle of a fetch request.
+  -- Instruction register
   process(clk_i, arst_b_i)
   begin
     if arst_b_i = '0' then
-      imem_valid_r <= '0';
       inst_r_o     <= (others => '0');
-      
     elsif rising_edge(clk_i) then
-      -- Sync the internal valid register with the FSM's request.
-      imem_valid_r <= imem_valid_i;
-
-      -- Data Capture (The "Latch"):
-      -- We capture the data only when both the master (this module) and 
-      -- the slave (memory) agree that the bus transaction is valid and ready.
-      -- This is the standard "valid/ready" handshake pattern.
-      if (imem_valid_r = '1') and (imem_tgt_i.ready = '1') then
+      if imem_valid_i = '1' and imem_tgt_i.ready = '1' then
         inst_r_o <= imem_tgt_i.inst;
       end if;
-      
     end if;
   end process;
 

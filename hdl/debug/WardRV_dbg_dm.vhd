@@ -45,6 +45,7 @@
 -- 2026-12-17  1.2      mrosiere Generic RV32E : x16 to x31 do not exist
 -- 2026-12-18  1.3      mrosiere Data registers written byte by byte (be of the
 --                               debug memory)
+-- 2026-12-19  1.4      mrosiere Debug memory with one wait state
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -434,7 +435,9 @@ begin  -- architecture rtl
     ,DATA_COUNT      => DATA_COUNT
     )
     port map
-    (dbg_mem_ini_i   => dbg_mem_ini_i
+    (clk_i           => clk_i
+    ,arst_b_i        => arst_b_i
+    ,dbg_mem_ini_i   => dbg_mem_ini_i
     ,dbg_mem_tgt_o   => dbg_mem_tgt_o
     ,cmd_i           => cmd_r
     ,progbuf_i       => progbuf_r

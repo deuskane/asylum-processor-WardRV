@@ -15,10 +15,15 @@
 -- Date        Version  Author   Description
 -- 2026-02-01  1.0      mrosiere Created
 -- 2026-11-20  1.1      mrosiere ALU source B : 2 bits (RS2, IMM, IMM_4, CSR)
+-- 2026-12-19  1.2      mrosiere Function reads_rs1 (decoder, and the FSM reads
+--                               rs1 when the instruction arrives)
 -------------------------------------------------------------------------------
 
 library ieee;
 use     ieee.std_logic_1164.all;
+
+library asylum;
+use     asylum.RV_pkg.all;
 
 package WardRV_decode_pkg is
 
@@ -53,4 +58,32 @@ package WardRV_decode_pkg is
   constant RD_SRC_PC_PLUS4 : std_logic_vector(1 downto 0) := "10"; -- JAL, JALR
   constant RD_SRC_CSR      : std_logic_vector(1 downto 0) := "11"; -- CSR instructions
 
+  -- '1' when the instruction reads rs1 : JALR, branches, loads, stores, the
+  -- arithmetic and logic instructions, CSRRW / CSRRS / CSRRC (with Zicsr). In
+  -- the others (LUI, AUIPC, JAL, CSR immediate forms ...) the bits 19..15 are
+  -- not a register.
+  function reads_rs1(inst : std_logic_vector(31 downto 0); zicsr : boolean) return std_logic;
+
 end package;
+
+package body WardRV_decode_pkg is
+
+  function reads_rs1(inst : std_logic_vector(31 downto 0); zicsr : boolean) return std_logic is
+    constant opcode : bit_vector(6 downto 0) := to_bitvector(inst( 6 downto  0));
+    constant funct3 : bit_vector(2 downto 0) := to_bitvector(inst(14 downto 12));
+  begin
+    case opcode is
+      when OPC_JALR | OPC_BRANCH | OPC_LOAD | OPC_STORE | OPC_OP_IMM | OPC_OP =>
+        return '1';
+      when OPC_SYSTEM =>
+        if zicsr and (funct3 = F3_CSRRW or funct3 = F3_CSRRS or funct3 = F3_CSRRC)
+        then
+          return '1';
+        end if;
+        return '0';
+      when others =>
+        return '0';
+    end case;
+  end function;
+
+end package body;
