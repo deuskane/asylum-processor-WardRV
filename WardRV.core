@@ -79,9 +79,11 @@ CAPI=2:
 #                               debug unit (debug bus answer selected by the
 #                               request), alu slice_en_o, comments, simulation
 #                               checks, unused signals removed, README
+# 2026-12-19  1.8.8    mrosiere ISS removed (WardRV_iss, tb_WardRV_iss, generic
+#                               MODEL of tb_WardRV)
 #-----------------------------------------------------------------------------
 
-name        : asylum:processor:WardRV:1.8.7
+name        : asylum:processor:WardRV:1.8.8
 description : WardRV - Academic RISCV processor
 
 #=========================================
