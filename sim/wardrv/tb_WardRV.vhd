@@ -19,6 +19,8 @@
 -- 2026-12-19  1.2      mrosiere mtip_i written by the program at C_MTIP_ADDR
 -- 2026-12-19  1.3      mrosiere Instruction fetch : mem.fetch (a word never
 --                               written is a NOP)
+-- 2026-12-19  1.4      mrosiere TEST_ENV "BENCH" : console and PASS / FAIL of
+--                               ACT4, counters of cycles and instructions
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -47,7 +49,7 @@ entity tb_WardRV is
     ZICSR          : boolean := true;  -- Zicsr
     ALU_WIDTH      : positive := 32;   -- Bits computed by the ALU per cycle
     SHIFT_STEP     : positive := 32;   -- Bits shifted per cycle
-    TEST_ENV       : string  := "ACT3" -- Options: "ACT3" (tohost + signature), "ACT3_RV32E" (the same, other address of tohost), "ACT4" (self-checking)
+    TEST_ENV       : string  := "ACT3" -- Options: "ACT3" (tohost + signature), "ACT3_RV32E" (the same, other address of tohost), "ACT4" (self-checking), "BENCH" (benchmarks : ACT4 console and PASS / FAIL, counters)
   );
 end tb_WardRV;
 
@@ -55,15 +57,29 @@ architecture rtl of tb_WardRV is
 
   -- Test environment
   constant C_IS_ACT4    : boolean := TEST_ENV = "ACT4";
+  constant C_IS_BENCH   : boolean := TEST_ENV = "BENCH";
+  -- Console and PASS / FAIL (else tohost)
+  constant C_CONSOLE    : boolean := C_IS_ACT4 or C_IS_BENCH;
   constant C_TOHOST     : std_logic_vector(31 downto 0) := sel(TEST_ENV = "ACT3_RV32E", C_RV32E_TOHOST_ADDR, C_TOHOST_ADDR);
   constant C_BASE_ADDR  : std_logic_vector(31 downto 0) := sel(C_IS_ACT4, C_ACT4_FIRMWARE_ADDR, C_FIRMWARE_ADDR);
   -- A narrow ALU (ALU_WIDTH < 32) takes more cycles per instruction
-  constant C_TIMEOUT    : time    := sel(C_IS_ACT4, C_ACT4_SIM_TIMEOUT, C_SIM_TIMEOUT  ) * (32 / ALU_WIDTH);
+  constant C_TIMEOUT    : time    := sel(C_IS_BENCH, C_BENCH_SIM_TIMEOUT, sel(C_IS_ACT4, C_ACT4_SIM_TIMEOUT, C_SIM_TIMEOUT)) * (32 / ALU_WIDTH);
 
   -- Same word (a store of an 8-bit ALU core : one request per byte)
   function word_eq(a, b : std_logic_vector(31 downto 0)) return boolean is
   begin
     return a(31 downto 2) = b(31 downto 2);
+  end function;
+
+  -- The string s contains the string pattern
+  function contains(s, pattern : string) return boolean is
+  begin
+    for i in s'low to s'high - pattern'length + 1 loop
+      if s(i to i + pattern'length - 1) = pattern then
+        return true;
+      end if;
+    end loop;
+    return false;
   end function;
 
   -- Signals
@@ -147,8 +163,13 @@ begin
     variable v_mtip    : std_logic := '0';
     variable v_mtip_we : boolean   := false;
     variable v_words   : natural;
+    -- BENCH : counters, the value read is latched by the access to byte 0
+    -- (a core with an 8-bit ALU reads a word byte by byte)
+    variable v_cycles  : unsigned(31 downto 0) := (others => '0');
+    variable v_instret : unsigned(31 downto 0) := (others => '0');
+    variable v_counter : std_logic_vector(31 downto 0) := (others => '0');
   begin
-    assert TEST_ENV = "ACT3" or TEST_ENV = "ACT3_RV32E" or TEST_ENV = "ACT4"
+    assert TEST_ENV = "ACT3" or TEST_ENV = "ACT3_RV32E" or TEST_ENV = "ACT4" or TEST_ENV = "BENCH"
       report "Unknown TEST_ENV " & TEST_ENV severity failure;
 
     log(ID_LOG_HDR, "Starting the memory model");
@@ -172,8 +193,14 @@ begin
       imem_tgt.ready <= '0';
       dmem_tgt.ready  <= '0';
       
+      v_cycles := v_cycles + 1;
+
       -- Handle Instruction Fetch
       if imem_ini.valid = '1' then
+        -- One instruction per request (still valid the cycle after the acknowledge)
+        if imem_tgt.ready = '0' then
+          v_instret := v_instret + 1;
+        end if;
         -- meip_i / mtip_i written by the previous instruction : pending from
         -- this fetch
         if v_meip_we then
@@ -196,8 +223,8 @@ begin
       if dmem_ini.valid = '1' then
         if dmem_ini.we = '1' then
           -- Write
-          if C_IS_ACT4 and word_eq(dmem_ini.addr, C_ACT4_HALT_ADDR) then
-            -- ACT4 : self-checking test, RVMODEL_HALT_PASS/FAIL
+          if C_CONSOLE and word_eq(dmem_ini.addr, C_ACT4_HALT_ADDR) then
+            -- ACT4 : self-checking test, RVMODEL_HALT_PASS/FAIL (BENCH : the same)
             mem.write(dmem_ini.addr, dmem_ini.wdata, dmem_ini.be);
             if dmem_ini.be(3) = '0' then
               null;
@@ -207,8 +234,10 @@ begin
               alert(TB_ERROR, "ACT4: TEST FAILED");
             end if;
             sim_end <= dmem_ini.be(3) = '1';
-          elsif C_IS_ACT4 and dmem_ini.addr = C_ACT4_CONSOLE_ADDR then
-            -- ACT4 : RVMODEL_IO_WRITE_STR, print each line
+          elsif C_CONSOLE and dmem_ini.addr = C_ACT4_CONSOLE_ADDR then
+            -- ACT4 : RVMODEL_IO_WRITE_STR, print each line. BENCH : a line
+            -- with "ERROR" fails the test, but the 10 s rule of CoreMark,
+            -- which can not hold in simulation
             -- The request is still valid the cycle after the acknowledge : take it once
             v_char := character'val(to_integer(unsigned(dmem_ini.wdata(7 downto 0))));
             if dmem_tgt.ready = '1' then
@@ -218,14 +247,17 @@ begin
                 log(ID_SEQUENCER, "DUT: ");
               else
                 log(ID_SEQUENCER, "DUT: " & v_console.all);
+                if C_IS_BENCH and contains(v_console.all, "ERROR") and not contains(v_console.all, "10 secs") then
+                  alert(TB_ERROR, "BENCH: error reported by the program");
+                end if;
                 deallocate(v_console);
               end if;
             elsif v_char /= CR then
               write(v_console, v_char);
             end if;
-          elsif not C_IS_ACT4 and word_eq(dmem_ini.addr, C_TOHOST) and dmem_ini.be(3) = '0' then
+          elsif not C_CONSOLE and word_eq(dmem_ini.addr, C_TOHOST) and dmem_ini.be(3) = '0' then
             mem.write(dmem_ini.addr, dmem_ini.wdata, dmem_ini.be);
-          elsif not C_IS_ACT4 and word_eq(dmem_ini.addr, C_TOHOST) then
+          elsif not C_CONSOLE and word_eq(dmem_ini.addr, C_TOHOST) then
             mem.write(dmem_ini.addr, dmem_ini.wdata, dmem_ini.be);
             if mem.read(dmem_ini.addr) = C_TOHOST_DATA_OK then
               log(ID_LOG_HDR, "ACT3: TEST PASSED");
@@ -262,6 +294,12 @@ begin
         else
           -- Read
           v_rdata := mem.read(dmem_ini.addr);
+          if C_IS_BENCH and (word_eq(dmem_ini.addr, C_CYCLE_ADDR) or word_eq(dmem_ini.addr, C_INSTRET_ADDR)) then
+            if dmem_ini.addr(1 downto 0) = "00" then
+              v_counter := std_logic_vector(v_cycles) when word_eq(dmem_ini.addr, C_CYCLE_ADDR) else std_logic_vector(v_instret);
+            end if;
+            v_rdata := v_counter;
+          end if;
           if VERBOSE then
             log(ID_BFM, "Load  @ 0x" & to_hstring(dmem_ini.addr) & " : 0x" & to_hstring(v_rdata));
           end if;
