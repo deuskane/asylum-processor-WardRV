@@ -5,7 +5,14 @@
 -- File       : WardRV_fsm_alu.vhd
 -- Author     : Mathieu Rosiere
 -------------------------------------------------------------------------------
--- Description: 
+-- Description: Multi-cycle ALU of WardRV_fsm. It computes ALU_WIDTH bits
+-- per cycle (a slice) : an operation takes 32 / ALU_WIDTH cycles, the low
+-- slice first (carry), the high slice first for SRL / SRA (bits shifted in
+-- from above). A shift moves SHIFT_STEP bits at most per pass of the slices :
+-- a longer shift makes more passes (the source of the next pass is the
+-- result of the previous one, kept by WardRV_fsm in alu_res_r). done_o marks
+-- the last cycle of the operation. With ALU_WIDTH = SHIFT_STEP = 32 the ALU
+-- has no register : one cycle, done_o is always '1'.
 -------------------------------------------------------------------------------
 -- Copyright (c) 2026
 -------------------------------------------------------------------------------
@@ -22,34 +29,19 @@
 --                               (shamt_i), the shifter is only that wide
 -- 2026-12-18  1.5      mrosiere Generic ALU_WIDTH : one slice per cycle, carry
 --                               and shifted bits linked between the slices
+-- 2026-12-19  1.6      mrosiere Multi-cycle ALU : the slices (counter, carry,
+--                               shifted bits, zero flag) and the passes of a
+--                               shift are inside the ALU, done_o at the end
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
-use     ieee.numeric_std.all;
-
-library asylum;
-use     asylum.math_pkg.all;
 
 package WardRV_fsm_alu_pkg is
   -- ALU_CLR : bit clear, res = src_b and not src_a (CSRRC / CSRRCI)
   type alu_op_t is (ALU_ADD, ALU_SUB,ALU_SLL, ALU_SLT, ALU_SLTU, ALU_XOR, ALU_SRL, ALU_SRA, ALU_OR, ALU_AND, ALU_CLR
                     --, ALU_PASS_B
                     );
-
-  -- Bits of the shift amount of a cycle : 0 to SHIFT_STEP (0 to 31 for 32)
-  function shamt_width(shift_step : positive) return positive;
 end package WardRV_fsm_alu_pkg;
-
-package body WardRV_fsm_alu_pkg is
-  function shamt_width(shift_step : positive) return positive is
-  begin
-    if shift_step >= 32 then
-      return 5;
-    else
-      return log2(shift_step) + 1;
-    end if;
-  end function;
-end package body WardRV_fsm_alu_pkg;
 
 library ieee;
 use     ieee.std_logic_1164.all;
@@ -58,38 +50,51 @@ use     ieee.numeric_std.all;
 library asylum;
 use     asylum.WardRV_fsm_alu_pkg.all;
 use     asylum.logic_pkg.all;
+use     asylum.math_pkg.all;
 
 entity WardRV_fsm_alu is
   generic (
     ALU_WIDTH  : positive := 32; -- Bits computed per cycle (8 or 32)
-    SHIFT_STEP : positive := 32  -- Largest shift of a cycle (1, 2, 4, 8, 16 or 32, at most ALU_WIDTH)
+    SHIFT_STEP : positive := 32  -- Largest shift of a pass (1, 2, 4, 8, 16 or 32), limited to ALU_WIDTH
   );
   port (
-    -- One slice of the operands (ALU_WIDTH < 32 : WardRV_fsm presents the
-    -- slices one after the other, the low one first, the high one first for
-    -- SRL / SRA)
-    src_a_i : in  std_logic_vector(ALU_WIDTH-1 downto 0);
-    src_b_i : in  std_logic_vector(ALU_WIDTH-1 downto 0);
-    shamt_i : in  std_logic_vector(shamt_width(SHIFT_STEP)-1 downto 0); -- Shift amount (src_b(4:0), or a part of it : see WardRV_fsm)
-    op_i    : in  alu_op_t;
-    -- Link between the slices : '1' on the first slice (carry in = subtraction,
-    -- bits shifted in = 0 or the sign for SRA), else the carry and the bits
-    -- shifted out of the previous slice
-    first_i : in  std_logic;
-    cin_i   : in  std_logic;
-    link_i  : in  std_logic_vector(SHIFT_STEP-1 downto 0);
-    cout_o  : out std_logic;
-    link_o  : out std_logic_vector(SHIFT_STEP-1 downto 0);
-    res_o   : out std_logic_vector(ALU_WIDTH-1 downto 0);
-    zero_o  : out std_logic; -- res_o = 0 (this slice)
-    -- Flags of the high slice
-    sign_o  : out std_logic; -- signed   (src_a < src_b), every op but ALU_ADD
-    carry_o : out std_logic  -- unsigned (src_a < src_b) (borrow), every op but ALU_ADD
+    clk_i    : in  std_logic;
+    arst_b_i : in  std_logic;
+
+    -- '1' : the operation goes on in the next cycle (next slice, next pass) ;
+    -- '0' : the next operation starts with its first slice
+    run_i    : in  std_logic;
+    op_i     : in  alu_op_t;
+    src_a_i  : in  std_logic_vector(31 downto 0);
+    src_b_i  : in  std_logic_vector(31 downto 0);  -- A shift : the amount in src_b_i(4:0)
+
+    -- Result : slice idx_o of the result, in this cycle
+    res_o    : out std_logic_vector(ALU_WIDTH-1 downto 0);
+    idx_o    : out natural range 0 to 32/ALU_WIDTH-1;
+    done_o   : out std_logic; -- Last cycle of the operation (last slice of the last pass)
+
+    -- Flags of the whole operation, valid with done_o
+    zero_o   : out std_logic; -- result = 0
+    sign_o   : out std_logic; -- signed   (src_a < src_b), every op but ALU_ADD
+    carry_o  : out std_logic  -- unsigned (src_a < src_b) (borrow), every op but ALU_ADD
   );
 end entity WardRV_fsm_alu;
 
 architecture behavioural of WardRV_fsm_alu is
-  constant W        : positive := ALU_WIDTH;
+  constant W         : positive := ALU_WIDTH;
+  constant NB_SLICES : positive := 32 / ALU_WIDTH;
+  -- A pass of a shift moves the bits of a slice to the next one at most
+  constant STEP      : positive := minimum(SHIFT_STEP, ALU_WIDTH);
+
+  -- Bits of the shift amount of a pass : 0 to STEP (0 to 31 for 32)
+  function shamt_width return positive is
+  begin
+    if STEP >= 32 then
+      return 5;
+    end if;
+    return log2(STEP) + 1;
+  end function;
+
   -- Bits shifted in : from the previous slice, or one copy of the fill bit
   -- with one slice (the signed shift copies it)
   function link_bits return positive is
@@ -97,9 +102,27 @@ architecture behavioural of WardRV_fsm_alu is
     if ALU_WIDTH = 32 then
       return 1;
     end if;
-    return SHIFT_STEP;
+    return STEP;
   end function;
-  constant L        : positive := link_bits;
+  constant L         : positive := link_bits;
+
+  -- Slices
+  signal slice_r    : natural range 0 to NB_SLICES-1;      -- Cycle of the pass
+  signal slice_idx  : natural range 0 to NB_SLICES-1;      -- Slice computed in this cycle
+  signal first      : std_logic;                            -- First slice of a pass
+  signal last       : std_logic;                            -- Last slice of a pass
+  signal a          : std_logic_vector(W-1 downto 0);       -- The slices of src_a_i and src_b_i
+  signal b          : std_logic_vector(W-1 downto 0);
+  signal cout_r     : std_logic;                            -- Carry of the previous slice
+  signal link_out   : std_logic_vector(STEP-1 downto 0);    -- Bits that leave this slice
+  signal link_r     : std_logic_vector(STEP-1 downto 0);    -- Bits that left the previous slice
+  signal zero_all   : std_logic;                            -- The slices of the result are zero
+  signal zero_r     : std_logic;
+
+  -- Passes of a shift
+  signal is_shift   : std_logic;
+  signal shamt      : std_logic_vector(shamt_width-1 downto 0); -- Shift amount of this pass
+  signal busy       : std_logic;                            -- The shift needs another pass
 
   -- One adder for ADD, SUB, SLT and SLTU : src_a - src_b = src_a + not src_b + 1
   signal sub        : std_logic;                            -- '1' : subtraction
@@ -112,40 +135,137 @@ architecture behavioural of WardRV_fsm_alu is
   signal link       : std_logic_vector(L-1 downto 0);       -- Bits shifted in
   signal link_in    : std_logic_vector(L-1 downto 0);       -- link, bit-reversed for SLL
   signal shift_in   : std_logic_vector(W-1 downto 0);       -- src_a, bit-reversed for SLL
-  signal shift_word : std_logic_vector(L+W-1 downto 0);   -- link above src_a
+  signal shift_word : std_logic_vector(L+W-1 downto 0);     -- link above src_a
   signal shifted    : std_logic_vector(L+W-1 downto 0);
   signal res        : std_logic_vector(W-1 downto 0);
 begin
 
-  assert SHIFT_STEP <= ALU_WIDTH
-    report "WardRV_fsm_alu : SHIFT_STEP must not exceed ALU_WIDTH"
+  assert ALU_WIDTH = 8 or ALU_WIDTH = 32
+    report "WardRV_fsm_alu : ALU_WIDTH must be 8 or 32"
     severity failure;
 
+  assert SHIFT_STEP = 1 or SHIFT_STEP = 2 or SHIFT_STEP = 4 or SHIFT_STEP = 8 or SHIFT_STEP = 16 or SHIFT_STEP = 32
+    report "WardRV_fsm_alu : SHIFT_STEP must be 1, 2, 4, 8, 16 or 32"
+    severity failure;
+
+  --------------------------------------------------------------------
+  -- Slices : one per cycle, the low one first, the high one first for
+  -- SRL / SRA. The carry, the bits shifted out and the zero flag of a
+  -- slice are kept for the next one.
+  --------------------------------------------------------------------
+  slice_idx <= NB_SLICES-1 - slice_r when op_i = ALU_SRL or op_i = ALU_SRA else slice_r;
+  first     <= '1' when slice_r = 0           else '0';
+  last      <= '1' when slice_r = NB_SLICES-1 else '0';
+
+  process(all)
+  begin
+    a <= src_a_i(W-1 downto 0);
+    b <= src_b_i(W-1 downto 0);
+    for i in 0 to NB_SLICES-1 loop
+      if i = slice_idx then
+        a <= src_a_i(W*i+W-1 downto W*i);
+        b <= src_b_i(W*i+W-1 downto W*i);
+      end if;
+    end loop;
+  end process;
+
+  zero_all  <= (zero_r or first) when unsigned(res) = 0 else '0';
+
+  gen_slices_1 : if NB_SLICES = 1
+  generate
+    slice_r <= 0;
+    cout_r  <= '0';
+    link_r  <= (others => '0');
+    zero_r  <= '1';
+  end generate gen_slices_1;
+
+  gen_slices_n : if NB_SLICES > 1
+  generate
+    process(clk_i, arst_b_i)
+    begin
+      if arst_b_i = '0' then
+        slice_r <= 0;
+        cout_r  <= '0';
+        link_r  <= (others => '0');
+        zero_r  <= '0';
+      elsif rising_edge(clk_i) then
+        if run_i = '1' then
+          slice_r <= (slice_r + 1) mod NB_SLICES;
+        else
+          slice_r <= 0;
+        end if;
+        cout_r  <= sum(W);
+        link_r  <= link_out;
+        zero_r  <= zero_all;
+      end if;
+    end process;
+  end generate gen_slices_n;
+
+  --------------------------------------------------------------------
+  -- Passes of a shift : at most STEP bits per pass, the rest in the next
+  -- passes ; one pass with STEP = 32 (the barrel shifter).
+  --------------------------------------------------------------------
+  is_shift <= '1' when op_i = ALU_SLL or op_i = ALU_SRL or op_i = ALU_SRA else '0';
+
+  gen_shift_1pass : if STEP = 32
+  generate
+    shamt <= src_b_i(4 downto 0);
+    busy  <= '0';
+  end generate gen_shift_1pass;
+
+  gen_shift_npass : if STEP < 32
+  generate
+    signal rem_bits   : unsigned(4 downto 0);  -- Bits left to shift (this pass included)
+    signal rem_bits_r : unsigned(4 downto 0);
+    signal again_r    : std_logic;             -- Second pass or after
+  begin
+    rem_bits <= rem_bits_r when again_r = '1' else unsigned(src_b_i(4 downto 0));
+    -- min(rem_bits, STEP)
+    shamt    <= std_logic_vector(resize(rem_bits, shamt'length)) when rem_bits <= STEP else
+                std_logic_vector(to_unsigned(STEP, shamt'length));
+    busy     <= run_i and is_shift when rem_bits > STEP else '0';
+
+    process(clk_i, arst_b_i)
+    begin
+      if arst_b_i = '0' then
+        rem_bits_r <= (others => '0');
+        again_r    <= '0';
+      elsif rising_edge(clk_i) then
+        if last = '1' then  -- End of a pass
+          rem_bits_r <= rem_bits - resize(unsigned(shamt), 5);
+          again_r    <= busy;
+        end if;
+      end if;
+    end process;
+  end generate gen_shift_npass;
+
+  --------------------------------------------------------------------
+  -- One slice : the adder, the shifter and the logic operations
+  --------------------------------------------------------------------
   sub  <= '0' when op_i = ALU_ADD else '1';
-  cin  <= sub when first_i = '1' or ALU_WIDTH = 32 else cin_i;
-  sum  <= unsigned('0' & src_a_i) + unsigned('0' & (src_b_i xor sub)) + cin;
+  cin  <= sub when first = '1' else cout_r;
+  sum  <= unsigned('0' & a) + unsigned('0' & (b xor sub)) + cin;
 
   -- No carry out of the subtraction : borrow, unsigned less-than
   lt_u <= not sum(W);
   -- Signed less-than : the sign of src_a when the signs differ (the
   -- difference may overflow), else the sign of the difference
-  lt_s <= src_a_i(W-1) when src_a_i(W-1) /= src_b_i(W-1) else sum(W-1);
+  lt_s <= a(W-1) when a(W-1) /= b(W-1) else sum(W-1);
 
-  -- One shifter : an arithmetic right shift of link & src_a (by L bits at
+  -- One shifter : an arithmetic right shift of link & a (by L bits at
   -- most : the copies of the top bit of link never reach the result).
   -- SRL : link is 0 above src_a(31) ; SRA : the sign of src_a ; between two
   -- slices, the bits of the slice above. SLL uses a << n = reverse(reverse(a)
   -- >> n) : link holds the bits of the slice below.
-  fill     <= src_a_i(W-1) when op_i = ALU_SRA else '0';
-  link     <= (others => fill) when first_i = '1' or ALU_WIDTH = 32 else link_i(L-1 downto 0);  -- One slice : always the first
-  link_in  <= reverse_bits(link)    when op_i = ALU_SLL else link;
-  shift_in <= reverse_bits(src_a_i) when op_i = ALU_SLL else src_a_i;
+  fill       <= a(W-1) when op_i = ALU_SRA else '0';
+  link       <= (others => fill) when first = '1' else link_r(L-1 downto 0);  -- One slice : always the first
+  link_in    <= reverse_bits(link) when op_i = ALU_SLL else link;
+  shift_in   <= reverse_bits(a)    when op_i = ALU_SLL else a;
   shift_word <= link_in & shift_in;
-  shifted    <= std_logic_vector(shift_right(signed(shift_word), to_integer(unsigned(shamt_i))));
+  shifted    <= std_logic_vector(shift_right(signed(shift_word), to_integer(unsigned(shamt))));
 
-  -- To the next slice : the carry, and the bits that leave this slice
-  cout_o   <= sum(W);
-  link_o   <= src_a_i(W-1 downto W-SHIFT_STEP) when op_i = ALU_SLL else src_a_i(SHIFT_STEP-1 downto 0);
+  -- To the next slice : the bits that leave this slice
+  link_out   <= a(W-1 downto W-STEP) when op_i = ALU_SLL else a(STEP-1 downto 0);
 
   process(all)
   begin
@@ -157,18 +277,20 @@ begin
       when ALU_SLT    => res(0) <= lt_s;
       when ALU_SLTU   => res(0) <= lt_u;
       when ALU_SLL    => res    <= reverse_bits(shifted(W-1 downto 0));
-      when ALU_XOR    => res    <= src_a_i xor src_b_i;
+      when ALU_XOR    => res    <= a xor b;
       when ALU_SRL |
            ALU_SRA    => res    <= shifted(W-1 downto 0);
-      when ALU_OR     => res    <= src_a_i or  src_b_i;
-      when ALU_AND    => res    <= src_a_i and src_b_i;
-      when ALU_CLR    => res    <= src_b_i and not src_a_i;
-      --when ALU_PASS_B => res    <= src_b_i;
+      when ALU_OR     => res    <= a or  b;
+      when ALU_AND    => res    <= a and b;
+      when ALU_CLR    => res    <= b and not a;
+      --when ALU_PASS_B => res    <= b;
     end case;
   end process;
 
   res_o   <= res;
-  zero_o  <= '1' when unsigned(res) = 0 else '0';
+  idx_o   <= slice_idx;
+  done_o  <= last and not busy;
+  zero_o  <= zero_all;
   sign_o  <= lt_s;
   carry_o <= lt_u;
 
