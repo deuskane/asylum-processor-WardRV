@@ -81,9 +81,11 @@ CAPI=2:
 #                               checks, unused signals removed, README
 # 2026-12-19  1.8.8    mrosiere ISS removed (WardRV_iss, tb_WardRV_iss, generic
 #                               MODEL of tb_WardRV)
+# 2026-12-19  1.8.9    mrosiere ECALL (environment call exception) ; machine
+#                               timer interrupt (timer_interrupt_i)
 #-----------------------------------------------------------------------------
 
-name        : asylum:processor:WardRV:1.8.8
+name        : asylum:processor:WardRV:1.8.9
 description : WardRV - Academic RISCV processor
 
 #=========================================
