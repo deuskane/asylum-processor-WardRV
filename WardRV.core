@@ -75,9 +75,13 @@ CAPI=2:
 # 2026-12-19  1.8.6    mrosiere fsm_alu : multi-cycle ALU (slices and passes
 #                               of a shift inside the ALU, done_o), RTL
 #                               equivalent, same area and cycles
+# 2026-12-19  1.8.7    mrosiere review of 1.8.6 : no combinational loop with the
+#                               debug unit (debug bus answer selected by the
+#                               request), alu slice_en_o, comments, simulation
+#                               checks, unused signals removed, README
 #-----------------------------------------------------------------------------
 
-name        : asylum:processor:WardRV:1.8.6
+name        : asylum:processor:WardRV:1.8.7
 description : WardRV - Academic RISCV processor
 
 #=========================================
