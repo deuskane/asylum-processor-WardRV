@@ -63,9 +63,12 @@ CAPI=2:
 #                               computes one slice per cycle ; 8 bits : data
 #                               accesses byte by byte, no dmem2sbi ; debug
 #                               memory : byte writes
+# 2026-12-19  1.8.4    mrosiere fsm : S_BRANCH_DECISION removed, the target of
+#                               a taken branch is computed in S_WRITEBACK (a
+#                               branch takes 5 cycles instead of 6)
 #-----------------------------------------------------------------------------
 
-name        : asylum:processor:WardRV:1.8.3
+name        : asylum:processor:WardRV:1.8.4
 description : WardRV - Academic RISCV processor
 
 #=========================================
