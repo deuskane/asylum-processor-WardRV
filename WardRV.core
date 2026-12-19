@@ -79,9 +79,11 @@ CAPI=2:
 #                               debug unit (debug bus answer selected by the
 #                               request), alu slice_en_o, comments, simulation
 #                               checks, unused signals removed, README
+# 2026-12-19  1.8.8    mrosiere ISS removed (WardRV_iss, tb_WardRV_iss, generic
+#                               MODEL of tb_WardRV)
 #-----------------------------------------------------------------------------
 
-name        : asylum:processor:WardRV:1.8.7
+name        : asylum:processor:WardRV:1.8.8
 description : WardRV - Academic RISCV processor
 
 #=========================================
@@ -100,10 +102,6 @@ filesets:
       # Bridge
       - hdl/bridge/dmem2sbi.vhd
       - hdl/bridge/imem2sbi.vhd
-
-      # Instruction Set Simulator
-      - hdl/iss/WardRV_iss_pkg.vhd
-      - hdl/iss/WardRV_iss.vhd
 
       # Debug unit (RISC-V Debug Spec 1.0)
       - hdl/debug/WardRV_dbg_dtm.vhd
@@ -159,7 +157,6 @@ filesets:
       - sim/common/tb_WardRV_pkg.vhd
       - sim/common/tb_WardRV_mem_pkg.vhd
       - sim/wardrv/tb_WardRV.vhd
-      - sim/wardrv/tb_WardRV_iss.vhd
       - esw/testcase/firmware.hex                                    : {file_type : user, copyto : firmware.hex}
 
     file_type    : vhdlSource-2008

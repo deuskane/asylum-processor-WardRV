@@ -16,6 +16,7 @@
 -- 2026-11-22  1.2      mrosiere JTAG records moved to asylum.jtag_pkg
 --                               (asylum-debug-jtag)
 -- 2026-11-23  1.3      mrosiere vote : majority of three buses (TMR)
+-- 2026-12-19  1.4      mrosiere Component of WardRV_iss removed (ISS removed)
 -------------------------------------------------------------------------------
 
 library IEEE;
@@ -57,42 +58,6 @@ package WardRV_pkg is
   function vote (i0, i1, i2 : imem_tgt_t) return imem_tgt_t;
   function vote (i0, i1, i2 : dmem_ini_t) return dmem_ini_t;
   function vote (i0, i1, i2 : dmem_tgt_t) return dmem_tgt_t;
-
--- [COMPONENT_INSERT][BEGIN]
-component WardRV_iss is
-  -- =====[ Parameters ]==========================
-  generic (
-    
-     RESET_ADDR        : std_logic_vector(32-1 downto 0) := (others => '0')
-     --IT_ADDR           : std_logic_vector(32-1 downto 0) := (others => '0');
-     --BIG_ENDIAN        : boolean          := false;
-     --DM_ENABLE         : boolean          := true;
-     --DEBUG             : boolean          := false
-     );
-  -- =====[ Interfaces ]==========================
-  port (
-    clk_i             : in  std_logic;
-    arst_b_i          : in  std_logic;
-
-    -- Instructions
-    imem_ini_o       : out   imem_ini_t;
-    imem_tgt_i       : in    imem_tgt_t;
-    
-    -- Bus
-    dmem_ini_o       : out   dmem_ini_t;
-    dmem_tgt_i       : in    dmem_tgt_t
-
-    ---- To/From IT Ctrl
-    --it_val_i         : in    std_logic;
-    --it_ack_o         : out   std_logic;
---
-    ---- JTAG
-    --jtag_ini_i       : in    jtag_ini_t;
-    --jtag_tgt_o       : out   jtag_tgt_t
-    );
-end component WardRV_iss;
-
--- [COMPONENT_INSERT][END]
 
 end WardRV_pkg;
 
