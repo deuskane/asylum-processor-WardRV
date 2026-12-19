@@ -1,11 +1,12 @@
 -------------------------------------------------------------------------------
--- Title      : WardRV ISS Testbench
+-- Title      : WardRV Testbench
 -- Project    : 
 -------------------------------------------------------------------------------
 -- File       : tb_WardRV.vhd
 -- Author     : Mathieu Rosiere
 -------------------------------------------------------------------------------
--- Description: Testbench for WardRV ISS (Instruction Set Simulator)
+-- Description: Testbench of WardRV_fsm: firmware in a sparse memory model,
+--              end of test by tohost (ACT3) or PASS / FAIL (ACT4)
 -------------------------------------------------------------------------------
 -- Copyright (c) 2026
 -------------------------------------------------------------------------------
@@ -13,6 +14,8 @@
 -- Date        Version  Author   Description
 -- 2026-12-17  1.0      mrosiere RV32E, ZICSR, sparse memory (tb_WardRV_mem_pkg), TEST_ENV
 --                               ACT3_RV32E (first line of this history)
+-- 2026-12-19  1.1      mrosiere WardRV_iss removed: generic MODEL removed,
+--                               WardRV_fsm always
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -23,7 +26,6 @@ use     std.textio.all;
 library asylum;
 use     asylum.WardRV_pkg.all;
 use     asylum.RV_pkg.all;
-use     asylum.WardRV_iss_pkg.all;
 
 library uvvm_util;
 context uvvm_util.uvvm_util_context;
@@ -38,11 +40,10 @@ entity tb_WardRV is
     SIGNATURE_FILE : string  := "";
     GOLDEN_FILE    : string  := "";
     VERBOSE        : boolean := false;
-    RV32E          : boolean := false; -- RV32E core (16 registers), MODEL FSM only
-    ZICSR          : boolean := true;  -- Zicsr, MODEL FSM only
-    ALU_WIDTH      : positive := 32;   -- Bits computed by the ALU per cycle, MODEL FSM only
-    SHIFT_STEP     : positive := 32;   -- Bits shifted per cycle, MODEL FSM only
-    MODEL          : string  := "FSM"; -- Options: "ISS", "FSM"
+    RV32E          : boolean := false; -- RV32E core (16 registers)
+    ZICSR          : boolean := true;  -- Zicsr
+    ALU_WIDTH      : positive := 32;   -- Bits computed by the ALU per cycle
+    SHIFT_STEP     : positive := 32;   -- Bits shifted per cycle
     TEST_ENV       : string  := "ACT3" -- Options: "ACT3" (tohost + signature), "ACT3_RV32E" (the same, other address of tohost), "ACT4" (self-checking)
   );
 end tb_WardRV;
@@ -80,7 +81,7 @@ architecture rtl of tb_WardRV is
     variable l    : line;
     variable addr : unsigned(31 downto 0) := C_SIGNATURE;
   begin
-    log(ID_LOG_HDR, "ISS: Dump Signature to " & file_name);
+    log(ID_LOG_HDR, "Dump Signature to " & file_name);
     while addr < C_SIGNATURE_END loop
       write    (l, to_hstring(mem.read(std_logic_vector(addr))));
       writeline(f, l);
@@ -88,7 +89,7 @@ architecture rtl of tb_WardRV is
     end loop;
   end procedure;
 
-  -- ISS Interface
+  -- Core interfaces
   signal imem_ini : imem_ini_t;
   signal imem_tgt : imem_tgt_t;
   signal dmem_ini  : dmem_ini_t;
@@ -110,44 +111,25 @@ begin
     wait;
   end process;
 
-  g_ISS : if MODEL = "ISS" generate
-    dut : entity asylum.WardRV_iss
-      generic map (
-        HARTID     => C_HARTID,
-        RESET_ADDR => C_BASE_ADDR,
-        VERBOSE    => true
-      )
-      port map (
-        clk_i      => clk_i,
-        arst_b_i   => arst_b_i,
-        imem_ini_o => imem_ini,
-        imem_tgt_i => imem_tgt,
-        dmem_ini_o  => dmem_ini,
-        dmem_tgt_i  => dmem_tgt
-      );
-  end generate g_ISS;
-
-  g_FSM : if MODEL = "FSM" generate
-    dut : entity asylum.WardRV_fsm
-      generic map (
-        HARTID     => C_HARTID,
-        RESET_ADDR => C_BASE_ADDR,
-        RV32E      => RV32E,
-        ZICSR      => ZICSR,
-        ALU_WIDTH  => ALU_WIDTH,
-        SHIFT_STEP => SHIFT_STEP,
-        VERBOSE    => true
-      )
-      port map (
-        clk_i      => clk_i,
-        arst_b_i   => arst_b_i,
-        imem_ini_o => imem_ini,
-        imem_tgt_i => imem_tgt,
-        dmem_ini_o  => dmem_ini,
-        dmem_tgt_i  => dmem_tgt,
-        meip_i     => meip
-      );
-  end generate g_FSM;
+  dut : entity asylum.WardRV_fsm
+    generic map (
+      HARTID     => C_HARTID,
+      RESET_ADDR => C_BASE_ADDR,
+      RV32E      => RV32E,
+      ZICSR      => ZICSR,
+      ALU_WIDTH  => ALU_WIDTH,
+      SHIFT_STEP => SHIFT_STEP,
+      VERBOSE    => true
+    )
+    port map (
+      clk_i      => clk_i,
+      arst_b_i   => arst_b_i,
+      imem_ini_o => imem_ini,
+      imem_tgt_i => imem_tgt,
+      dmem_ini_o => dmem_ini,
+      dmem_tgt_i => dmem_tgt,
+      meip_i     => meip
+    );
 
   -- Memory Responder
   p_mem : process
@@ -161,7 +143,7 @@ begin
     assert TEST_ENV = "ACT3" or TEST_ENV = "ACT3_RV32E" or TEST_ENV = "ACT4"
       report "Unknown TEST_ENV " & TEST_ENV severity failure;
 
-    log(ID_LOG_HDR, "Starting ISS Execution Loop");
+    log(ID_LOG_HDR, "Starting the memory model");
 
     log(ID_LOG_HDR, "Load data from " & FIRMWARE_FILE);
     v_words := mem.load(FIRMWARE_FILE, C_BASE_ADDR);
@@ -233,9 +215,9 @@ begin
           elsif not C_IS_ACT4 and word_eq(dmem_ini.addr, C_TOHOST) then
             mem.write(dmem_ini.addr, dmem_ini.wdata, dmem_ini.be);
             if mem.read(dmem_ini.addr) = C_TOHOST_DATA_OK then
-              log(ID_LOG_HDR, "ISS: TEST PASSED");
+              log(ID_LOG_HDR, "ACT3: TEST PASSED");
             else
-              alert(TB_ERROR, "ISS: TEST FAILED (tohost = 0x" & to_hstring(mem.read(dmem_ini.addr)) & ")");
+              alert(TB_ERROR, "ACT3: TEST FAILED (tohost = 0x" & to_hstring(mem.read(dmem_ini.addr)) & ")");
             end if;
             
             if SIGNATURE_FILE /= "" then
@@ -280,7 +262,7 @@ begin
     report_global_ctrl(VOID);
     enable_log_msg(ALL_MESSAGES);
     
-    log(ID_LOG_HDR, "Starting Simulation of WardRV (ISS Only)");
+    log(ID_LOG_HDR, "Starting Simulation of WardRV");
 
     -- Wait for reset deassertion
     wait until arst_b_i = '1';

@@ -101,10 +101,6 @@ filesets:
       - hdl/bridge/dmem2sbi.vhd
       - hdl/bridge/imem2sbi.vhd
 
-      # Instruction Set Simulator
-      - hdl/iss/WardRV_iss_pkg.vhd
-      - hdl/iss/WardRV_iss.vhd
-
       # Debug unit (RISC-V Debug Spec 1.0)
       - hdl/debug/WardRV_dbg_dtm.vhd
       - hdl/debug/WardRV_dbg_dmi_cdc.vhd
@@ -159,7 +155,6 @@ filesets:
       - sim/common/tb_WardRV_pkg.vhd
       - sim/common/tb_WardRV_mem_pkg.vhd
       - sim/wardrv/tb_WardRV.vhd
-      - sim/wardrv/tb_WardRV_iss.vhd
       - esw/testcase/firmware.hex                                    : {file_type : user, copyto : firmware.hex}
 
     file_type    : vhdlSource-2008

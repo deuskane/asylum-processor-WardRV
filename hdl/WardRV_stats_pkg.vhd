@@ -5,13 +5,15 @@
 -- File       : WardRV_stats_pkg.vhd
 -- Author     : Mathieu Rosiere
 -------------------------------------------------------------------------------
--- Description: Statistics class for WardRV ISS
+-- Description: Instruction types, trace (print_inst) and statistics of
+--              WardRV_fsm (VERBOSE)
 -------------------------------------------------------------------------------
 -- Copyright (c) 2026
 -------------------------------------------------------------------------------
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026-11-17  1.1      mrosiere Add I_EBREAK and I_DRET
+-- 2026-12-19  1.2      mrosiere Description: used by WardRV_fsm (ISS removed)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -261,7 +263,7 @@ package body WardRV_stats_pkg is
         v_open := true;
       end if;
 
-      report "--- WardRV ISS Statistics ---";
+      report "--- WardRV Statistics ---";
       for i in inst_type_t loop
         if stats_v(I_TOTAL) > 0 then
           v_ratio := (real(stats_v(i)) * 100.0) / real(stats_v(I_TOTAL));

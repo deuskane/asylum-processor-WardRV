@@ -175,7 +175,7 @@ package body tb_WardRV_pkg is
     variable v_sig_addr : integer;
     variable v_wdata    : std_logic_vector(31 downto 0);
   begin
-    log(ID_LOG_HDR, "ISS: Dump Signature to " & file_name);
+    log(ID_LOG_HDR, "Dump Signature to " & file_name);
 
     file_open(f_sig, file_name, write_mode);
     v_sig_addr := to_integer(unsigned(start_addr));
@@ -251,7 +251,7 @@ package body tb_WardRV_pkg is
 
     if v_addr >= 0 and v_addr < mem'length - 3 then
       if verbose then
-        log(ID_BFM, "ISS Store @ 0x" & to_hstring(addr) & " : 0x" & to_hstring(wdata) & " (be:" & to_string(be) & ")");
+        log(ID_BFM, "Store @ 0x" & to_hstring(addr) & " : 0x" & to_hstring(wdata) & " (be:" & to_string(be) & ")");
       end if;
       if be(0) = '1' then mem(v_addr)   <= character'val(to_integer(unsigned(wdata(7 downto 0)))); end if;
       if be(1) = '1' then mem(v_addr+1) <= character'val(to_integer(unsigned(wdata(15 downto 8)))); end if;
@@ -259,7 +259,7 @@ package body tb_WardRV_pkg is
       if be(3) = '1' then mem(v_addr+3) <= character'val(to_integer(unsigned(wdata(31 downto 24)))); end if;
     else
       if verbose then
-        log(ID_BFM, "ISS Access Out of Bounds @ 0x" & to_hstring(addr));
+        log(ID_BFM, "Access Out of Bounds @ 0x" & to_hstring(addr));
       end if;
     end if;
   end procedure;
@@ -283,12 +283,12 @@ package body tb_WardRV_pkg is
       rdata(23 downto 16) := std_logic_vector(to_unsigned(character'pos(mem(v_addr+2)), 8));
       rdata(31 downto 24) := std_logic_vector(to_unsigned(character'pos(mem(v_addr+3)), 8));
       if verbose then
-        log(ID_BFM, "ISS Load  @ 0x" & to_hstring(addr) & " : 0x" & to_hstring(rdata));
+        log(ID_BFM, "Load  @ 0x" & to_hstring(addr) & " : 0x" & to_hstring(rdata));
       end if;
     else
       rdata := (others => '0');
       if verbose then
-        log(ID_BFM, "ISS Access Out of Bounds @ 0x" & to_hstring(addr));
+        log(ID_BFM, "Access Out of Bounds @ 0x" & to_hstring(addr));
       end if;
     end if;
   end procedure;
