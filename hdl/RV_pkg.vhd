@@ -15,6 +15,8 @@
 -- 2026-03-21  1.1      mrosiere Updated with new instruction types and names
 -- 2026-11-17  1.2      mrosiere Add DRET, trigger and debug CSR addresses,
 --                               I-type / S-type instruction encoders
+-- 2026-12-19  1.3      mrosiere mcause values of the breakpoint exception and
+--                               of the machine external interrupt
 -------------------------------------------------------------------------------
 
 library IEEE;
@@ -161,6 +163,10 @@ package RV_pkg is
   constant CSR_MCAUSE     : std_logic_vector(11 downto 0) := x"342";
   constant CSR_MTVAL      : std_logic_vector(11 downto 0) := x"343";
   constant CSR_MIP        : std_logic_vector(11 downto 0) := x"344";
+
+  -- mcause values : Interrupt (bit 31) and Exception Code
+  constant MCAUSE_BREAKPOINT : std_logic_vector(31 downto 0) := x"00000003"; -- Exception 3 : breakpoint
+  constant MCAUSE_M_EXT_INT  : std_logic_vector(31 downto 0) := x"8000000B"; -- Interrupt 11 : machine external interrupt
 
   -- Trigger Module (Debug Spec, Sdtrig)
   constant CSR_TSELECT    : std_logic_vector(11 downto 0) := x"7A0";
