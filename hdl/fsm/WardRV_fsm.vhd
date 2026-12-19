@@ -47,7 +47,12 @@
 --                               instruction arrives (synchronous instruction
 --                               memory)
 -- 2026-12-19  1.15     mrosiere Multi-cycle ALU : slices and passes of a shift
---                               in WardRV_fsm_alu (alu_done, alu_idx)
+--                               in WardRV_fsm_alu (alu_done, alu_be)
+--                               Review : constants aligned, trap causes in
+--                               RV_pkg, rs1 of the instruction that arrives
+--                               from WardRV_fsm_fetch (no imem_tgt in
+--                               WardRV_fsm), default values first in the ALU
+--                               control, debug mode entry in each state
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -103,10 +108,10 @@ entity WardRV_fsm is
 end entity WardRV_fsm;
 
 architecture behavioural of WardRV_fsm is
-  constant C_IMM_4 : std_logic_vector(31 downto 0) := (2 => '1', others => '0');
+  constant C_IMM_4   : std_logic_vector(31 downto 0) := (2 => '1', others => '0');
 
   -- ALU slices : ALU_WIDTH bits per cycle (see WardRV_fsm_alu)
-  constant NB_SLICES : positive := 32 / ALU_WIDTH;
+  constant NB_SLICES : positive                      := 32 / ALU_WIDTH;
   subtype  slice_t   is std_logic_vector(ALU_WIDTH-1 downto 0);
 
   -- v with its high slice replaced by top : the result of an operation when
@@ -149,8 +154,11 @@ architecture behavioural of WardRV_fsm is
   signal branch_taken_r_we          : std_logic;
   signal branch_taken_r             : std_logic;
 
-  -- Current Instruction
-  signal inst_r                     : std_logic_vector(31 downto 0);
+  -- Current Instruction (WardRV_fsm_fetch : instruction register, rs1 of the
+  -- instruction that arrives)
+  signal inst                       : std_logic_vector(31 downto 0);
+  signal fetch_rs1_re               : std_logic;
+  signal fetch_rs1_addr             : std_logic_vector(4 downto 0);
 
   signal imem_ini                   : imem_ini_t;
   signal imem_tgt                   : imem_tgt_t;
@@ -181,8 +189,8 @@ architecture behavioural of WardRV_fsm is
   signal alu_src_b                  : std_logic_vector(31 downto 0);
   signal alu_op                     : alu_op_t;
   signal alu_run                    : std_logic;  -- The ALU goes on in the next cycle (S_EXECUTE, S_WRITEBACK)
-  signal alu_res                    : slice_t;    -- Slice alu_idx of the result
-  signal alu_idx                    : natural range 0 to NB_SLICES-1;
+  signal alu_res                    : slice_t;    -- One slice of the result
+  signal alu_be                     : std_logic_vector(NB_SLICES-1 downto 0); -- Slice enable of alu_res (one-hot)
   signal alu_done                   : std_logic;  -- Last cycle of the operation
   signal alu_carry                  : std_logic;
   signal alu_zero                   : std_logic;
@@ -276,6 +284,9 @@ begin
   -- Encapsulates the complexity of the instruction bus handshake.
   --------------------------------------------------------------------
   inst_fetch : entity asylum.WardRV_fsm_fetch
+  generic map (
+    ZICSR        => ZICSR
+  )
   port map (
     clk_i        => clk_i,
     arst_b_i     => arst_b_i,
@@ -284,7 +295,9 @@ begin
     imem_valid_i => imem_valid,
     pc_i         => imem_addr,
     imem_ready_o => imem_ready,
-    inst_r_o     => inst_r,
+    inst_o       => inst,
+    rs1_re_o     => fetch_rs1_re,
+    rs1_addr_o   => fetch_rs1_addr,
 
     -- Physical Interface
     imem_ini_o   => imem_ini,
@@ -296,11 +309,13 @@ begin
   -- (S_WRITEBACK : next pc, S_TRAP : mtvec), and is held in S_FETCH_DECODE
   -- until the instruction is ready. The instruction memory is synchronous
   -- (the instruction comes one cycle after the request at the earliest) :
-  -- rs1 is read from the instruction that arrives. A debug mode entry / exit changes the pc and
-  -- the debug mode at once : the request waits for S_DEBUG (the debug mode
-  -- selects the memory).
+  -- rs1 is read from the instruction that arrives (fetch_rs1_*, bypass of
+  -- the instruction register in WardRV_fsm_fetch). A debug mode entry / exit
+  -- changes the pc and the debug mode at once : the request waits for
+  -- S_DEBUG (the debug mode selects the memory).
   imem_addr  <= pc_r_next when pc_r_we = '1' else pc_r;
-  imem_rdata <= inst_r;
+  imem_rdata <= inst;
+  inst_ready <= state_is_fetch_decode and imem_ready;  -- The instruction arrives
   
   --------------------------------------------------------------------
   -- Decoder Instance
@@ -312,7 +327,7 @@ begin
     ZICSR                    => ZICSR
   )
   port map (
-    inst_i                   => inst_r,
+    inst_i                   => inst,
     imm_i_o                  => dec_imm_i,
     imm_s_o                  => dec_imm_s,
     imm_b_o                  => dec_imm_b,
@@ -409,8 +424,8 @@ begin
   -- breakpoint exception of the debug unit goes to S_TRAP from S_EXECUTE.
   trap_valid <= trap_mirq and not dbg_irq_mask;
   trap       <= state_is_trap;
-  trap_cause <= x"00000003" when dbg_trap_bkpt = '1' else -- Breakpoint
-                x"8000000B";                              -- External Interrupt
+  trap_cause <= MCAUSE_BREAKPOINT when dbg_trap_bkpt = '1' else
+                MCAUSE_M_EXT_INT;
   trap_pc    <= pc_r       ;--when trap_mirq = '1' else (others => '0');
 
   --------------------------------------------------------------------
@@ -429,11 +444,10 @@ begin
                       alu_res_r; --when dec_rd_src = RD_SRC_ALU      else
                       
   -- One read port : rs1 when the instruction arrives (S_FETCH_DECODE, from
-  -- the memory : inst_r is written at the end of this cycle, kept in
-  -- alu_res_r), rs2 after it (S_EXECUTE, and the data of a store in S_MEMORY)
-  inst_ready       <= state_is_fetch_decode and imem_ready;
-  rs_re            <= reads_rs1(imem_tgt.inst, ZICSR) and imem_ready when state_is_fetch_decode = '1' else dec_rs2_re;
-  rs_addr          <= imem_tgt.inst(19 downto 15)                   when state_is_fetch_decode = '1' else dec_rs2_addr;
+  -- WardRV_fsm_fetch, kept in alu_res_r), rs2 after it (S_EXECUTE, and the
+  -- data of a store in S_MEMORY)
+  rs_re            <= fetch_rs1_re   when state_is_fetch_decode = '1' else dec_rs2_re;
+  rs_addr          <= fetch_rs1_addr when state_is_fetch_decode = '1' else dec_rs2_addr;
 
   inst_regfile : entity asylum.WardRV_fsm_regfile
   generic map (
@@ -459,18 +473,21 @@ begin
   -- branch comparison, and general arithmetic/logic operations).
   process(all)
   begin
+    -- Default : ALU sources and operation of the instruction (S_EXECUTE,
+    -- S_MEMORY ...)
+    alu_op        <= dec_alu_op;
+    alu_src_a_sel <= dec_alu_src_a_sel;
+    alu_src_b_sel <= dec_alu_src_b_sel;
 
     case state_r is
       -- Writeback : ALU computes the next pc, every result of the instruction
       -- is already in alu_res_r. PC + 4 (also the link address of JAL /
       -- JALR), or pc + immediate for a taken branch (no link to write)
       when S_WRITEBACK =>
-        if dec_is_branch = '1' and branch_taken_r = '1'
+        -- PC + 4, except for a taken branch (the default : ALU_ADD,
+        -- ALU_SRC_A_PC, ALU_SRC_B_IMM)
+        if dec_is_branch = '0' or branch_taken_r = '0'
         then
-          alu_op        <= dec_alu_op;          -- ALU_ADD, ALU_SRC_A_PC, ALU_SRC_B_IMM
-          alu_src_a_sel <= dec_alu_src_a_sel;
-          alu_src_b_sel <= dec_alu_src_b_sel;
-        else
           alu_op        <= ALU_ADD;
           alu_src_a_sel <= ALU_SRC_A_PC;
           alu_src_b_sel <= ALU_SRC_B_IMM_4;
@@ -484,18 +501,10 @@ begin
           alu_op        <= ALU_SUB;
           alu_src_a_sel <= ALU_SRC_A_RS1;
           alu_src_b_sel <= ALU_SRC_B_RS2;
-        else
-          alu_op        <= dec_alu_op;
-          alu_src_a_sel <= dec_alu_src_a_sel;
-          alu_src_b_sel <= dec_alu_src_b_sel;
         end if;
 
-      -- Normal Execution (S_FETCH_DECODE, S_MEMORY): ALU sources and operation determined by instruction type
-      when others => 
-        alu_op        <= dec_alu_op;
-        alu_src_a_sel <= dec_alu_src_a_sel;
-        alu_src_b_sel <= dec_alu_src_b_sel;
-
+      when others =>
+        null;
     end case;
   end process;
 
@@ -535,7 +544,7 @@ begin
     src_a_i  => alu_src_a,
     src_b_i  => alu_src_b,
     res_o    => alu_res,
-    idx_o    => alu_idx,
+    be_o     => alu_be,
     done_o   => alu_done,
     zero_o   => alu_zero,
     sign_o   => alu_sign,
@@ -565,7 +574,7 @@ begin
           alu_res_r <= (0 => alu_res(0), others => '0');
         else
           for i in 0 to NB_SLICES-1 loop
-            if i = alu_idx then
+            if alu_be(i) = '1' then
               alu_res_r(ALU_WIDTH*i+ALU_WIDTH-1 downto ALU_WIDTH*i) <= alu_res;
             end if;
           end loop;
@@ -724,7 +733,7 @@ begin
       then
         -- ALU_WIDTH < 32 : pc + 4, one slice per cycle of S_WRITEBACK
         for i in 0 to NB_SLICES-1 loop
-          if i = alu_idx then
+          if alu_be(i) = '1' then
             pc_r(ALU_WIDTH*i+ALU_WIDTH-1 downto ALU_WIDTH*i) <= alu_res;
           end if;
         end loop;
@@ -756,15 +765,23 @@ begin
     -- never depends on imem_ready)
     imem_valid   <= '0';
 
+    -- Debug mode entry / exit (dbg_pc_we, pc <= dbg_pc) : only at the end of
+    -- S_RESET, S_EXECUTE (the instruction is abandoned), S_WRITEBACK and
+    -- S_TRAP. It goes to S_DEBUG : the instruction request waits for the
+    -- new debug mode, which selects the memory.
     case state_r is
       -- Reset state: Initialize PC and transition to Fetch
       when S_RESET =>
-        state_r_next <= S_FETCH_DECODE;
-        imem_valid   <= '1';
+        if dbg_pc_we = '1' then
+          state_r_next <= S_DEBUG;
+        else
+          state_r_next <= S_FETCH_DECODE;
+          imem_valid   <= '1';
+        end if;
 
       -- S_FETCH_DECODE: wait for the instruction (requested in the previous
       -- cycle). When it arrives, rs1 is read (kept in alu_res_r) and the
-      -- instruction is written in inst_r : S_EXECUTE.
+      -- instruction is written in the instruction register : S_EXECUTE.
       when S_FETCH_DECODE =>
         imem_valid   <= '1';
         if imem_ready = '1' then
@@ -776,7 +793,7 @@ begin
           if alu_done = '0' then
               state_r_next <= S_EXECUTE;
           -- Debug : the instruction is abandoned, trap (breakpoint exception)
-          -- or debug mode entry / exit (pc <= dbg_pc)
+          -- or debug mode entry / exit
           elsif dbg_exception = '1' then
               state_r_next <= S_TRAP;
           elsif dbg_pc_we = '1' then
@@ -801,13 +818,21 @@ begin
           state_r_next <= S_WRITEBACK;
         elsif trap_valid = '1' then
           state_r_next <= S_TRAP;
+        elsif dbg_pc_we = '1' then   -- Halt / single step after the instruction
+          state_r_next <= S_DEBUG;
         else
           state_r_next <= S_FETCH_DECODE;
           imem_valid   <= '1';
         end if;
+
+      -- S_TRAP : pc <= mtvec
       when S_TRAP =>
-        state_r_next <= S_FETCH_DECODE;
-        imem_valid   <= '1';
+        if dbg_pc_we = '1' then      -- Halt / single step after the trap
+          state_r_next <= S_DEBUG;
+        else
+          state_r_next <= S_FETCH_DECODE;
+          imem_valid   <= '1';
+        end if;
 
       -- S_DEBUG: after a debug mode entry / exit (rare), the instruction
       -- request goes out with the new pc and the new debug mode
@@ -817,13 +842,6 @@ begin
 
       when others =>
     end case;
-
-    -- Debug mode entry / exit at the end of S_RESET, S_WRITEBACK or S_TRAP
-    -- (pc <= dbg_pc) : S_DEBUG (S_EXECUTE goes there as well)
-    if dbg_pc_we = '1' then
-      state_r_next <= S_DEBUG;
-      imem_valid   <= '0';
-    end if;
   end process;
 
   process(clk_i, arst_b_i)

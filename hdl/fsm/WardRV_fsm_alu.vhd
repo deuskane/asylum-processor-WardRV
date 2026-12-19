@@ -10,8 +10,8 @@
 -- slice first (carry), the high slice first for SRL / SRA (bits shifted in
 -- from above). A shift moves SHIFT_STEP bits at most per pass of the slices :
 -- a longer shift makes more passes (the source of the next pass is the
--- result of the previous one, kept by WardRV_fsm in alu_res_r). done_o marks
--- the last cycle of the operation. With ALU_WIDTH = SHIFT_STEP = 32 the ALU
+-- result of the previous one, kept by WardRV_fsm in alu_res_r). be_o gives
+-- the slice of res_o, done_o marks the last cycle of the operation. With ALU_WIDTH = SHIFT_STEP = 32 the ALU
 -- has no register : one cycle, done_o is always '1'.
 -------------------------------------------------------------------------------
 -- Copyright (c) 2026
@@ -31,7 +31,8 @@
 --                               and shifted bits linked between the slices
 -- 2026-12-19  1.6      mrosiere Multi-cycle ALU : the slices (counter, carry,
 --                               shifted bits, zero flag) and the passes of a
---                               shift are inside the ALU, done_o at the end
+--                               shift are inside the ALU, done_o at the end,
+--                               be_o : slice enable of res_o
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
@@ -54,28 +55,28 @@ use     asylum.math_pkg.all;
 
 entity WardRV_fsm_alu is
   generic (
-    ALU_WIDTH  : positive := 32;                             -- Bits computed per cycle (8 or 32)
-    SHIFT_STEP : positive := 32                              -- Largest shift of a pass (1, 2, 4, 8, 16 or 32), limited to ALU_WIDTH
+    ALU_WIDTH  : positive := 32;                                -- Bits computed per cycle (8 or 32)
+    SHIFT_STEP : positive := 32                                 -- Largest shift of a pass (1, 2, 4, 8, 16 or 32), limited to ALU_WIDTH
   );
   port (
-    clk_i      : in  std_logic;                              -- Clock
-    arst_b_i   : in  std_logic;                              -- Asynchronous reset, active low
+    clk_i      : in  std_logic;                                 -- Clock
+    arst_b_i   : in  std_logic;                                 -- Asynchronous reset, active low
 
     -- Operation
-    run_i      : in  std_logic;                              -- '1' : the operation goes on in the next cycle (next slice, next pass), '0' : the next one starts
-    op_i       : in  alu_op_t;                               -- Operation
-    src_a_i    : in  std_logic_vector(31 downto 0);          -- Operand A
-    src_b_i    : in  std_logic_vector(31 downto 0);          -- Operand B (a shift : the amount in src_b_i(4:0))
+    run_i      : in  std_logic;                                 -- '1' : the operation goes on in the next cycle (next slice, next pass), '0' : the next one starts
+    op_i       : in  alu_op_t;                                  -- Operation
+    src_a_i    : in  std_logic_vector(31 downto 0);             -- Operand A
+    src_b_i    : in  std_logic_vector(31 downto 0);             -- Operand B (a shift : the amount in src_b_i(4:0))
 
     -- Result : one slice per cycle
-    res_o      : out std_logic_vector(ALU_WIDTH-1 downto 0); -- Slice idx_o of the result
-    idx_o      : out natural range 0 to 32/ALU_WIDTH-1;      -- Slice of res_o (0 : low)
-    done_o     : out std_logic;                              -- Last cycle of the operation (last slice of the last pass)
+    res_o      : out std_logic_vector(ALU_WIDTH-1 downto 0);    -- One slice of the result
+    be_o       : out std_logic_vector(32/ALU_WIDTH-1 downto 0); -- Slice enable of res_o (one-hot, bit 0 : low slice)
+    done_o     : out std_logic;                                 -- Last cycle of the operation (last slice of the last pass)
 
     -- Flags of the whole operation, valid with done_o
-    zero_o     : out std_logic;                              -- result = 0
-    sign_o     : out std_logic;                              -- signed   (src_a < src_b), every op but ALU_ADD
-    carry_o    : out std_logic                               -- unsigned (src_a < src_b) (borrow), every op but ALU_ADD
+    zero_o     : out std_logic;                                 -- result = 0
+    sign_o     : out std_logic;                                 -- signed   (src_a < src_b), every op but ALU_ADD
+    carry_o    : out std_logic                                  -- unsigned (src_a < src_b) (borrow), every op but ALU_ADD
   );
 end entity WardRV_fsm_alu;
 
@@ -287,7 +288,11 @@ begin
   end process;
 
   res_o   <= res;
-  idx_o   <= slice_idx;
+  process(all)
+  begin
+    be_o            <= (others => '0');
+    be_o(slice_idx) <= '1';
+  end process;
   done_o  <= last and not busy;
   zero_o  <= zero_all;
   sign_o  <= lt_s;
