@@ -72,9 +72,12 @@ CAPI=2:
 #                               cycles per instruction, synchronous
 #                               instruction memory ; debug memory : one wait
 #                               state
+# 2026-12-19  1.8.6    mrosiere fsm_alu : multi-cycle ALU (slices and passes
+#                               of a shift inside the ALU, done_o), RTL
+#                               equivalent, same area and cycles
 #-----------------------------------------------------------------------------
 
-name        : asylum:processor:WardRV:1.8.5
+name        : asylum:processor:WardRV:1.8.6
 description : WardRV - Academic RISCV processor
 
 #=========================================
