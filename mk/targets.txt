@@ -40,7 +40,9 @@ sim_alu8_act4_i_sub_00                : ALU_WIDTH 8 - ACT4 I-sub-00 testcase
 sim_alu8_act4_i_sw_00                 : ALU_WIDTH 8 - ACT4 I-sw-00 testcase
 sim_alu8_basic                        : ALU_WIDTH 8 - Basic testcase
 sim_alu8_ecall                        : ALU_WIDTH 8 - Environment call exception (esw/ecall)
+sim_alu8_illegal                      : ALU_WIDTH 8 - Illegal instruction exception (esw/illegal)
 sim_alu8_irq                          : ALU_WIDTH 8 - Interrupt (esw/irq)
+sim_alu8_misalign                     : ALU_WIDTH 8 - Misaligned address exceptions (esw/misalign)
 sim_alu8_mtip                         : ALU_WIDTH 8 - Timer interrupt (esw/mtip)
 sim_alu8_shift1_basic                 : ALU_WIDTH 8, SHIFT_STEP 1 - Basic testcase
 sim_basic                             : Basic testcase
@@ -257,7 +259,9 @@ sim_dbg_system_trigger_range_execute  : Debug - System - TRIGGER_RANGE_ENABLE, r
 sim_dbg_system_trigger_range_store    : Debug - System - TRIGGER_RANGE_ENABLE, range of store addresses [A, B) with two chained triggers
 sim_dbg_system_trigger_store          : Debug - System - store trigger (cause 2, dpc of the store)
 sim_ecall                             : Environment call - ECALL with mstatus.MIE 1 / 0 traps (mcause 11, mepc = address of the ecall), return after it (esw/ecall)
+sim_illegal                           : Illegal instruction - other extensions, reserved funct3 / funct7, CSR that does not exist, write of a read-only CSR, DRET out of debug mode trap (mcause 2) ; FENCE, WFI, CSRs read 0 do not (esw/illegal)
 sim_irq                               : Interrupt - meip_i pending during the CSR instruction that clears / sets mstatus.MIE or mie.MEIE (esw/irq)
+sim_misalign                          : Misaligned addresses - LH / LW (mcause 4), SH / SW (mcause 6), JALR / JAL / taken branch target (mcause 0) trap, no register nor memory written ; aligned accesses and not taken branch do not (esw/misalign)
 sim_mtip                              : Timer interrupt - mtip_i masked by mie.MTIE, trap when MTIE is set (mcause 0x80000007), external interrupt first when both are pending (esw/mtip)
 sim_nozicsr_csr                       : Without Zicsr - CSR instructions, MRET and ECALL are NOPs, no interrupt (esw/nozicsr)
 sim_pkg_vote                          : Packages - vote of imem_ini_t, imem_tgt_t, dmem_ini_t and dmem_tgt_t (every bit of every field)
