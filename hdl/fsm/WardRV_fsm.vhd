@@ -671,6 +671,8 @@ begin
     DEBUG_ENABLE         => DEBUG_ENABLE
   )
   port map (
+    clk_i                => clk_i,
+    arst_b_i             => arst_b_i,
     debug_mode_i         => dbg_debug_mode,
     core_imem_ini_i      => imem_ini,
     core_imem_tgt_o      => imem_tgt,
