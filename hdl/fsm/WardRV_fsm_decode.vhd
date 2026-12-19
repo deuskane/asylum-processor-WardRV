@@ -21,6 +21,8 @@
 --                               ALU source for every format)
 -- 2026-12-18  1.4      mrosiere Generic ZICSR : CSR instructions and MRET are NOPs
 -- 2026-12-19  1.5      mrosiere rs1_re_o : function reads_rs1
+-- 2026-12-19  1.6      mrosiere Decode ECALL (environment call exception, with
+--                               Zicsr ; a NOP without)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -81,6 +83,7 @@ entity WardRV_fsm_decode is
 
     -- Instruction Metadata (for logging/FSM)
     inst_is_mret_o           : out std_logic;
+    inst_is_ecall_o          : out std_logic;
     inst_is_ebreak_o         : out std_logic;
     inst_is_dret_o           : out std_logic;
     inst_type_o              : out inst_type_t
@@ -155,6 +158,7 @@ begin
     csr_addr_o               <= inst_i(31 downto 20); -- Adresse CSR par défaut
 
     inst_is_mret_o           <= '0';
+    inst_is_ecall_o          <= '0';
     inst_is_ebreak_o         <= '0';
     inst_is_dret_o           <= '0';
     case opcode is
@@ -339,9 +343,9 @@ begin
           when others => null;
         end case;
       when OPC_SYSTEM =>
-        -- Without Zicsr : no CSR, no trap. The CSR instructions and MRET are
-        -- NOPs (EBREAK and DRET only matter with the debug unit, which needs
-        -- Zicsr)
+        -- Without Zicsr : no CSR, no trap. The CSR instructions, MRET and
+        -- ECALL are NOPs (EBREAK and DRET only matter with the debug unit,
+        -- which needs Zicsr)
         if not ZICSR and not (funct3 = F3_PRIV and inst_bv(31 downto 20) /= F12_MRET)
         then
           inst_type_o <= I_UNKNOWN;
@@ -357,6 +361,12 @@ begin
                   inst_is_mret_o  <= '1';
 
                   inst_type_o <= I_MRET;
+                when F12_ECALL =>
+                  -- Environment call exception (S_EXECUTE -> S_TRAP)
+                  if ZICSR then
+                    inst_is_ecall_o <= '1';
+                  end if;
+                  inst_type_o      <= I_ECALL;
                 when F12_EBREAK =>
                   inst_is_ebreak_o <= '1';
                   inst_type_o      <= I_EBREAK;

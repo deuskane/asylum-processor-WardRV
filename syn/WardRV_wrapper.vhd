@@ -22,6 +22,7 @@
 -- 2026-11-15  1.0      mrosiere Created
 -- 2026-11-17  1.1      mrosiere Debug unit (DEBUG_ENABLE)
 -- 2026-12-17  1.2      mrosiere Generics RV32E, ZICSR
+-- 2026-12-19  1.3      mrosiere timer_interrupt_i
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -71,6 +72,7 @@ entity WardRV_wrapper is
     -- Interruption
    ;interrupt_i      : in  std_logic
    ;interrupt_ack_o  : out std_logic
+   ;timer_interrupt_i: in  std_logic
     -- JTAG (DEBUG_ENABLE)
    ;tck_i            : in  std_logic
    ;trst_b_i         : in  std_logic
@@ -148,6 +150,7 @@ begin  -- architecture rtl
     ,sbi_tgt_i           => sbi_tgt
     ,interrupt_i         => interrupt_i
     ,interrupt_ack_o     => interrupt_ack_o
+    ,timer_interrupt_i   => timer_interrupt_i
     ,dbg_hart_req_i      => dbg_hart_req
     ,dbg_mem_ini_o       => dbg_mem_ini
     ,dbg_mem_tgt_i       => dbg_mem_tgt

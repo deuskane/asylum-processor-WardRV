@@ -19,6 +19,8 @@
 -- 2026-12-17  1.3      mrosiere Generics RV32E, ZICSR
 -- 2026-12-18  1.4      mrosiere Generics SHIFT_STEP, ALU_WIDTH ; ALU_WIDTH = 8 :
 --                               byte requests on the SBI bus, no dmem2sbi
+-- 2026-12-19  1.5      mrosiere timer_interrupt_i (machine timer interrupt,
+--                               '0' by default : same ports as the other CPU)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -66,6 +68,7 @@ entity sbi_WardRV_fsm is
     -- Interruption
     interrupt_i      : in    std_logic;
     interrupt_ack_o  : out   std_logic;
+    timer_interrupt_i: in    std_logic := '0';   -- Machine timer interrupt (mtime >= mtimecmp)
 
     -- Debug (DEBUG_ENABLE) : to / from WardRV_dbg_dm
     dbg_hart_req_i   : in    dbg_hart_req_t := DBG_HART_REQ_NULL;
@@ -123,6 +126,7 @@ begin
       dmem_ini_o => dmem_ini,
       dmem_tgt_i => dmem_tgt,
       meip_i     => interrupt_i,
+      mtip_i     => timer_interrupt_i,
       dbg_hart_req_i => dbg_hart_req_i,
       dbg_mem_ini_o  => dbg_mem_ini_o,
       dbg_mem_tgt_i  => dbg_mem_tgt_i

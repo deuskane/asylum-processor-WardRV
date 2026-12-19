@@ -13,8 +13,8 @@
 -- next pc in S_WRITEBACK, one register file read port gives rs1 in
 -- S_FETCH_DECODE and rs2 in S_EXECUTE. Each instruction goes through
 -- S_FETCH_DECODE, S_EXECUTE, S_MEMORY (loads / stores) and S_WRITEBACK ;
--- S_TRAP (interrupt, breakpoint exception) and S_DEBUG (debug mode entry /
--- exit) are rare.
+-- S_TRAP (interrupt, environment call or breakpoint exception) and S_DEBUG
+-- (debug mode entry / exit) are rare.
 -- Copyright (c) 2026
 -------------------------------------------------------------------------------
 -- Revisions  :
@@ -60,6 +60,9 @@
 --                               alu_addr), alu_slice_en ; simulation checks
 --                               (dbg_pc_we, source A of a shift) ; unused
 --                               signals removed
+-- 2026-12-19  1.17     mrosiere ECALL : environment call exception (S_EXECUTE
+--                               -> S_TRAP, mepc = pc of the ECALL) ; machine
+--                               timer interrupt (mtip_i, after the external one)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -106,6 +109,7 @@ entity WardRV_fsm is
 
     -- Interruption Interface
     meip_i               : in  std_logic;                                          -- Machine external interrupt pending
+    mtip_i               : in  std_logic                     := '0';               -- Machine timer interrupt pending (mtime >= mtimecmp, timer outside the core)
 
     -- Debug Interface (DEBUG_ENABLE) : to / from WardRV_dbg_dm
     dbg_hart_req_i       : in  dbg_hart_req_t                := DBG_HART_REQ_NULL; -- Halt / resume requests
@@ -235,6 +239,7 @@ architecture behavioural of WardRV_fsm is
   signal dec_csr_addr               : std_logic_vector(11 downto 0);
   signal dec_inst_type              : inst_type_t;
   signal dec_inst_is_mret           : std_logic;
+  signal dec_inst_is_ecall          : std_logic;
   signal dec_inst_is_ebreak         : std_logic;
   signal dec_inst_is_dret           : std_logic;
   signal inst_is_mret               : std_logic;
@@ -250,6 +255,8 @@ architecture behavioural of WardRV_fsm is
   signal trap_valid                 : std_logic;
   signal trap                       : std_logic;
   signal trap_mirq                  : std_logic;
+  signal trap_irq_timer             : std_logic; -- The interrupt taken is the timer one
+  signal trap_ecall                 : std_logic; -- S_EXECUTE : environment call exception
   signal trap_cause                 : std_logic_vector(31 downto 0);
   signal trap_pc                    : std_logic_vector(31 downto 0);
 
@@ -361,6 +368,7 @@ begin
     csr_re_o                 => dec_csr_re,
     csr_addr_o               => dec_csr_addr,
     inst_is_mret_o           => dec_inst_is_mret,
+    inst_is_ecall_o          => dec_inst_is_ecall,
     inst_is_ebreak_o         => dec_inst_is_ebreak,
     inst_is_dret_o           => dec_inst_is_dret,
     inst_type_o              => dec_inst_type
@@ -379,6 +387,7 @@ begin
     csr_rdata_core <= (others => '0');
     csr_mtvec      <= (others => '0');
     trap_mirq      <= '0';
+    trap_irq_timer <= '0';
   end generate gen_zicsr_b;
 
   gen_zicsr : if ZICSR
@@ -406,7 +415,9 @@ begin
       inst_is_mret_i      => inst_is_mret,
     
       meip_i              => meip_i,
-      trap_mirq_o         => trap_mirq
+      mtip_i              => mtip_i,
+      trap_mirq_o         => trap_mirq,
+      irq_timer_o         => trap_irq_timer
       );
   end generate gen_zicsr;
 
@@ -422,11 +433,18 @@ begin
   --------------------------------------------------------------------
   -- Trap
   --------------------------------------------------------------------
-  -- Interrupt taken at the end of WRITEBACK (masked in debug mode). The
-  -- breakpoint exception of the debug unit goes to S_TRAP from S_EXECUTE.
+  -- Interrupt taken at the end of WRITEBACK (masked in debug mode) : mepc is
+  -- the next pc. The exceptions go to S_TRAP from S_EXECUTE (the instruction
+  -- is abandoned, mepc is its pc) : the breakpoint exception of the debug
+  -- unit, and ECALL (decoded only with Zicsr ; a NOP in debug mode). ECALL
+  -- never reaches S_WRITEBACK outside the debug mode : in S_TRAP, an ECALL in
+  -- the instruction register is the cause of the trap.
   trap_valid <= trap_mirq and not dbg_irq_mask;
+  trap_ecall <= dec_inst_is_ecall and not dbg_debug_mode;
   trap       <= state_is_trap;
-  trap_cause <= MCAUSE_BREAKPOINT when dbg_trap_bkpt = '1' else
+  trap_cause <= MCAUSE_BREAKPOINT  when dbg_trap_bkpt  = '1' else
+                MCAUSE_ECALL_M     when trap_ecall     = '1' else
+                MCAUSE_M_TIMER_INT when trap_irq_timer = '1' else
                 MCAUSE_M_EXT_INT;
   trap_pc    <= pc_r;
 
@@ -807,6 +825,9 @@ begin
               state_r_next <= S_TRAP;
           elsif dbg_pc_we = '1' then
               state_r_next <= S_DEBUG;
+          -- Environment call exception
+          elsif trap_ecall = '1' then
+              state_r_next <= S_TRAP;
           -- Fork the execution flow based on instruction requirements
           -- (a branch : its target is computed in S_WRITEBACK)
           elsif dec_dmem_req = '1' then
@@ -834,7 +855,7 @@ begin
           imem_valid   <= '1';
         end if;
 
-      -- S_TRAP : pc <= mtvec
+      -- S_TRAP : pc <= mtvec, mepc and mcause written (WardRV_fsm_csr)
       when S_TRAP =>
         if dbg_pc_we = '1' then      -- Halt / single step after the trap
           state_r_next <= S_DEBUG;

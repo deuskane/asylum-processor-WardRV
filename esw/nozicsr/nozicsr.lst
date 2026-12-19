@@ -1,5 +1,5 @@
 
-build/irq.elf:     file format elf32-littleriscv
+build/nozicsr.elf:     file format elf32-littleriscv
 
 
 Disassembly of section .text:
@@ -12,45 +12,45 @@ Disassembly of section .text:
 80000010:	34061573          	csrrw	a0,mscratch,a2
 80000014:	5a5a15b7          	lui	a1,0x5a5a1
 80000018:	23458593          	addi	a1,a1,564 # 5a5a1234 <MARK>
-8000001c:	10b51663          	bne	a0,a1,80000128 <fail>
+8000001c:	14b51663          	bne	a0,a1,80000168 <fail>
 80000020:	00300f93          	li	t6,3
 80000024:	5a5a1537          	lui	a0,0x5a5a1
 80000028:	23450513          	addi	a0,a0,564 # 5a5a1234 <MARK>
 8000002c:	30162573          	csrrs	a0,misa,a2
 80000030:	5a5a15b7          	lui	a1,0x5a5a1
 80000034:	23458593          	addi	a1,a1,564 # 5a5a1234 <MARK>
-80000038:	0eb51863          	bne	a0,a1,80000128 <fail>
+80000038:	12b51863          	bne	a0,a1,80000168 <fail>
 8000003c:	00400f93          	li	t6,4
 80000040:	5a5a1537          	lui	a0,0x5a5a1
 80000044:	23450513          	addi	a0,a0,564 # 5a5a1234 <MARK>
 80000048:	f1463573          	csrrc	a0,mhartid,a2
 8000004c:	5a5a15b7          	lui	a1,0x5a5a1
 80000050:	23458593          	addi	a1,a1,564 # 5a5a1234 <MARK>
-80000054:	0cb51a63          	bne	a0,a1,80000128 <fail>
+80000054:	10b51a63          	bne	a0,a1,80000168 <fail>
 80000058:	00500f93          	li	t6,5
 8000005c:	5a5a1537          	lui	a0,0x5a5a1
 80000060:	23450513          	addi	a0,a0,564 # 5a5a1234 <MARK>
 80000064:	340fd573          	csrrwi	a0,mscratch,31
 80000068:	5a5a15b7          	lui	a1,0x5a5a1
 8000006c:	23458593          	addi	a1,a1,564 # 5a5a1234 <MARK>
-80000070:	0ab51c63          	bne	a0,a1,80000128 <fail>
+80000070:	0eb51c63          	bne	a0,a1,80000168 <fail>
 80000074:	00600f93          	li	t6,6
 80000078:	5a5a1537          	lui	a0,0x5a5a1
 8000007c:	23450513          	addi	a0,a0,564 # 5a5a1234 <MARK>
 80000080:	30046573          	csrrsi	a0,mstatus,8
 80000084:	5a5a15b7          	lui	a1,0x5a5a1
 80000088:	23458593          	addi	a1,a1,564 # 5a5a1234 <MARK>
-8000008c:	08b51e63          	bne	a0,a1,80000128 <fail>
+8000008c:	0cb51e63          	bne	a0,a1,80000168 <fail>
 80000090:	00700f93          	li	t6,7
 80000094:	5a5a1537          	lui	a0,0x5a5a1
 80000098:	23450513          	addi	a0,a0,564 # 5a5a1234 <MARK>
 8000009c:	3040f573          	csrrci	a0,mie,1
 800000a0:	5a5a15b7          	lui	a1,0x5a5a1
 800000a4:	23458593          	addi	a1,a1,564 # 5a5a1234 <MARK>
-800000a8:	08b51063          	bne	a0,a1,80000128 <fail>
+800000a8:	0cb51063          	bne	a0,a1,80000168 <fail>
 800000ac:	00800f93          	li	t6,8
 800000b0:	00000697          	auipc	a3,0x0
-800000b4:	08468693          	addi	a3,a3,132 # 80000134 <handler>
+800000b4:	0c468693          	addi	a3,a3,196 # 80000174 <handler>
 800000b8:	30569073          	csrw	mtvec,a3
 800000bc:	00800693          	li	a3,8
 800000c0:	30069073          	csrw	mstatus,a3
@@ -62,10 +62,10 @@ Disassembly of section .text:
 800000d8:	30402573          	csrr	a0,mie
 800000dc:	5a5a15b7          	lui	a1,0x5a5a1
 800000e0:	23458593          	addi	a1,a1,564 # 5a5a1234 <MARK>
-800000e4:	04b51263          	bne	a0,a1,80000128 <fail>
+800000e4:	08b51263          	bne	a0,a1,80000168 <fail>
 800000e8:	00900f93          	li	t6,9
 800000ec:	00000697          	auipc	a3,0x0
-800000f0:	03c68693          	addi	a3,a3,60 # 80000128 <fail>
+800000f0:	07c68693          	addi	a3,a3,124 # 80000168 <fail>
 800000f4:	34169073          	csrw	mepc,a3
 800000f8:	30200073          	mret
 800000fc:	00000013          	nop
@@ -78,14 +78,30 @@ Disassembly of section .text:
 80000118:	00000013          	nop
 8000011c:	00000013          	nop
 80000120:	00052023          	sw	zero,0(a0)
+80000124:	00b00f93          	li	t6,11
+80000128:	80300537          	lui	a0,0x80300
+8000012c:	00450513          	addi	a0,a0,4 # 80300004 <MTIP_ADDR>
+80000130:	00d52023          	sw	a3,0(a0)
+80000134:	00000013          	nop
+80000138:	00000013          	nop
+8000013c:	00000013          	nop
+80000140:	00000013          	nop
+80000144:	00052023          	sw	zero,0(a0)
+80000148:	00c00f93          	li	t6,12
+8000014c:	5a5a1537          	lui	a0,0x5a5a1
+80000150:	23450513          	addi	a0,a0,564 # 5a5a1234 <MARK>
+80000154:	00000073          	ecall
+80000158:	5a5a15b7          	lui	a1,0x5a5a1
+8000015c:	23458593          	addi	a1,a1,564 # 5a5a1234 <MARK>
+80000160:	00b51463          	bne	a0,a1,80000168 <fail>
 
-80000124 <pass>:
-80000124:	00100f93          	li	t6,1
+80000164 <pass>:
+80000164:	00100f93          	li	t6,1
 
-80000128 <fail>:
-80000128:	802005b7          	lui	a1,0x80200
-8000012c:	01f5a023          	sw	t6,0(a1) # 80200000 <TOHOST_ADDR>
-80000130:	0000006f          	j	80000130 <fail+0x8>
+80000168 <fail>:
+80000168:	802005b7          	lui	a1,0x80200
+8000016c:	01f5a023          	sw	t6,0(a1) # 80200000 <TOHOST_ADDR>
+80000170:	0000006f          	j	80000170 <fail+0x8>
 
-80000134 <handler>:
-80000134:	ff5ff06f          	j	80000128 <fail>
+80000174 <handler>:
+80000174:	ff5ff06f          	j	80000168 <fail>

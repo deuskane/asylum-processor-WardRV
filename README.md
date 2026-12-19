@@ -73,17 +73,17 @@ WardRV is a RISC-V processor written for teaching and for the Asylum SoC ([PicoS
 
 - RV32I base instructions: LUI, AUIPC, JAL, JALR, BEQ / BNE / BLT / BGE / BLTU / BGEU, LB / LH / LW / LBU / LHU, SB / SH / SW, the arithmetic, logic, shift and compare instructions with a register or an immediate
 - Optional RV32E base (generic `RV32E`): the same instructions with 16 registers instead of 32, one third less area in an ASIC (see [Resources](#resources))
-- Optional Zicsr (generic `ZICSR`, on by default): without it, no CSR, no interrupt and no debug unit, the CSR instructions and MRET are NOPs; 183 flip-flops instead of 290
+- Optional Zicsr (generic `ZICSR`, on by default): without it, no CSR, no trap and no debug unit, the CSR instructions, MRET and ECALL are NOPs; 183 flip-flops instead of 292
 - Configurable ALU width (generic `ALU_WIDTH`): 8 or 32 bits computed per cycle, a smaller ALU for more cycles per instruction (32: one cycle); with 8 bits, the data accesses are made byte by byte and `sbi_WardRV_fsm` needs no bridge to the SBI bus
 - Configurable shifter (generic `SHIFT_STEP`): at most 1, 2, 4, 8, 16 or 32 bits per pass of the ALU, a smaller shifter for slower shifts (32: one pass)
 - Zicsr: CSRRW / CSRRS / CSRRC and their immediate forms; MRET
-- Machine mode: `mstatus`, `mie`, `mip`, `mtvec` (direct mode), `mscratch`, `mepc`, `mcause`, `mtval`, `mhartid`; machine external interrupt (`interrupt_i`)
+- Machine mode: `mstatus`, `mie`, `mip`, `mtvec` (direct mode), `mscratch`, `mepc`, `mcause`, `mtval`, `mhartid`; machine external interrupt (`interrupt_i`) and machine timer interrupt (`timer_interrupt_i`, from a timer outside the core), environment call exception (ECALL)
 - Multi-cycle FSM with one shared ALU, register file in a 1-read 1-write RAM (`ram_1r1w`: `rs1` read when the instruction arrives, `rs2` after it), `x0` read as 0
 - Byte, half-word and word loads and stores with sign / zero extension
 - Configurable reset address and width / alignment of the instruction address
 - Optional debug unit, every option a generic and off by default (the core is then unchanged): JTAG TAP and DTM, Debug Module (halt, resume, single step, abstract register access, program buffer, System Bus Access), triggers (hardware breakpoints / watchpoints, optionally address ranges), breakpoint exception, halt on reset
 - Simulation only: execution trace (`exec_fsm.log`) and instruction statistics
-- Verified with the RISC-V architecture tests (ACT3 with signature comparison: 39 tests RV32I, 37 tests RV32E; self-checking ACT4: 45 tests RV32I and Zicsr, 39 tests RV32E), a C test, an interrupt test, unit and system tests of the debug unit and an OpenOCD + GDB co-simulation
+- Verified with the RISC-V architecture tests (ACT3 with signature comparison: 39 tests RV32I, 37 tests RV32E; self-checking ACT4: 45 tests RV32I and Zicsr, 39 tests RV32E), a C test, interrupt (external, timer) and environment call tests, unit and system tests of the debug unit and an OpenOCD + GDB co-simulation
 
 ## Block Diagram
 
@@ -181,6 +181,7 @@ To add the debug unit, instantiate `WardRV_debug` next to the core: [syn/WardRV_
 |------|-----------|------|-------------|
 | `interrupt_i` | in | std_logic | Machine external interrupt request (`mip.MEIP`), a level |
 | `interrupt_ack_o` | out | std_logic | Not implemented, tied to `'0'` |
+| `timer_interrupt_i` | in | std_logic | Machine timer interrupt request (`mip.MTIP`), a level, `'0'` by default: the timer (`mtime >= mtimecmp`, cleared by a write of `mtimecmp`) is a peripheral of the SoC |
 
 ### Debug (`DEBUG_ENABLE`)
 
@@ -215,7 +216,7 @@ To add the debug unit, instantiate `WardRV_debug` next to the core: [syn/WardRV_
 | `HARTID` | std_logic_vector(31 downto 0) | `(others => '0')` | Value of `mhartid` |
 | `RESET_ADDR` | std_logic_vector(31 downto 0) | `(others => '0')` | pc after reset |
 | `RV32E` | boolean | `false` | RV32E base: 16 registers (`x0` to `x15`) instead of 32; the program must be compiled for it (`-march=rv32e_zicsr -mabi=ilp32e`) |
-| `ZICSR` | boolean | `true` | Zicsr: the machine CSRs and the interrupt. `false`: no CSR, `interrupt_i` is ignored, the CSR instructions and MRET are NOPs; needed by `DEBUG_ENABLE` and `EBREAK_EXCEPTION` (assertion) |
+| `ZICSR` | boolean | `true` | Zicsr: the machine CSRs and the interrupt. `false`: no CSR, `interrupt_i` and `timer_interrupt_i` are ignored, the CSR instructions, MRET and ECALL are NOPs; needed by `DEBUG_ENABLE` and `EBREAK_EXCEPTION` (assertion) |
 | `ALU_WIDTH` | positive | `32` | Bits computed by the ALU per cycle: 8 or 32 (assertion). With 8, `S_EXECUTE` and `S_WRITEBACK` last one cycle per byte of the operands, and the data accesses are made byte by byte (see [FSM](#fsm)) |
 | `SHIFT_STEP` | positive | `32` | Largest shift of a pass: 1, 2, 4, 8, 16 or 32 (assertion), limited to `ALU_WIDTH`. A shift of `n` bits makes `P = max(1, ceil(n / STEP))` passes of the ALU, `STEP = min(SHIFT_STEP, ALU_WIDTH)` (`S_EXECUTE` lasts `P` times longer); the shifter of the ALU has `log2(SHIFT_STEP) + 1` stages (5 for 16 and 32: 16 saves nothing with a 32-bit ALU) |
 | `IADDR_WIDTH` | natural | `32` | Width of `iaddr_o` |
@@ -248,14 +249,14 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 
 | Configuration | LUT¹ | LUTRAM¹ | FF¹ | CARRY4¹ | MUXF7/F8¹ | BRAM¹ | DSP¹ | Area² (µm²) | kGE³ |
 |---|---|---|---|---|---|---|---|---|---|
-| `syn_default` (core, no debug unit) | 1143 | 24 | 290 | 13 | 337 | 0 | 0 | 58645.00 | 15.624 |
-| `syn_rv32e` (the same with `RV32E`) | 1198 | 24 | 290 | 16 | 300 | 0 | 0 | 39572.90 | 10.543 |
-| `syn_nozicsr` (core without Zicsr) | 983 | 24 | 183 | 10 | 382 | 0 | 0 | 52610.50 | 14.016 |
-| `syn_rv32e_nozicsr` (`RV32E` without Zicsr) | 903 | 24 | 183 | 10 | 264 | 0 | 0 | 32623.80 | 8.691 |
-| `syn_rv32e_nozicsr_shift1` (the same with `SHIFT_STEP = 1`) | 880 | 24 | 189 | 12 | 259 | 0 | 0 | 32802.70 | 8.739 |
-| `syn_rv32e_nozicsr_alu8` (the same with `ALU_WIDTH = 8`: data accesses byte by byte, no `dmem2sbi`; the smallest core) | 592 | 24 | 156 | 6 | 126 | 0 | 0 | 29020.30 | 7.731 |
-| `syn_debug` (debug unit: program buffer 2, 2 data, no trigger, no SBA) | 2259 | 24 | 780 | 20 | 541 | 0 | 0 | 82989.60 | 22.109 |
-| `syn_debug_max` (program buffer 16, 12 data, 8 triggers with ranges, SBA, every option) | 5560 | 24 | 2022 | 133 | 1974 | 0 | 0 | 155791.00 | 41.504 |
+| `syn_default` (core, no debug unit) | 1183 | 24 | 292 | 13 | 408 | 0 | 0 | 58800.10 | 15.665 |
+| `syn_rv32e` (the same with `RV32E`) | 1150 | 24 | 292 | 16 | 323 | 0 | 0 | 39738.10 | 10.587 |
+| `syn_nozicsr` (core without Zicsr) | 920 | 24 | 183 | 10 | 261 | 0 | 0 | 52559.20 | 14.002 |
+| `syn_rv32e_nozicsr` (`RV32E` without Zicsr) | 905 | 24 | 183 | 10 | 258 | 0 | 0 | 32720.10 | 8.717 |
+| `syn_rv32e_nozicsr_shift1` (the same with `SHIFT_STEP = 1`) | 792 | 24 | 189 | 12 | 315 | 0 | 0 | 32812.70 | 8.742 |
+| `syn_rv32e_nozicsr_alu8` (the same with `ALU_WIDTH = 8`: data accesses byte by byte, no `dmem2sbi`; the smallest core) | 617 | 24 | 156 | 6 | 123 | 0 | 0 | 29042.80 | 7.737 |
+| `syn_debug` (debug unit: program buffer 2, 2 data, no trigger, no SBA) | 2410 | 24 | 782 | 20 | 716 | 0 | 0 | 83083.40 | 22.134 |
+| `syn_debug_max` (program buffer 16, 12 data, 8 triggers with ranges, SBA, every option) | 5080 | 24 | 2024 | 133 | 1070 | 0 | 0 | 156200.00 | 41.613 |
 
 ¹ Xilinx Artix-7 (LUT6), Yosys 0.33 `synth_xilinx -flatten -noiopad -noclkbuf`, before place and route: every cell of the netlist is counted, Vivado may differ. Identical cells are merged as a vendor tool does (`opt_merge -share_all`): the inverters of an active-low reset net become one; every remaining cell is counted, an `INV` as a `LUT1`. The register file (`ram_1r1w`, 32 x 32 bits, asynchronous read) is in LUTRAM, not in BRAM.
 
@@ -263,7 +264,7 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 
 ³ Area in thousands of NAND2 gate equivalents (`sky130_fd_sc_hd__nand2_1` = 3.7536 µm²).
 
-`RV32E` halves the flip-flops of the register file in sky130 (512 instead of 1024). Without Zicsr, the CSRs (105 flip-flops: `mtvec`, `mepc`, `mscratch` ...) and their multiplexers disappear. The LUT count of Artix-7 moves by about 70 from one version to the other with the optimization of Yosys, even when the RTL that matters does not change: compare the flip-flops and the sky130 area. It saves nothing on Artix-7: a `RAM32M` holds 32 words in any case (the LUT count moves with the optimization of Yosys). In `syn_default`, some of the LUTs are `INV`. `SHIFT_STEP = 1` leaves one stage of the shifter: the ALU alone goes from 4531 to 3237 µm² in sky130 (synthesis that keeps the hierarchy), for 6 flip-flops more (bits left to shift); in the flat synthesis of the table, ABC maps the register file differently and hides this gain in the sky130 total, the LUT count shows it. `ALU_WIDTH = 8` divides the ALU by three (4478 to 1595 µm², 902 µm² with `SHIFT_STEP = 1`), but the multiplexers of the slices and 18 flip-flops (slice counter, carry, shifted bits, zero flag, in `WardRV_fsm_alu` since 1.8.6) cost 1200 µm² (figures of 1.8.5, combinational ALU); the data accesses byte by byte remove `dmem2sbi` (49 flip-flops) and the alignment shifters: the core is 12 % smaller in sky130 (per-module synthesis of `syn_rv32e_nozicsr`: 38030 to 33393 µm²; `SHIFT_STEP = 1` saves 0.7k µm² more), with 27 flip-flops and 40 % of the LUTs less, for 3.2 times the cycles of `sim_basic`. With the default ABC script alone, the flat synthesis of `syn_rv32e_nozicsr` moved between about 33.9k and 35.2k µm² when unrelated parts of the RTL changed (mapping of the multiplexers of the register file by ABC); the best of 4 ABC scripts of `yosys_synth` 1.1.3 is smaller and moves less, but still by up to about 2.5 % between two equivalent netlists: compare the flip-flops, the synthesis that keeps the hierarchy, or a formal equivalence. 1.8.6 (multi-cycle ALU) is proven equivalent to 1.8.5 with the same flip-flops; 1.8.7 has the same netlist as 1.8.6 without debug unit (proven, 4 to 6 gates less before ABC), and one flip-flop more with the debug unit (`WardRV_fsm_debug_bus`, +39 µm² in the synthesis that keeps the hierarchy): the flat figures of the table move by up to +2.4 % with ABC. On Artix-7, 1.8.6 with the debug unit had a combinational loop, broken by Yosys ("found logic loop"): without it, 1.8.7 maps the multiplexers of the debug unit differently (more `MUXF7/F8` and LUTs in the flat synthesis of `syn_debug_max`, while each module is smaller or the same in the synthesis that keeps the hierarchy: 4548 LUT and 589 `MUXF7/F8` instead of 4565 and 624). A 16-bit ALU would save almost nothing (the multiplexers of the slices eat the gain of the ALU): `ALU_WIDTH` is 8 or 32. For comparison, [PicoRV32](https://github.com/YosysHQ/picorv32) in the small configuration of its README (`top_small` of `scripts/vivado/synth_area_top.v`: no counters, no IRQ, synchronous reset, native 32-bit memory interface) gives in the same flow 936 LUT (39 `INV`), 48 LUTRAM, 437 FF, 62 CARRY4, 24 MUXF7/F8, 68831 µm², 18.337 kGE.
+`RV32E` halves the flip-flops of the register file in sky130 (512 instead of 1024). Without Zicsr, the CSRs (105 flip-flops: `mtvec`, `mepc`, `mscratch` ...) and their multiplexers disappear. The LUT count of Artix-7 moves by about 70 from one version to the other with the optimization of Yosys, even when the RTL that matters does not change: compare the flip-flops and the sky130 area. It saves nothing on Artix-7: a `RAM32M` holds 32 words in any case (the LUT count moves with the optimization of Yosys). In `syn_default`, some of the LUTs are `INV`. `SHIFT_STEP = 1` leaves one stage of the shifter: the ALU alone goes from 4531 to 3237 µm² in sky130 (synthesis that keeps the hierarchy), for 6 flip-flops more (bits left to shift); in the flat synthesis of the table, ABC maps the register file differently and hides this gain in the sky130 total, the LUT count shows it. `ALU_WIDTH = 8` divides the ALU by three (4478 to 1595 µm², 902 µm² with `SHIFT_STEP = 1`), but the multiplexers of the slices and 18 flip-flops (slice counter, carry, shifted bits, zero flag, in `WardRV_fsm_alu` since 1.8.6) cost 1200 µm² (figures of 1.8.5, combinational ALU); the data accesses byte by byte remove `dmem2sbi` (49 flip-flops) and the alignment shifters: the core is 12 % smaller in sky130 (per-module synthesis of `syn_rv32e_nozicsr`: 38030 to 33393 µm²; `SHIFT_STEP = 1` saves 0.7k µm² more), with 27 flip-flops and 40 % of the LUTs less, for 3.2 times the cycles of `sim_basic`. With the default ABC script alone, the flat synthesis of `syn_rv32e_nozicsr` moved between about 33.9k and 35.2k µm² when unrelated parts of the RTL changed (mapping of the multiplexers of the register file by ABC); the best of 4 ABC scripts of `yosys_synth` 1.1.3 is smaller and moves less, but still by up to about 2.5 % between two equivalent netlists: compare the flip-flops, the synthesis that keeps the hierarchy, or a formal equivalence. 1.8.6 (multi-cycle ALU) is proven equivalent to 1.8.5 with the same flip-flops; 1.8.7 has the same netlist as 1.8.6 without debug unit (proven, 4 to 6 gates less before ABC), and one flip-flop more with the debug unit (`WardRV_fsm_debug_bus`, +39 µm² in the synthesis that keeps the hierarchy): the flat figures of the table move by up to +2.4 % with ABC. On Artix-7, 1.8.6 with the debug unit had a combinational loop, broken by Yosys ("found logic loop"): without it, 1.8.7 maps the multiplexers of the debug unit differently (more `MUXF7/F8` and LUTs in the flat synthesis of `syn_debug_max`, while each module is smaller or the same in the synthesis that keeps the hierarchy: 4548 LUT and 589 `MUXF7/F8` instead of 4565 and 624). 1.8.9 adds ECALL and the timer interrupt: 2 flip-flops (`mie.MTIE`, `mip.MTIP`) and +155 µm² in `syn_default` (+0.3 %); the configurations without Zicsr have the same RTL as before (their figures move by ABC alone). A 16-bit ALU would save almost nothing (the multiplexers of the slices eat the gain of the ALU): `ALU_WIDTH` is 8 or 32. For comparison, [PicoRV32](https://github.com/YosysHQ/picorv32) in the small configuration of its README (`top_small` of `scripts/vivado/synth_area_top.v`: no counters, no IRQ, synchronous reset, native 32-bit memory interface) gives in the same flow 936 LUT (39 `INV`), 48 LUTRAM, 437 FF, 62 CARRY4, 24 MUXF7/F8, 68831 µm², 18.337 kGE.
 
 ## Theory of Operation
 
@@ -296,7 +297,7 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 | `S_EXECUTE` | The ALU executes the instruction on `alu_res_r` (`rs1`) and `rs2` (read now) or an immediate, result kept in `alu_res_r` (value, address, jump target); lasts until the ALU is done (`alu_done`: the slices with `ALU_WIDTH = 8`, the passes of a shift of more than `SHIFT_STEP` bits, which shifts `alu_res_r` again); a branch: the ALU computes `rs1 - rs2`, the condition is kept (BEQ / BNE: zero, BLT / BGE: signed less-than `N xor V`, BLTU / BGEU: borrow) | `S_EXECUTE` (ALU not done), `S_MEMORY` (load / store), else `S_WRITEBACK` (a branch too); debug: `S_TRAP` on a breakpoint exception, `S_DEBUG` on a debug mode entry / exit (the instruction is abandoned) |
 | `S_MEMORY` | `dmem` request at `alu_res_r`, the data of a store is `rs2` (read port); `ALU_WIDTH = 8`: one request per byte | `S_WRITEBACK` when the data is ready (of the last byte) |
 | `S_WRITEBACK` | The ALU computes `pc + 4`, or `pc + imm` for a taken branch (a branch writes no register); register write (`alu_res_r`, memory, `pc + 4` or CSR), CSR write, pc update; `imem` request at the next pc (the ALU result: no register on the way) | `S_TRAP` if an interrupt is pending, else `S_FETCH_DECODE`; debug: `S_DEBUG` on a debug mode entry |
-| `S_TRAP` | `pc <= mtvec`, `mepc <= pc` (the next instruction), `mcause`, `mstatus` updated; `imem` request at `mtvec` | `S_FETCH_DECODE`; debug: `S_DEBUG` on a debug mode entry |
+| `S_TRAP` | `pc <= mtvec`, `mepc <= pc` (the next instruction after an interrupt, the instruction itself after an exception from `S_EXECUTE`: ECALL, breakpoint), `mcause`, `mstatus` updated; `imem` request at `mtvec` | `S_FETCH_DECODE`; debug: `S_DEBUG` on a debug mode entry |
 | `S_DEBUG` | After a debug mode entry / exit (rare: one cycle more): the pc and the debug mode have changed, `imem` request at the new pc (the debug mode selects the memory) | `S_FETCH_DECODE` |
 
 Next pc: `mtvec` on a trap, `mepc` on MRET, `alu_res_r` with bits 1..0 cleared for JAL / JALR, else the result of `S_WRITEBACK` with bits 1..0 cleared: `pc + 4`, or the target of a taken branch.
@@ -312,6 +313,8 @@ Cycles with a memory that answers at once (`N = 32 / ALU_WIDTH` slices, `P` pass
 | ALU, jump, branch, CSR | `1 + N + N` | 3 | 9 |
 | Shift of `n` bits | `1 + N·P + N` | `2 + P` | `5 + 4P` (13 bits, `SHIFT_STEP = 4`: 21) |
 | Load / store | `1 + N + MEMORY + N` | `2 +` MEMORY of `dmem2sbi` | `9 + 2k - 1` (LW: 16) |
+| ECALL (trap instead of WRITEBACK) | `1 + N + 1` | 3 | 6 |
+| Interrupt (after the instruction) | `+ 1` (`S_TRAP`) | `+ 1` | `+ 1` |
 
 The sources of the ALU are registers written slice by slice: in `S_EXECUTE`, slice `i` of `alu_res_r` is read and overwritten in the same cycle (a shift of several passes reads its own result), in `S_WRITEBACK` slice `i` of `pc_r` as well (during `S_WRITEBACK`, `pc_r` holds the low slices of the next pc and the high slices of the pc of the instruction): each slice is read once.
 
@@ -326,12 +329,13 @@ The ALU has one adder and one shifter, shared by the operations:
 
 ### Traps and CSRs
 
-- The only trap without the debug options is the machine external interrupt: `interrupt_i` is registered in `mip.MEIP`; the trap is taken at the end of WRITEBACK when `mip.MEIP`, `mie.MEIE` and `mstatus.MIE` are set. The enables written by the instruction itself count at once: no trap after the instruction that clears `MIE` / `MEIE`, a trap right after the one that sets them while the interrupt is pending.
-- Trap entry: `mepc` = pc of the next instruction, `mcause = 0x8000000B`, `MPIE <= MIE`, `MIE <= 0`, `pc <= mtvec` (direct mode: `mtvec.MODE` reads 0).
-- The CSRs keep only their implemented bits; the other bits read 0 and ignore writes (WARL): `mstatus` = MIE, MPIE and MPP read-only 3 (machine mode only), `mie` = MEIE, `mip` = MEIP, `mcause` = Interrupt and the Exception Code (bits 4..0, WLRL: holds 0 to 31), `mtval` read-only 0 (no trap writes a non-zero value). For example `csrw mstatus, -1` reads back `0x00001888`.
+- Interrupts: `interrupt_i` is registered in `mip.MEIP`, `timer_interrupt_i` in `mip.MTIP`; the trap is taken at the end of WRITEBACK when `mstatus.MIE` is set and `mip.MEIP` and `mie.MEIE` (external), or `mip.MTIP` and `mie.MTIE` (timer), are set; the external interrupt first when both are (`mcause = 0x8000000B`, else `0x80000007` for the timer). No interrupt is taken at the end of MRET (the next one is evaluated after the instruction at `mepc`). The enables written by the instruction itself count at once: no trap after the instruction that clears `MIE` / `MEIE`, a trap right after the one that sets them while the interrupt is pending.
+- ECALL raises the environment call exception from EXECUTE (it is not masked by `mstatus.MIE`): `mcause = 11`, `mepc` = address of the ECALL; the handler returns after it with `mepc + 4`. In debug mode (program buffer), ECALL is a NOP.
+- Trap entry: `mepc` = pc of the next instruction (interrupt) or of the instruction (exception), `mcause`, `MPIE <= MIE`, `MIE <= 0`, `pc <= mtvec` (direct mode: `mtvec.MODE` reads 0).
+- The CSRs keep only their implemented bits; the other bits read 0 and ignore writes (WARL): `mstatus` = MIE, MPIE and MPP read-only 3 (machine mode only), `mie` = MEIE and MTIE, `mip` = MEIP and MTIP, `mcause` = Interrupt and the Exception Code (bits 4..0, WLRL: holds 0 to 31), `mtval` read-only 0 (no trap writes a non-zero value). For example `csrw mstatus, -1` reads back `0x00001888`.
 - MRET (applied once, in WRITEBACK): `MIE <= MPIE`, `MPIE <= 1`, `pc <= mepc`.
 - With `EBREAK_EXCEPTION`, `ebreak` (without `dcsr.ebreakm`) and a trigger of M-mode trap from EXECUTE: `mcause = 3`, `mepc` = address of the instruction.
-- Not implemented: exceptions for illegal instructions, ECALL or misaligned accesses. Unknown instructions, FENCE, ECALL, WFI, EBREAK (without `EBREAK_EXCEPTION` nor `dcsr.ebreakm`) and DRET outside debug mode execute as NOPs.
+- Not implemented: exceptions for illegal instructions or misaligned accesses, software interrupt (`mip.MSIP`, for several harts). Unknown instructions, FENCE, WFI, EBREAK (without `EBREAK_EXCEPTION` nor `dcsr.ebreakm`) and DRET outside debug mode execute as NOPs.
 
 ### Debug unit
 
@@ -424,7 +428,7 @@ RV32I (unprivileged ISA 2.1), or RV32E (2.0, generic `RV32E`: the same instructi
 | Register-immediate | ADDI, SLTI, SLTIU, XORI, ORI, ANDI, SLLI, SRLI, SRAI |
 | Register-register | ADD, SUB, SLL, SLT, SLTU, XOR, SRL, SRA, OR, AND |
 | Zicsr | CSRRW, CSRRS, CSRRC, CSRRWI, CSRRSI, CSRRCI |
-| Privileged | MRET; DRET and EBREAK with the debug unit; FENCE, ECALL, WFI execute as NOPs |
+| Privileged | ECALL, MRET; DRET and EBREAK with the debug unit; FENCE, WFI execute as NOPs |
 
 Machine CSRs (every other CSR address reads 0 and ignores writes; in each CSR, the bits not listed read 0 and ignore writes):
 
@@ -432,13 +436,13 @@ Machine CSRs (every other CSR address reads 0 and ignores writes; in each CSR, t
 |-----|---------|-------|-------|
 | `misa` | `0x301` | `0x40000100` | Read-only: MXL 1 (32 bits), extension I; `0x40000010` (extension E) with `RV32E` |
 | `mstatus` | `0x300` | `0x00001800` | MIE (bit 3), MPIE (bit 7), updated on trap and MRET; MPP (bits 12..11) read-only 11 |
-| `mie` | `0x304` | `0` | MEIE (bit 11) enables the external interrupt, the only bit |
+| `mie` | `0x304` | `0` | MEIE (bit 11) enables the external interrupt, MTIE (bit 7) the timer interrupt |
 | `mtvec` | `0x305` | `0` | Trap address, MODE (bits 1..0) read-only 0 (direct mode only) |
 | `mscratch` | `0x340` | `0` | Scratch |
 | `mepc` | `0x341` | `0` | Return address of MRET, bits 1..0 read-only 0 |
-| `mcause` | `0x342` | `0` | Interrupt (bit 31) and Exception Code (bits 4..0, WLRL); `0x8000000B` on the external interrupt, 3 on a breakpoint exception |
+| `mcause` | `0x342` | `0` | Interrupt (bit 31) and Exception Code (bits 4..0, WLRL); `0x8000000B` on the external interrupt, `0x80000007` on the timer interrupt, 11 on ECALL, 3 on a breakpoint exception |
 | `mtval` | `0x343` | `0` | Read-only 0 |
-| `mip` | `0x344` | `0` | MEIP (bit 11) = `interrupt_i` (registered), read-only |
+| `mip` | `0x344` | `0` | MEIP (bit 11) = `interrupt_i`, MTIP (bit 7) = `timer_interrupt_i` (registered), read-only |
 | `mhartid` | `0xF14` | `HARTID` | Read-only |
 
 Debug CSRs (`DEBUG_ENABLE`, in debug mode only, otherwise read 0): `dcsr` (`0x7B0`, reset `0x40000003`: debugver 4, `ebreakm` (15), `stepie` (11), `cause` (8:6), `step` (2), prv 3), `dpc` (`0x7B1`), `dscratch0` (`0x7B2`). Trigger CSRs (`NB_TRIGGERS` > 0, also in M-mode): `tselect` (`0x7A0`), `tdata1` (`0x7A1`, mcontrol6, reset `0x60000000`), `tdata2` (`0x7A2`), `tdata3` (`0x7A3`, 0), `tinfo` (`0x7A4`).
@@ -495,7 +499,7 @@ Compiles with `riscv64-unknown-elf-gcc -march=rv32i_zicsr -mabi=ilp32 -O2 -ffree
 
 | Directory | DUT | Description |
 |-----------|-----|-------------|
-| [sim/wardrv/](sim/wardrv/) | `WardRV_fsm` | `tb_WardRV` runs a firmware (`FIRMWARE_FILE`: hex, one word per line, `@<byte address>` to move) from a memory answering one cycle after each request; the memory covers the 32-bit address space, its pages are allocated by their first write ([tb_WardRV_mem_pkg](sim/common/tb_WardRV_mem_pkg.vhd)). `TEST_ENV = "ACT3"` (default): memory at `0x80000000`, the program writes `tohost` (`0x80200000`): 1 = TEST PASSED; with `SIGNATURE_FILE` and `GOLDEN_FILE`, the signature area is dumped and compared word by word with the reference (`TB_ERROR` on the first mismatch); timeout 500 µs (`x 32 / ALU_WIDTH`). `TEST_ENV = "ACT3_RV32E"`: the same with `tohost` at `0x81000000`. `TEST_ENV = "ACT4"`: program at `0x00004000`, console at `0x10000000`, PASS / FAIL written at `0x20000000`; timeout 10 ms (`x 32 / ALU_WIDTH`). A store at `0x80300000` drives `meip_i` from the next instruction fetch. The special words (`tohost`, PASS / FAIL, `meip_i`) also accept a store byte by byte (`ALU_WIDTH = 8`): they act on its last byte (byte 0 for `meip_i`). |
+| [sim/wardrv/](sim/wardrv/) | `WardRV_fsm` | `tb_WardRV` runs a firmware (`FIRMWARE_FILE`: hex, one word per line, `@<byte address>` to move) from a memory answering one cycle after each request; the memory covers the 32-bit address space, its pages are allocated by their first write ([tb_WardRV_mem_pkg](sim/common/tb_WardRV_mem_pkg.vhd)). `TEST_ENV = "ACT3"` (default): memory at `0x80000000`, the program writes `tohost` (`0x80200000`): 1 = TEST PASSED; with `SIGNATURE_FILE` and `GOLDEN_FILE`, the signature area is dumped and compared word by word with the reference (`TB_ERROR` on the first mismatch); timeout 500 µs (`x 32 / ALU_WIDTH`). `TEST_ENV = "ACT3_RV32E"`: the same with `tohost` at `0x81000000`. `TEST_ENV = "ACT4"`: program at `0x00004000`, console at `0x10000000`, PASS / FAIL written at `0x20000000`; timeout 10 ms (`x 32 / ALU_WIDTH`). A store at `0x80300000` (`0x80300004`) drives `meip_i` (`mtip_i`) from the next instruction fetch. The special words (`tohost`, PASS / FAIL, `meip_i`, `mtip_i`) also accept a store byte by byte (`ALU_WIDTH = 8`): they act on its last byte (byte 0 for `meip_i` and `mtip_i`). |
 | [sim/dbg_jtag/](sim/dbg_jtag/) | `WardRV_dbg_jtag` | JTAG BFM, fake Debug Module (128 registers), monitors of TDO (changes on the falling edge of TCK only) and of the Capture-IR value, clk period `CLK_PERIOD_NS` |
 | [sim/dbg_dm/](sim/dbg_dm/) | `WardRV_dbg_dm` (SBA, `PROGBUF_SIZE` 2 or 0, `AARPOSTINCREMENT_ENABLE`) | The sequencer is the debugger (DMI) and the hart (debug memory accesses, abstract programs checked against the GNU as encodings); SBA memory with a wait state |
 | [sim/dbg_system/](sim/dbg_system/) | `WardRV_fsm` (2 triggers) + `WardRV_debug` | System test: a debugger on the JTAG port, the core runs [esw/debug/debug_fw.S](esw/debug/debug_fw.S) (loaded again by each reset pulse) |
@@ -530,8 +534,10 @@ The programs and reference signatures are committed in `esw/compliance_act3/benc
 | `sim_basic` | [esw/testcase/](esw/testcase/) (`start.S`, `main.c`) | Arithmetic, shifts, comparisons, immediates, loads / stores of every width in C, `tohost` = 1 or the failing check |
 | `sim_rv32i_regfile`, `sim_rv32e_regfile` | [esw/regfile/regfile.S](esw/regfile/regfile.S) | Every register of the base (`x1` to `x31`, or `x1` to `x15` with `RV32E`) holds its own value at the same time, then its complement; `x0`; `misa` read-only |
 | `sim_rv32e_basic` | [esw/testcase/](esw/testcase/) | The program of `sim_basic` compiled for `rv32e` / `ilp32e`, on an `RV32E` core |
-| `sim_nozicsr_csr` | [esw/nozicsr/nozicsr.S](esw/nozicsr/nozicsr.S) | Core without Zicsr: the six CSR instructions and MRET do not change `rd` nor the program flow, `meip_i` pending is ignored |
+| `sim_nozicsr_csr` | [esw/nozicsr/nozicsr.S](esw/nozicsr/nozicsr.S) | Core without Zicsr: the six CSR instructions, MRET and ECALL do not change `rd` nor the program flow, `meip_i` and `mtip_i` pending are ignored |
 | `sim_irq` | [esw/irq/irq.S](esw/irq/irq.S) | `meip_i` pending during `csrci mstatus` / `csrc mie` (no trap) and during `csrsi mstatus` / `csrs mie` (trap right after: `mepc`, `mcause`, `mstatus.MPIE`), `mtvec.MODE` read back as 0, `mret` with `MPIE = 0`, `mstatus` / `mie` / `mtval` written with all ones read back only their implemented bits |
+| `sim_ecall` | [esw/ecall/ecall.S](esw/ecall/ecall.S) | `ecall` with `mstatus.MIE` = 1 and 0: one trap each (not masked), `mcause` = 11, `mepc` = address of the `ecall`, `mstatus` in the handler and after `mret`, return after the `ecall` (`mepc + 4`), `mtval` = 0 |
+| `sim_mtip` | [esw/mtip/mtip.S](esw/mtip/mtip.S) | `mtip_i` pending with `mie.MTIE` = 0: no trap, `mip.MTIP` = 1; `csrs mie, MTIE`: trap right after (`mcause = 0x80000007`, `mepc`); `meip_i` and `mtip_i` pending together: external first, then the timer; `mie` written with all ones reads back MEIE and MTIE |
 
 The firmwares are built by the `Makefile` of their directory with the RISC-V toolchain; the `.hex` / `.lst` are committed.
 
@@ -632,7 +638,7 @@ A campaign of RTL mutants (scratch copies of the RTL, never committed) checks th
 | `sim_basic`, `sim_irq` | `tb_WardRV` | Firmware tests |
 | `sim_compliance_act3_<test>` (39), `sim_compliance_act3e_<test>` (37), `sim_compliance_act4_i_<test>` (39), `sim_compliance_act4e_<test>` (39), `sim_compliance_act4_zicsr_<test>` (6) | `tb_WardRV` | Architecture tests, one per target |
 | `sim_shift1_basic`, `sim_shift1_act4_i_<shift>_00` (6) | `tb_WardRV` | `sim_basic` and the six shift tests of ACT4 with `SHIFT_STEP = 1` |
-| `sim_alu8_basic`, `sim_alu8_shift1_basic`, `sim_alu8_irq`, `sim_alu8_act4_i_<instruction>_00` (21) | `tb_WardRV` | `sim_basic`, `sim_irq` and the ACT4 tests of the operations that link the slices (`add`, `sub`, `slt`, `sltu`, `beq`, `bge`, `bltu`, `sll`, `srl`, `sra`, `jal`, `jalr`, `auipc`) and of the loads / stores (`lb`, `lbu`, `lh`, `lhu`, `lw`, `sb`, `sh`, `sw`: one request per byte) with `ALU_WIDTH = 8` |
+| `sim_alu8_basic`, `sim_alu8_shift1_basic`, `sim_alu8_irq`, `sim_alu8_ecall`, `sim_alu8_mtip`, `sim_alu8_act4_i_<instruction>_00` (21) | `tb_WardRV` | `sim_basic`, `sim_irq`, `sim_ecall`, `sim_mtip` and the ACT4 tests of the operations that link the slices (`add`, `sub`, `slt`, `sltu`, `beq`, `bge`, `bltu`, `sll`, `srl`, `sra`, `jal`, `jalr`, `auipc`) and of the loads / stores (`lb`, `lbu`, `lh`, `lhu`, `lw`, `sb`, `sh`, `sw`: one request per byte) with `ALU_WIDTH = 8` |
 | `sim_bridge_imem2sbi` | `tb_imem2sbi` | `imem2sbi` bridge (434 checks) |
 | `sim_pkg_vote` | `tb_pkg` | `vote` of the four interface records of `WardRV_pkg` (96 checks) |
 | `sim_dbg_jtag`, `sim_dbg_dm`, `sim_dbg_system` | `tb_WardRV_dbg_jtag`, `tb_WardRV_dbg_dm`, `tb_WardRV_debug` | Reference configurations of the debug testbenches: build and elaboration only (`TESTS_LIST` empty), base of the scenario targets and of the list runs |
@@ -664,8 +670,8 @@ To run a list of scenarios, build the testbench once, then run the list without 
 
 ```bash
 make sim_dbg_system                          # build and elaboration (TESTS_LIST empty)
-fusesoc --cores-root . run --build-root build --no-export --run --target sim_dbg_system asylum:processor:WardRV:1.8.8 --TESTS_LIST=halt_resume,step,halt_resume
-fusesoc --cores-root . run --build-root build --no-export --run --target sim_dbg_system asylum:processor:WardRV:1.8.8 --TESTS_LIST=trigger_ge,trigger_lt --TRIGGER_RANGE_ENABLE=true
+fusesoc --cores-root . run --build-root build --no-export --run --target sim_dbg_system asylum:processor:WardRV:1.8.9 --TESTS_LIST=halt_resume,step,halt_resume
+fusesoc --cores-root . run --build-root build --no-export --run --target sim_dbg_system asylum:processor:WardRV:1.8.9 --TESTS_LIST=trigger_ge,trigger_lt --TRIGGER_RANGE_ENABLE=true
 ```
 
 To add a scenario: a `tb_<tb>_<name>_pkg.vhd` with its procedure `run`, its name in `C_TESTS` and its case in `run_test` of the `tests_pkg`, the file in the `files_sim_debug` fileset and a `sim_dbg_<tb>_<name>` target in [WardRV.core](WardRV.core), then `make mk/targets.txt` and `make ci_generate`.

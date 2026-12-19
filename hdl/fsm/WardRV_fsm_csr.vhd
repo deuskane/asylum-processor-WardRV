@@ -20,6 +20,8 @@
 --                               MPIE, MPP = 3 ; mie MEIE ; mcause Interrupt and
 --                               Exception Code (4:0) ; mtval read-only zero
 -- 2026-12-17  1.4      mrosiere misa, read-only (RV32E)
+-- 2026-12-19  1.5      mrosiere Machine timer interrupt : mie.MTIE, mip.MTIP
+--                               (mtip_i), irq_timer_o (cause of the trap)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -59,8 +61,12 @@ entity WardRV_fsm_csr is
     -- (WRITEBACK), MIE <= MPIE and MPIE <= 1 applied once
     inst_is_mret_i      : in  std_logic;
 
+    -- Interrupts : pending inputs, an interrupt is taken (trap_mirq_o) and
+    -- its cause (irq_timer_o : timer, else external)
     meip_i              : in  std_logic;
-    trap_mirq_o         : out std_logic
+    mtip_i              : in  std_logic;
+    trap_mirq_o         : out std_logic;
+    irq_timer_o         : out std_logic
   );
 end entity WardRV_fsm_csr;
 
@@ -70,7 +76,8 @@ architecture behavioural of WardRV_fsm_csr is
   -- other bits of each CSR read as 0 and ignore writes
   --   misa    : read-only, MXL (31:30) = 1 (32 bits), extension I (8) or E (4)
   --   mstatus : MIE (3), MPIE (7), MPP (12:11) read-only 3 (machine mode only)
-  --   mie     : MEIE (11)          mip    : MEIP (11), read-only
+  --   mie     : MEIE (11), MTIE (7)
+  --   mip     : MEIP (11), MTIP (7), read-only (the inputs meip_i, mtip_i)
   --   mcause  : Interrupt (31) and Exception Code (4:0, WLRL : 0 to 31)
   --   mtval   : read-only zero (no trap writes a non-zero value)
   constant MISA         : std_logic_vector(31 downto 0) := mux2(RV32E, x"40000010", x"40000100");
@@ -78,7 +85,9 @@ architecture behavioural of WardRV_fsm_csr is
   signal mstatus_mie_r  : std_logic;
   signal mstatus_mpie_r : std_logic;
   signal mie_meie_r     : std_logic;
+  signal mie_mtie_r     : std_logic;
   signal mip_meip_r     : std_logic;
+  signal mip_mtip_r     : std_logic;
   signal mtvec_r        : std_logic_vector(31 downto 0);
   signal mepc_r         : std_logic_vector(31 downto 0);
   signal mcause_int_r   : std_logic;
@@ -88,6 +97,11 @@ architecture behavioural of WardRV_fsm_csr is
   -- Interrupt enables after the CSR write of the current instruction
   signal mstatus_mie    : std_logic;
   signal mie_meie       : std_logic;
+  signal mie_mtie       : std_logic;
+
+  -- Interrupts pending and enabled in mie
+  signal irq_ext        : std_logic;
+  signal irq_timer      : std_logic;
 
 begin
 
@@ -102,7 +116,9 @@ begin
                            csr_rdata_o( 7)           <= mstatus_mpie_r;
                            csr_rdata_o( 3)           <= mstatus_mie_r;
       when CSR_MIE      => csr_rdata_o(11)           <= mie_meie_r;
+                           csr_rdata_o( 7)           <= mie_mtie_r;
       when CSR_MIP      => csr_rdata_o(11)           <= mip_meip_r;
+                           csr_rdata_o( 7)           <= mip_mtip_r;
       when CSR_MTVEC    => csr_rdata_o               <= mtvec_r   ;
       when CSR_MSCRATCH => csr_rdata_o               <= mscratch_r;
       when CSR_MEPC     => csr_rdata_o               <= mepc_r    ;
@@ -120,7 +136,9 @@ begin
       mstatus_mie_r  <= '0';
       mstatus_mpie_r <= '0';
       mie_meie_r     <= '0';
+      mie_mtie_r     <= '0';
       mip_meip_r     <= '0';
+      mip_mtip_r     <= '0';
       mtvec_r        <= (others => '0');
       mepc_r         <= (others => '0');
       mcause_int_r   <= '0';
@@ -129,7 +147,8 @@ begin
     elsif rising_edge(clk_i) 
     then
 
-      mip_meip_r <= meip_i; -- MEIP (Machine External Interrupt Pending)  
+      mip_meip_r <= meip_i; -- MEIP (Machine External Interrupt Pending)
+      mip_mtip_r <= mtip_i; -- MTIP (Machine Timer Interrupt Pending)
 
       if trap_i = '1' 
       then
@@ -148,6 +167,7 @@ begin
           when CSR_MSTATUS  => mstatus_mie_r  <= csr_wdata_i(3);
                                mstatus_mpie_r <= csr_wdata_i(7);
           when CSR_MIE      => mie_meie_r     <= csr_wdata_i(11);
+                               mie_mtie_r     <= csr_wdata_i(7);
           when CSR_MTVEC    => mtvec_r        <= csr_wdata_i(31 downto 2) & "00"; -- MODE = 0 (direct only, WARL)
           when CSR_MSCRATCH => mscratch_r     <= csr_wdata_i;
           when CSR_MEPC     => mepc_r         <= csr_wdata_i(31 downto 2) & "00"; -- IALIGN=32
@@ -166,9 +186,17 @@ begin
   -- the instruction that sets them while the interrupt is pending
   mstatus_mie <= csr_wdata_i(3)  when csr_we_i = '1' and csr_addr_i = CSR_MSTATUS else mstatus_mie_r;
   mie_meie    <= csr_wdata_i(11) when csr_we_i = '1' and csr_addr_i = CSR_MIE     else mie_meie_r;
+  mie_mtie    <= csr_wdata_i(7)  when csr_we_i = '1' and csr_addr_i = CSR_MIE     else mie_mtie_r;
+
+  irq_ext     <= mip_meip_r and mie_meie;
+  irq_timer   <= mip_mtip_r and mie_mtie;
 
   -- Trap signal output for the pipeline
-  trap_mirq_o <= '1' when mip_meip_r = '1' and mie_meie = '1' and mstatus_mie = '1' and inst_is_mret_i = '0' else '0';
+  trap_mirq_o <= (irq_ext or irq_timer) and mstatus_mie and not inst_is_mret_i;
+
+  -- Cause of the trap (S_TRAP) : the external interrupt first (priv spec
+  -- 3.1.9 : MEI > MSI > MTI), the timer interrupt when it is alone
+  irq_timer_o <= irq_timer and not irq_ext;
 
   -- CSR Outputs
   csr_mtvec_o <= mtvec_r;

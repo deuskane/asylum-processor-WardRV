@@ -39,7 +39,9 @@ sim_alu8_act4_i_srl_00                : ALU_WIDTH 8 - ACT4 I-srl-00 testcase
 sim_alu8_act4_i_sub_00                : ALU_WIDTH 8 - ACT4 I-sub-00 testcase
 sim_alu8_act4_i_sw_00                 : ALU_WIDTH 8 - ACT4 I-sw-00 testcase
 sim_alu8_basic                        : ALU_WIDTH 8 - Basic testcase
+sim_alu8_ecall                        : ALU_WIDTH 8 - Environment call exception (esw/ecall)
 sim_alu8_irq                          : ALU_WIDTH 8 - Interrupt (esw/irq)
+sim_alu8_mtip                         : ALU_WIDTH 8 - Timer interrupt (esw/mtip)
 sim_alu8_shift1_basic                 : ALU_WIDTH 8, SHIFT_STEP 1 - Basic testcase
 sim_basic                             : Basic testcase
 sim_bridge_imem2sbi                   : Bridge - imem2sbi fetching from sbi_ram (asynchronous and synchronous read)
@@ -254,8 +256,10 @@ sim_dbg_system_trigger_lt             : Debug - System - TRIGGER_RANGE_ENABLE, e
 sim_dbg_system_trigger_range_execute  : Debug - System - TRIGGER_RANGE_ENABLE, range of pc [A, B) with two chained triggers, chain WARL, chain of M-mode triggers
 sim_dbg_system_trigger_range_store    : Debug - System - TRIGGER_RANGE_ENABLE, range of store addresses [A, B) with two chained triggers
 sim_dbg_system_trigger_store          : Debug - System - store trigger (cause 2, dpc of the store)
+sim_ecall                             : Environment call - ECALL with mstatus.MIE 1 / 0 traps (mcause 11, mepc = address of the ecall), return after it (esw/ecall)
 sim_irq                               : Interrupt - meip_i pending during the CSR instruction that clears / sets mstatus.MIE or mie.MEIE (esw/irq)
-sim_nozicsr_csr                       : Without Zicsr - CSR instructions and MRET are NOPs, no interrupt (esw/nozicsr)
+sim_mtip                              : Timer interrupt - mtip_i masked by mie.MTIE, trap when MTIE is set (mcause 0x80000007), external interrupt first when both are pending (esw/mtip)
+sim_nozicsr_csr                       : Without Zicsr - CSR instructions, MRET and ECALL are NOPs, no interrupt (esw/nozicsr)
 sim_pkg_vote                          : Packages - vote of imem_ini_t, imem_tgt_t, dmem_ini_t and dmem_tgt_t (every bit of every field)
 sim_rv32e_basic                       : RV32E - Basic testcase compiled for rv32e / ilp32e
 sim_rv32e_regfile                     : RV32E - every register holds its own value, misa (esw/regfile)

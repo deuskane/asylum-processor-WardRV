@@ -16,6 +16,7 @@
 --                               ACT3_RV32E (first line of this history)
 -- 2026-12-19  1.1      mrosiere WardRV_iss removed: generic MODEL removed,
 --                               WardRV_fsm always
+-- 2026-12-19  1.2      mrosiere mtip_i written by the program at C_MTIP_ADDR
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -95,8 +96,10 @@ architecture rtl of tb_WardRV is
   signal dmem_ini  : dmem_ini_t;
   signal dmem_tgt  : dmem_tgt_t;
 
-  -- Machine external interrupt (WardRV_fsm), written by the program at C_MEIP_ADDR
+  -- Machine external and timer interrupts (WardRV_fsm), written by the
+  -- program at C_MEIP_ADDR and C_MTIP_ADDR
   signal meip      : std_logic := '0';
+  signal mtip      : std_logic := '0';
 
 begin
 
@@ -128,7 +131,8 @@ begin
       imem_tgt_i => imem_tgt,
       dmem_ini_o => dmem_ini,
       dmem_tgt_i => dmem_tgt,
-      meip_i     => meip
+      meip_i     => meip,
+      mtip_i     => mtip
     );
 
   -- Memory Responder
@@ -138,6 +142,8 @@ begin
     variable v_char    : character;
     variable v_meip    : std_logic := '0';
     variable v_meip_we : boolean   := false;
+    variable v_mtip    : std_logic := '0';
+    variable v_mtip_we : boolean   := false;
     variable v_words   : natural;
   begin
     assert TEST_ENV = "ACT3" or TEST_ENV = "ACT3_RV32E" or TEST_ENV = "ACT4"
@@ -166,10 +172,15 @@ begin
       
       -- Handle Instruction Fetch
       if imem_ini.valid = '1' then
-        -- meip_i written by the previous instruction : pending from this fetch
+        -- meip_i / mtip_i written by the previous instruction : pending from
+        -- this fetch
         if v_meip_we then
           meip      <= v_meip;
           v_meip_we := false;
+        end if;
+        if v_mtip_we then
+          mtip      <= v_mtip;
+          v_mtip_we := false;
         end if;
         v_rdata := mem.read(imem_ini.addr);
         imem_tgt.inst  <= v_rdata;
@@ -233,6 +244,12 @@ begin
             if dmem_ini.be(0) = '1' then
               v_meip    := dmem_ini.wdata(0);
               v_meip_we := true;
+            end if;
+          elsif word_eq(dmem_ini.addr, C_MTIP_ADDR) then
+            -- mtip_i, as meip_i (a timer : mtime >= mtimecmp)
+            if dmem_ini.be(0) = '1' then
+              v_mtip    := dmem_ini.wdata(0);
+              v_mtip_we := true;
             end if;
           else
             mem.write(dmem_ini.addr, dmem_ini.wdata, dmem_ini.be);
