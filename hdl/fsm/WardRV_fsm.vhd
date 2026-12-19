@@ -57,7 +57,8 @@
 --                               WardRV_fsm), default values first in the ALU
 --                               control, debug mode entry in each state
 -- 2026-12-19  1.16     mrosiere Comments (contract of the ALU sources,
---                               alu_addr), alu_slice_en
+--                               alu_addr), alu_slice_en ; simulation checks
+--                               (dbg_pc_we, source A of a shift)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -875,6 +876,23 @@ begin
   end process;
 
   -- synthesis translate_off
+
+  -- Checks of the assumptions of the FSM
+  process(clk_i)
+  begin
+    if rising_edge(clk_i) and arst_b_i = '1' then
+      -- The debug unit changes the pc only at the end of these states (they
+      -- test dbg_pc_we)
+      assert dbg_pc_we /= '1' or state_is_reset = '1' or execute_last = '1' or writeback_last = '1' or state_is_trap = '1'
+        report "WardRV_fsm : debug mode entry / exit (dbg_pc_we) in an unexpected state"
+        severity failure;
+      -- A shift of several passes reads the result of its previous pass in
+      -- alu_res_r : its source A must be rs1 (alu_res_r)
+      assert not (state_is_execute = '1' and (alu_op = ALU_SLL or alu_op = ALU_SRL or alu_op = ALU_SRA) and alu_src_a_sel /= ALU_SRC_A_RS1)
+        report "WardRV_fsm : a shift must have rs1 (alu_res_r) as source A"
+        severity failure;
+    end if;
+  end process;
 
   -- rs1 and pc of the instruction for the report (alu_res_r holds the
   -- result in S_WRITEBACK, pc_r gets pc + 4 slice by slice)
