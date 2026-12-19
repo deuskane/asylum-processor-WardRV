@@ -7,11 +7,14 @@
 -------------------------------------------------------------------------------
 -- Description: 
 -- This module implements the main control logic for the WardRV processor.
--- It uses a multi-cycle Finite State Machine (FSM) approach to minimize area 
--- by sharing a single ALU across different execution phases (Fetch, Exec, Mem).
--- The FSM orchestrates the data flow, ensuring that each instruction progresses
--- through the necessary stages (Fetch, Decode, Execute, Memory, Writeback)
--- using shared hardware resources efficiently.
+-- It uses a multi-cycle Finite State Machine (FSM) to minimize area : one
+-- ALU (WardRV_fsm_alu) computes the result of the instruction in S_EXECUTE
+-- (value, load / store address, jump target, comparison of a branch) and the
+-- next pc in S_WRITEBACK, one register file read port gives rs1 in
+-- S_FETCH_DECODE and rs2 in S_EXECUTE. Each instruction goes through
+-- S_FETCH_DECODE, S_EXECUTE, S_MEMORY (loads / stores) and S_WRITEBACK ;
+-- S_TRAP (interrupt, breakpoint exception) and S_DEBUG (debug mode entry /
+-- exit) are rare.
 -- Copyright (c) 2026
 -------------------------------------------------------------------------------
 -- Revisions  :
@@ -53,6 +56,8 @@
 --                               from WardRV_fsm_fetch (no imem_tgt in
 --                               WardRV_fsm), default values first in the ALU
 --                               control, debug mode entry in each state
+-- 2026-12-19  1.16     mrosiere Comments (contract of the ALU sources,
+--                               alu_addr), alu_slice_en
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -114,8 +119,10 @@ architecture behavioural of WardRV_fsm is
   constant NB_SLICES : positive                      := 32 / ALU_WIDTH;
   subtype  slice_t   is std_logic_vector(ALU_WIDTH-1 downto 0);
 
-  -- v with its high slice replaced by top : the result of an operation when
-  -- its last slice is computed (the other slices are already in v)
+  -- v with its high slice replaced by top : the result of an operation that
+  -- computes the low slice first (ALU_ADD : load / store address, next pc),
+  -- in the cycle of its last slice (the other slices are already in v). Not
+  -- for SRL / SRA (high slice first) nor SLT / SLTU (result in bit 0).
   function with_top(v : std_logic_vector(31 downto 0); top : slice_t) return std_logic_vector is
     variable r : std_logic_vector(31 downto 0) := v;
   begin
@@ -179,18 +186,18 @@ architecture behavioural of WardRV_fsm is
   -- Intermediate register for ALU result to be used across FSM cycles.
   signal alu_res_r_we               : std_logic;
   signal alu_res_r                  : std_logic_vector(31 downto 0);
-  signal alu_res_full               : std_logic_vector(31 downto 0); -- Result of the instruction, last slice of S_EXECUTE
+  signal alu_addr                   : std_logic_vector(31 downto 0); -- Load / store address (ALU_ADD), in the last cycle of S_EXECUTE
 
-  signal execute_last               : std_logic; -- Last cycle of S_EXECUTE (of its last shift pass)
+  signal execute_last               : std_logic; -- Last cycle of S_EXECUTE (alu_done : last slice of the last pass)
   signal writeback_last             : std_logic; -- Last cycle of S_WRITEBACK : the effects of the instruction
 
   -- ALU operation and flag signals. These control the ALU's function and capture its status.
   signal alu_src_a                  : std_logic_vector(31 downto 0);
   signal alu_src_b                  : std_logic_vector(31 downto 0);
   signal alu_op                     : alu_op_t;
-  signal alu_run                    : std_logic;  -- The ALU goes on in the next cycle (S_EXECUTE, S_WRITEBACK)
+  signal alu_run                    : std_logic;  -- The ALU computes (S_EXECUTE, S_WRITEBACK)
   signal alu_res                    : slice_t;    -- One slice of the result
-  signal alu_be                     : std_logic_vector(NB_SLICES-1 downto 0); -- Slice enable of alu_res (one-hot)
+  signal alu_slice_en               : std_logic_vector(NB_SLICES-1 downto 0); -- Slice of alu_res (one bit per slice, one-hot)
   signal alu_done                   : std_logic;  -- Last cycle of the operation
   signal alu_carry                  : std_logic;
   signal alu_zero                   : std_logic;
@@ -266,7 +273,7 @@ architecture behavioural of WardRV_fsm is
 
   -- Next PC of the instruction (without debug)
   signal pc_next                    : std_logic_vector(31 downto 0);
-  signal pc_wb                      : std_logic_vector(31 downto 0); -- Result of S_WRITEBACK (last slice) : pc + 4, or the target of a taken branch
+  signal pc_wb                      : std_logic_vector(31 downto 0); -- Result of S_WRITEBACK (ALU_ADD, last slice) : pc + 4, or the target of a taken branch
 
   -- Debug
   signal dbg_debug_mode             : std_logic; -- Hart in debug mode
@@ -494,7 +501,9 @@ begin
         end if;
 
       -- Execute of a branch : ALU is used as a comparator (RS1 - RS2), the
-      -- target (pc + immediate) is computed in S_WRITEBACK
+      -- target (pc + immediate) is computed in S_WRITEBACK. For a branch the
+      -- decoder gives the operation of S_WRITEBACK (the default) : S_EXECUTE
+      -- replaces it.
       when S_EXECUTE =>
         if dec_is_branch = '1'
         then
@@ -510,7 +519,11 @@ begin
 
   --------------------------------------------------------------------
   -- ALU Instance
-  -- Connects selected sources to the ALU component.
+  -- Connects selected sources to the ALU component. The sources stay the
+  -- same during an operation, but their registers are written slice by
+  -- slice : slice i of alu_res_r (S_EXECUTE) or of pc_r (S_WRITEBACK) is
+  -- read and overwritten in the same cycle, each slice is read once. A shift
+  -- of several passes reads its own result in alu_res_r (source A).
   --------------------------------------------------------------------
   alu_src_a <= pc_r          when alu_src_a_sel = ALU_SRC_A_PC    else 
                dec_imm_csr   when alu_src_a_sel = ALU_SRC_A_IMM_CSR else
@@ -526,7 +539,7 @@ begin
   -- shift of more than SHIFT_STEP bits (one pass of the slices per
   -- SHIFT_STEP bits) ; S_EXECUTE and S_WRITEBACK last until alu_done.
   --------------------------------------------------------------------
-  alu_run        <= state_is_execute or state_is_writeback;
+  alu_run        <= state_is_execute or state_is_writeback;  -- The slice counter wraps to 0 after alu_done
   alu_is_slt     <= '1' when alu_op = ALU_SLT or alu_op = ALU_SLTU else '0';
   execute_last   <= state_is_execute   and alu_done;
   writeback_last <= state_is_writeback and alu_done;
@@ -537,18 +550,18 @@ begin
     SHIFT_STEP => SHIFT_STEP
   )
   port map (
-    clk_i    => clk_i,
-    arst_b_i => arst_b_i,
-    run_i    => alu_run,
-    op_i     => alu_op,
-    src_a_i  => alu_src_a,
-    src_b_i  => alu_src_b,
-    res_o    => alu_res,
-    be_o     => alu_be,
-    done_o   => alu_done,
-    zero_o   => alu_zero,
-    sign_o   => alu_sign,
-    carry_o  => alu_carry
+    clk_i      => clk_i,
+    arst_b_i   => arst_b_i,
+    run_i      => alu_run,
+    op_i       => alu_op,
+    src_a_i    => alu_src_a,
+    src_b_i    => alu_src_b,
+    res_o      => alu_res,
+    slice_en_o => alu_slice_en,
+    done_o     => alu_done,
+    zero_o     => alu_zero,
+    sign_o     => alu_sign,
+    carry_o    => alu_carry
   );
 
   -- alu_res_r holds rs1 from S_FETCH_DECODE to S_EXECUTE (source A of the ALU),
@@ -574,7 +587,7 @@ begin
           alu_res_r <= (0 => alu_res(0), others => '0');
         else
           for i in 0 to NB_SLICES-1 loop
-            if alu_be(i) = '1' then
+            if alu_slice_en(i) = '1' then
               alu_res_r(ALU_WIDTH*i+ALU_WIDTH-1 downto ALU_WIDTH*i) <= alu_res;
             end if;
           end loop;
@@ -585,7 +598,7 @@ begin
   -- Note: the other ALU uses are consumed at once (PC + 4 in S_WRITEBACK,
   -- written slice by slice in pc_r, comparison of a branch in S_EXECUTE).
 
-  alu_res_full <= with_top(alu_res_r, alu_res);
+  alu_addr     <= with_top(alu_res_r, alu_res);
 
   --------------------------------------------------------------------
   -- Memory
@@ -651,7 +664,7 @@ begin
     inst_is_dret_i       => dec_inst_is_dret,
     mem_req_i            => dec_dmem_req,
     mem_we_i             => dec_dmem_we,
-    mem_addr_i           => alu_res_full,
+    mem_addr_i           => alu_addr,
     irq_i                => trap_valid,
     csr_addr_i           => dec_csr_addr,
     csr_we_i             => csr_we,
@@ -705,7 +718,9 @@ begin
                   alu_res_r(31 downto 2) & "00" when (dec_pc_sel = PC_SEL_JUMP) else
                   pc_wb(31 downto 2) & "00";
 
-  -- Result of S_WRITEBACK : the slices of pc_r already written, and the last one
+  -- Result of S_WRITEBACK (ALU_ADD) : the slices of pc_r already written,
+  -- and the last one. During S_WRITEBACK, pc_r holds the low slices of the
+  -- next pc and the high slices of the pc of the instruction.
   pc_wb        <= with_top(pc_r, alu_res);
 
   -- Debug : debug mode entry (0xFFFF_F800) or exit (dpc)
@@ -735,7 +750,7 @@ begin
       then
         -- ALU_WIDTH < 32 : pc + 4, one slice per cycle of S_WRITEBACK
         for i in 0 to NB_SLICES-1 loop
-          if alu_be(i) = '1' then
+          if alu_slice_en(i) = '1' then
             pc_r(ALU_WIDTH*i+ALU_WIDTH-1 downto ALU_WIDTH*i) <= alu_res;
           end if;
         end loop;
