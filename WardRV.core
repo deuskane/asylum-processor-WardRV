@@ -85,9 +85,11 @@ CAPI=2:
 #                               timer interrupt (timer_interrupt_i)
 # 2026-12-19  1.8.10   mrosiere Illegal instruction and misaligned address
 #                               exceptions
+# 2026-12-19  1.8.11   mrosiere Benchmarks Dhrystone and CoreMark (esw/bench,
+#                               sim_bench_*, tb_WardRV TEST_ENV BENCH)
 #-----------------------------------------------------------------------------
 
-name        : asylum:processor:WardRV:1.8.10
+name        : asylum:processor:WardRV:1.8.11
 description : WardRV - Academic RISCV processor
 
 #=========================================
