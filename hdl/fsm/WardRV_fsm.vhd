@@ -64,41 +64,41 @@ use     asylum.WardRV_debug_pkg.all;
 
 entity WardRV_fsm is
   generic (
-  --VENDORID   : std_logic_vector(31 downto 0) := (others => '0');
-    HARTID     : std_logic_vector(31 downto 0) := (others => '0');
-    RESET_ADDR : std_logic_vector(31 downto 0) := (others => '0');
-    RV32E      : boolean                       := false; -- RV32E base (16 registers) instead of RV32I
-    ZICSR      : boolean                       := true;  -- Zicsr : CSRs, interrupt (needed by the debug options)
-    ALU_WIDTH  : positive                      := 32;    -- Bits computed by the ALU per cycle (8 or 32)
-    SHIFT_STEP : positive                      := 32;    -- Bits shifted per cycle (1, 2, 4, 8, 16 or 32 : one cycle), limited to ALU_WIDTH
-    VERBOSE    : boolean                       := true;
+  --VENDORID             : std_logic_vector(31 downto 0) := (others => '0');
+    HARTID               : std_logic_vector(31 downto 0) := (others => '0');       -- mhartid : hart number
+    RESET_ADDR           : std_logic_vector(31 downto 0) := (others => '0');       -- pc after reset
+    RV32E                : boolean                       := false;                 -- RV32E base (16 registers) instead of RV32I
+    ZICSR                : boolean                       := true;                  -- Zicsr : CSRs, interrupt (needed by the debug options)
+    ALU_WIDTH            : positive                      := 32;                    -- Bits computed by the ALU per cycle (8 or 32)
+    SHIFT_STEP           : positive                      := 32;                    -- Largest shift of a pass of the ALU (1, 2, 4, 8, 16 or 32), limited to ALU_WIDTH
+    VERBOSE              : boolean                       := true;                  -- Simulation : one report line per instruction
 
     -- Debug (RISC-V Debug Spec 1.0, see WardRV_fsm_debug)
-    DEBUG_ENABLE         : boolean := false; -- Debug mode, for the Debug Module WardRV_dbg_dm
-    NB_TRIGGERS          : natural := 0;     -- Hardware breakpoints / watchpoints (needs DEBUG_ENABLE)
-    EBREAK_EXCEPTION     : boolean := false; -- EBREAK raises a breakpoint exception
-    RESETHALTREQ_ENABLE  : boolean := false; -- Halt before the first instruction on request
-    TRIGGER_RANGE_ENABLE : boolean := false  -- Triggers : match >= / < and chain (address ranges)
+    DEBUG_ENABLE         : boolean                       := false;                 -- Debug mode, for the Debug Module WardRV_dbg_dm
+    NB_TRIGGERS          : natural                       := 0;                     -- Hardware breakpoints / watchpoints (needs DEBUG_ENABLE)
+    EBREAK_EXCEPTION     : boolean                       := false;                 -- EBREAK raises a breakpoint exception
+    RESETHALTREQ_ENABLE  : boolean                       := false;                 -- Halt before the first instruction on request
+    TRIGGER_RANGE_ENABLE : boolean                       := false                  -- Triggers : match >= / < and chain (address ranges)
   );
   port (
-    clk_i      : in  std_logic;
-    arst_b_i   : in  std_logic;
+    clk_i                : in  std_logic;                                          -- Clock
+    arst_b_i             : in  std_logic;                                          -- Asynchronous reset, active low
 
     -- Instruction Interface
-    imem_ini_o : out imem_ini_t;
-    imem_tgt_i : in  imem_tgt_t;
+    imem_ini_o           : out imem_ini_t;                                         -- Instruction request (pc)
+    imem_tgt_i           : in  imem_tgt_t;                                         -- Instruction (synchronous memory : one cycle after the request)
 
     -- Data Interface
-    dmem_ini_o  : out dmem_ini_t;
-    dmem_tgt_i  : in  dmem_tgt_t;
+    dmem_ini_o           : out dmem_ini_t;                                         -- Load / store request
+    dmem_tgt_i           : in  dmem_tgt_t;                                         -- Load data, ready
 
     -- Interruption Interface
-    meip_i     : in  std_logic;
+    meip_i               : in  std_logic;                                          -- Machine external interrupt pending
 
     -- Debug Interface (DEBUG_ENABLE) : to / from WardRV_dbg_dm
-    dbg_hart_req_i : in  dbg_hart_req_t := DBG_HART_REQ_NULL; -- Halt requests
-    dbg_mem_ini_o  : out dmem_ini_t;                          -- Debug memory (debug mode)
-    dbg_mem_tgt_i  : in  dmem_tgt_t     := DMEM_TGT_NULL
+    dbg_hart_req_i       : in  dbg_hart_req_t                := DBG_HART_REQ_NULL; -- Halt / resume requests
+    dbg_mem_ini_o        : out dmem_ini_t;                                         -- Debug memory request (debug mode)
+    dbg_mem_tgt_i        : in  dmem_tgt_t                    := DMEM_TGT_NULL      -- Debug memory data, ready
   );
 end entity WardRV_fsm;
 

@@ -54,29 +54,28 @@ use     asylum.math_pkg.all;
 
 entity WardRV_fsm_alu is
   generic (
-    ALU_WIDTH  : positive := 32; -- Bits computed per cycle (8 or 32)
-    SHIFT_STEP : positive := 32  -- Largest shift of a pass (1, 2, 4, 8, 16 or 32), limited to ALU_WIDTH
+    ALU_WIDTH  : positive := 32;                             -- Bits computed per cycle (8 or 32)
+    SHIFT_STEP : positive := 32                              -- Largest shift of a pass (1, 2, 4, 8, 16 or 32), limited to ALU_WIDTH
   );
   port (
-    clk_i    : in  std_logic;
-    arst_b_i : in  std_logic;
+    clk_i      : in  std_logic;                              -- Clock
+    arst_b_i   : in  std_logic;                              -- Asynchronous reset, active low
 
-    -- '1' : the operation goes on in the next cycle (next slice, next pass) ;
-    -- '0' : the next operation starts with its first slice
-    run_i    : in  std_logic;
-    op_i     : in  alu_op_t;
-    src_a_i  : in  std_logic_vector(31 downto 0);
-    src_b_i  : in  std_logic_vector(31 downto 0);  -- A shift : the amount in src_b_i(4:0)
+    -- Operation
+    run_i      : in  std_logic;                              -- '1' : the operation goes on in the next cycle (next slice, next pass), '0' : the next one starts
+    op_i       : in  alu_op_t;                               -- Operation
+    src_a_i    : in  std_logic_vector(31 downto 0);          -- Operand A
+    src_b_i    : in  std_logic_vector(31 downto 0);          -- Operand B (a shift : the amount in src_b_i(4:0))
 
-    -- Result : slice idx_o of the result, in this cycle
-    res_o    : out std_logic_vector(ALU_WIDTH-1 downto 0);
-    idx_o    : out natural range 0 to 32/ALU_WIDTH-1;
-    done_o   : out std_logic; -- Last cycle of the operation (last slice of the last pass)
+    -- Result : one slice per cycle
+    res_o      : out std_logic_vector(ALU_WIDTH-1 downto 0); -- Slice idx_o of the result
+    idx_o      : out natural range 0 to 32/ALU_WIDTH-1;      -- Slice of res_o (0 : low)
+    done_o     : out std_logic;                              -- Last cycle of the operation (last slice of the last pass)
 
     -- Flags of the whole operation, valid with done_o
-    zero_o   : out std_logic; -- result = 0
-    sign_o   : out std_logic; -- signed   (src_a < src_b), every op but ALU_ADD
-    carry_o  : out std_logic  -- unsigned (src_a < src_b) (borrow), every op but ALU_ADD
+    zero_o     : out std_logic;                              -- result = 0
+    sign_o     : out std_logic;                              -- signed   (src_a < src_b), every op but ALU_ADD
+    carry_o    : out std_logic                               -- unsigned (src_a < src_b) (borrow), every op but ALU_ADD
   );
 end entity WardRV_fsm_alu;
 
