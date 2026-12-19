@@ -8,11 +8,15 @@
 -- Description: Multi-cycle ALU of WardRV_fsm. It computes ALU_WIDTH bits
 -- per cycle (a slice) : an operation takes 32 / ALU_WIDTH cycles, the low
 -- slice first (carry), the high slice first for SRL / SRA (bits shifted in
--- from above). A shift moves SHIFT_STEP bits at most per pass of the slices :
+-- from above). Between two slices the ALU keeps the carry, the zero flag and
+-- the "link" : the bits shifted from one slice into the next (the carry of
+-- a shift). A shift moves SHIFT_STEP bits at most per pass of the slices :
 -- a longer shift makes more passes (the source of the next pass is the
--- result of the previous one, kept by WardRV_fsm in alu_res_r). be_o gives
--- the slice of res_o, done_o marks the last cycle of the operation. With ALU_WIDTH = SHIFT_STEP = 32 the ALU
--- has no register : one cycle, done_o is always '1'.
+-- result of the previous one, kept by WardRV_fsm in alu_res_r).
+-- slice_en_o gives the slice of res_o, done_o marks the last cycle of the
+-- operation. The sources must stay the same during an operation (except
+-- the slices already computed : each slice is read once). With ALU_WIDTH =
+-- SHIFT_STEP = 32 the ALU has no register : one cycle, done_o is always '1'.
 -------------------------------------------------------------------------------
 -- Copyright (c) 2026
 -------------------------------------------------------------------------------
@@ -33,15 +37,15 @@
 --                               shifted bits, zero flag) and the passes of a
 --                               shift are inside the ALU, done_o at the end,
 --                               be_o : slice enable of res_o
+-- 2026-12-19  1.7      mrosiere be_o renamed slice_en_o ; comments (run_i,
+--                               link, shifter)
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
 
 package WardRV_fsm_alu_pkg is
   -- ALU_CLR : bit clear, res = src_b and not src_a (CSRRC / CSRRCI)
-  type alu_op_t is (ALU_ADD, ALU_SUB,ALU_SLL, ALU_SLT, ALU_SLTU, ALU_XOR, ALU_SRL, ALU_SRA, ALU_OR, ALU_AND, ALU_CLR
-                    --, ALU_PASS_B
-                    );
+  type alu_op_t is (ALU_ADD, ALU_SUB,ALU_SLL, ALU_SLT, ALU_SLTU, ALU_XOR, ALU_SRL, ALU_SRA, ALU_OR, ALU_AND, ALU_CLR);
 end package WardRV_fsm_alu_pkg;
 
 library ieee;
@@ -63,14 +67,14 @@ entity WardRV_fsm_alu is
     arst_b_i   : in  std_logic;                                 -- Asynchronous reset, active low
 
     -- Operation
-    run_i      : in  std_logic;                                 -- '1' : the operation goes on in the next cycle (next slice, next pass), '0' : the next one starts
+    run_i      : in  std_logic;                                 -- '1' : computing (slice counter back to 0 after done_o), '0' : idle
     op_i       : in  alu_op_t;                                  -- Operation
-    src_a_i    : in  std_logic_vector(31 downto 0);             -- Operand A
+    src_a_i    : in  std_logic_vector(31 downto 0);             -- Operand A (a shift of several passes : the result of the previous pass)
     src_b_i    : in  std_logic_vector(31 downto 0);             -- Operand B (a shift : the amount in src_b_i(4:0))
 
     -- Result : one slice per cycle
     res_o      : out std_logic_vector(ALU_WIDTH-1 downto 0);    -- One slice of the result
-    be_o       : out std_logic_vector(32/ALU_WIDTH-1 downto 0); -- Slice enable of res_o (one-hot, bit 0 : low slice)
+    slice_en_o : out std_logic_vector(32/ALU_WIDTH-1 downto 0); -- Slice of res_o : one bit per slice, one-hot (bit 0 : low slice)
     done_o     : out std_logic;                                 -- Last cycle of the operation (last slice of the last pass)
 
     -- Flags of the whole operation, valid with done_o
@@ -95,8 +99,9 @@ architecture behavioural of WardRV_fsm_alu is
     return log2(STEP) + 1;
   end function;
 
-  -- Bits shifted in : from the previous slice, or one copy of the fill bit
-  -- with one slice (the signed shift copies it)
+  -- Width of the link (bits shifted in) : the bits of the previous slice,
+  -- or one copy of the fill bit with one slice (the arithmetic shift copies
+  -- it into every vacated bit)
   function link_bits return positive is
   begin
     if ALU_WIDTH = 32 then
@@ -107,7 +112,7 @@ architecture behavioural of WardRV_fsm_alu is
   constant L         : positive := link_bits;
 
   -- Slices
-  signal slice_r    : natural range 0 to NB_SLICES-1;      -- Cycle of the pass
+  signal slice_r    : natural range 0 to NB_SLICES-1;      -- Slice counter : cycle of the pass (0 : first)
   signal slice_idx  : natural range 0 to NB_SLICES-1;      -- Slice computed in this cycle
   signal first      : std_logic;                            -- First slice of a pass
   signal last       : std_logic;                            -- Last slice of a pass
@@ -252,11 +257,14 @@ begin
   -- difference may overflow), else the sign of the difference
   lt_s <= a(W-1) when a(W-1) /= b(W-1) else sum(W-1);
 
-  -- One shifter : an arithmetic right shift of link & a (by L bits at
-  -- most : the copies of the top bit of link never reach the result).
-  -- SRL : link is 0 above src_a(31) ; SRA : the sign of src_a ; between two
-  -- slices, the bits of the slice above. SLL uses a << n = reverse(reverse(a)
-  -- >> n) : link holds the bits of the slice below.
+  -- One shifter, an arithmetic right shift of link & a :
+  -- * SRL / SRA : link holds the bits of the slice above ; above src_a(31),
+  --   0 for SRL, the sign for SRA.
+  -- * SLL : a << n = reverse(reverse(a) >> n), link holds the bits of the
+  --   slice below.
+  -- * With one slice, link is one bit : the arithmetic shift copies it into
+  --   the vacated bits (the sign extension of SRA). With slices, a pass
+  --   shifts by STEP = L bits at most : only the bits of link enter.
   fill       <= a(W-1) when op_i = ALU_SRA else '0';
   link       <= (others => fill) when first = '1' else link_r(L-1 downto 0);  -- One slice : always the first
   link_in    <= reverse_bits(link) when op_i = ALU_SLL else link;
@@ -283,15 +291,14 @@ begin
       when ALU_OR     => res    <= a or  b;
       when ALU_AND    => res    <= a and b;
       when ALU_CLR    => res    <= b and not a;
-      --when ALU_PASS_B => res    <= b;
     end case;
   end process;
 
   res_o   <= res;
   process(all)
   begin
-    be_o            <= (others => '0');
-    be_o(slice_idx) <= '1';
+    slice_en_o            <= (others => '0');
+    slice_en_o(slice_idx) <= '1';
   end process;
   done_o  <= last and not busy;
   zero_o  <= zero_all;

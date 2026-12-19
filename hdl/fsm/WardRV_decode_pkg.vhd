@@ -17,6 +17,8 @@
 -- 2026-11-20  1.1      mrosiere ALU source B : 2 bits (RS2, IMM, IMM_4, CSR)
 -- 2026-12-19  1.2      mrosiere Function reads_rs1 (decoder, and the FSM reads
 --                               rs1 when the instruction arrives)
+-- 2026-12-19  1.3      mrosiere reads_rs1 also used by WardRV_fsm_fetch (rs1 of
+--                               the instruction that arrives)
 -------------------------------------------------------------------------------
 
 library ieee;
