@@ -39,6 +39,8 @@ sim_alu8_act4_i_srl_00                : ALU_WIDTH 8 - ACT4 I-srl-00 testcase
 sim_alu8_act4_i_sub_00                : ALU_WIDTH 8 - ACT4 I-sub-00 testcase
 sim_alu8_act4_i_sw_00                 : ALU_WIDTH 8 - ACT4 I-sw-00 testcase
 sim_alu8_basic                        : ALU_WIDTH 8 - Basic testcase
+sim_alu8_bench_coremark               : ALU_WIDTH 8 - Benchmark CoreMark, 1 iteration (esw/bench)
+sim_alu8_bench_dhrystone              : ALU_WIDTH 8 - Benchmark Dhrystone 2.1, 100 runs (esw/bench)
 sim_alu8_ecall                        : ALU_WIDTH 8 - Environment call exception (esw/ecall)
 sim_alu8_illegal                      : ALU_WIDTH 8 - Illegal instruction exception (esw/illegal)
 sim_alu8_irq                          : ALU_WIDTH 8 - Interrupt (esw/irq)
@@ -46,6 +48,8 @@ sim_alu8_misalign                     : ALU_WIDTH 8 - Misaligned address excepti
 sim_alu8_mtip                         : ALU_WIDTH 8 - Timer interrupt (esw/mtip)
 sim_alu8_shift1_basic                 : ALU_WIDTH 8, SHIFT_STEP 1 - Basic testcase
 sim_basic                             : Basic testcase
+sim_bench_coremark                    : Benchmark CoreMark, 1 iteration - cycles, instructions, CoreMark/MHz, CRC checked (esw/bench)
+sim_bench_dhrystone                   : Benchmark Dhrystone 2.1, 100 runs - cycles, instructions, DMIPS/MHz, final values checked (esw/bench)
 sim_bridge_imem2sbi                   : Bridge - imem2sbi fetching from sbi_ram (asynchronous and synchronous read)
 sim_compliance_act3_add_01            : ACT3 add-01 testcase
 sim_compliance_act3_addi_01           : ACT3 addi-01 testcase

@@ -184,6 +184,18 @@ filesets:
       - esw/ecall/ecall_fw.hex                                       : {file_type : user, copyto : ecall/ecall_fw.hex}
 
   #---------------------------------------
+  files_sim_bench_dhrystone:
+  #---------------------------------------
+    files        :
+      - esw/bench/dhrystone/dhrystone_fw.hex                         : {file_type : user, copyto : bench/dhrystone_fw.hex}
+
+  #---------------------------------------
+  files_sim_bench_coremark:
+  #---------------------------------------
+    files        :
+      - esw/bench/coremark/coremark_fw.hex                           : {file_type : user, copyto : bench/coremark_fw.hex}
+
+  #---------------------------------------
   files_sim_illegal:
   #---------------------------------------
     files        :
@@ -1447,6 +1459,18 @@ targets:
     filesets_append : [files_sim, files_sim_mtip]
     parameters      : [FIRMWARE_FILE=mtip/mtip_fw.hex, ALU_WIDTH=8, VERBOSE=false]
 
+  sim_alu8_bench_dhrystone:
+    << : *sim
+    description     : ALU_WIDTH 8 - Benchmark Dhrystone 2.1, 100 runs (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_dhrystone]
+    parameters      : [FIRMWARE_FILE=bench/dhrystone_fw.hex, TEST_ENV=BENCH, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_alu8_bench_coremark:
+    << : *sim
+    description     : ALU_WIDTH 8 - Benchmark CoreMark, 1 iteration (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_coremark]
+    parameters      : [FIRMWARE_FILE=bench/coremark_fw.hex, TEST_ENV=BENCH, ALU_WIDTH=8, VERBOSE=false]
+
   sim_alu8_illegal:
     << : *sim
     description     : ALU_WIDTH 8 - Illegal instruction exception (esw/illegal)
@@ -1623,6 +1647,22 @@ targets:
     description     : Environment call - ECALL with mstatus.MIE 1 / 0 traps (mcause 11, mepc = address of the ecall), return after it (esw/ecall)
     filesets_append : [files_sim, files_sim_ecall]
     parameters      : [FIRMWARE_FILE=ecall/ecall_fw.hex, VERBOSE=false]
+
+  #---------------------------------------
+  # Benchmarks : tb_WardRV TEST_ENV BENCH (console, counters of cycles and
+  # instructions), RV32I + Zicsr -O2 (esw/bench)
+  #---------------------------------------
+  sim_bench_dhrystone:
+    << : *sim
+    description     : Benchmark Dhrystone 2.1, 100 runs - cycles, instructions, DMIPS/MHz, final values checked (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_dhrystone]
+    parameters      : [FIRMWARE_FILE=bench/dhrystone_fw.hex, TEST_ENV=BENCH, VERBOSE=false]
+
+  sim_bench_coremark:
+    << : *sim
+    description     : Benchmark CoreMark, 1 iteration - cycles, instructions, CoreMark/MHz, CRC checked (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_coremark]
+    parameters      : [FIRMWARE_FILE=bench/coremark_fw.hex, TEST_ENV=BENCH, VERBOSE=false]
 
   #---------------------------------------
   # Illegal instruction : mcause 2, mepc = the instruction
