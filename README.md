@@ -158,14 +158,14 @@ To add the debug unit, instantiate `WardRV_debug` next to the core: [syn/WardRV_
 | Name | Direction | Type | Description |
 |------|-----------|------|-------------|
 | `clk_i` | in | std_logic | Clock |
-| `cke_i` | in | std_logic | Clock enable, only used to qualify the instruction ready (`ready = cke_i and ics_r`) |
+| `cke_i` | in | std_logic | Clock enable, only used to qualify the instruction ready (`ready = cke_i and ics_r`, then no new request in this cycle) |
 | `arstn_i` | in | std_logic | Asynchronous reset, active low |
 
 ### Instruction
 
 | Name | Direction | Type | Description |
 |------|-----------|------|-------------|
-| `ics_o` | out | std_logic | Instruction fetch request, held until the instruction is ready; it goes out in the cycle that writes the pc, `iaddr_o` is then the new pc |
+| `ics_o` | out | std_logic | Instruction fetch request, held until the instruction is ready (one read per instruction: not set in the cycle the answer is accepted); it goes out in the cycle that writes the pc, `iaddr_o` is then the new pc |
 | `iaddr_o` | out | std_logic_vector(IADDR_WIDTH-1 downto 0) | Instruction address, `pc(IADDR_WIDTH-1+IADDR_ALIGN_BITS downto IADDR_ALIGN_BITS)` |
 | `idata_i` | in | std_logic_vector(31 downto 0) | Instruction, sampled one cycle after `ics_o`: a synchronous memory (ROM, block RAM) is required, the core reads `rs1` from `idata_i` (an asynchronous memory would close a combinational loop) |
 
@@ -311,7 +311,7 @@ Measured in simulation: `tb_WardRV` (`TEST_ENV = "BENCH"`) answers each request 
 | [hdl/fsm/WardRV_fsm_regfile.vhd](hdl/fsm/WardRV_fsm_regfile.vhd) | `WardRV_fsm_regfile` | 32 x 32-bit register file with one read port (`ram_1r1w`), 16 x 32 bits with `RV32E`, reads of `x0` return 0 |
 | [hdl/fsm/WardRV_fsm_alu.vhd](hdl/fsm/WardRV_fsm_alu.vhd) | `WardRV_fsm_alu` | Multi-cycle 32-bit ALU (ADD, SUB, SLL, SLT, SLTU, XOR, SRL, SRA, OR, AND, CLR) with zero, borrow and signed less-than flags: one slice of `ALU_WIDTH` bits per cycle (slice counter, carry, shifted bits and zero flag kept from one slice to the next), one pass of the slices per `SHIFT_STEP` bits of a shift, `done_o` in the last cycle; one adder, one shifter of 0 to `SHIFT_STEP` bits. Without register (one cycle) with `ALU_WIDTH = SHIFT_STEP = 32` |
 | [hdl/fsm/WardRV_fsm_muldiv.vhd](hdl/fsm/WardRV_fsm_muldiv.vhd) | `WardRV_fsm_muldiv` | Multi-cycle multiplier and divider (`ZMMUL`, `M`): no adder, it drives the ALU (operation, sources), one bit per ALU operation; the high word `acc_r`, a step counter, the phase and the signs; the low word is `alu_res_r` of `WardRV_fsm`, `rs2` stays on the read port (see [Datapath](#datapath)) |
-| [hdl/fsm/WardRV_fsm_memory.vhd](hdl/fsm/WardRV_fsm_memory.vhd) | `WardRV_fsm_memory` | Data request (`dmem`): byte enables and store data shifted by `addr(1:0)`, load data shifted back, sign / zero extended, registered; `BYTE_ACCESS` (`ALU_WIDTH = 8`): one request per byte of the access (one byte enable, the byte on every lane), no shifter |
+| [hdl/fsm/WardRV_fsm_memory.vhd](hdl/fsm/WardRV_fsm_memory.vhd) | `WardRV_fsm_memory` | Data request (`dmem`): byte enables and store data shifted by `addr(1:0)`, load data shifted back, sign / zero extended, not registered (`WardRV_fsm` writes it in `alu_res_r` with the ready); `BYTE_ACCESS` (`ALU_WIDTH = 8`): one request per byte of the access (one byte enable, the byte on every lane), no shifter, the bytes before the last one registered |
 | [hdl/fsm/WardRV_fsm_csr.vhd](hdl/fsm/WardRV_fsm_csr.vhd) | `WardRV_fsm_csr` | Machine CSRs (only their implemented bits), trap entry, MRET, interrupt request |
 | [hdl/fsm/WardRV_fsm_debug.vhd](hdl/fsm/WardRV_fsm_debug.vhd), [WardRV_fsm_trigger.vhd](hdl/fsm/WardRV_fsm_trigger.vhd), [WardRV_fsm_debug_bus.vhd](hdl/fsm/WardRV_fsm_debug_bus.vhd) | `WardRV_fsm_debug`, `_trigger`, `_debug_bus` | Debug support of the core (`DEBUG_ENABLE`), see [Debug unit](#debug-unit) |
 | [hdl/bridge/dmem2sbi.vhd](hdl/bridge/dmem2sbi.vhd) | `dmem2sbi` | 32-bit `dmem` request to 8-bit SBI accesses (one per enabled byte) |
@@ -328,8 +328,8 @@ Measured in simulation: `tb_WardRV` (`TEST_ENV = "BENCH"`) answers each request 
 | `S_RESET` | `imem` request at the reset address | `S_FETCH_DECODE` (debug: `S_DEBUG` on a halt on reset request) |
 | `S_FETCH_DECODE` | Waits for the instruction: the `imem` request went out in the previous cycle, it is held until the instruction is ready. Then `rs1` is read with bits 19..15 of the instruction that arrives (given by `WardRV_fsm_fetch`; `reads_rs1` of `WardRV_decode_pkg`: not for LUI, AUIPC, JAL, the CSR immediate forms) and kept in `alu_res_r`, the instruction is written in `inst_r` (the decoder reads it from `S_EXECUTE` on) | `S_EXECUTE` when the instruction is ready |
 | `S_EXECUTE` | The ALU executes the instruction on `alu_res_r` (`rs1`) and `rs2` (read now) or an immediate, result kept in `alu_res_r` (value, address, jump target); lasts until the ALU is done (`alu_done`: the slices with `ALU_WIDTH = 8`, the passes of a shift of more than `SHIFT_STEP` bits, which shifts `alu_res_r` again); a branch: the ALU computes `rs1 - rs2`, the condition is kept (BEQ / BNE: zero, BLT / BGE: signed less-than `N xor V`, BLTU / BGEU: borrow); a multiplication or a division (`ZMMUL`, `M`): `WardRV_fsm_muldiv` drives the ALU, 32 to 35 ALU operations, result in `alu_res_r` | `S_EXECUTE` (ALU or `WardRV_fsm_muldiv` not done), `S_MEMORY` (load / store), else `S_WRITEBACK` (a branch too); debug: `S_TRAP` on a breakpoint exception, `S_DEBUG` on a debug mode entry / exit (the instruction is abandoned) |
-| `S_MEMORY` | `dmem` request at `alu_res_r`, the data of a store is `rs2` (read port); `ALU_WIDTH = 8`: one request per byte | `S_WRITEBACK` when the data is ready (of the last byte) |
-| `S_WRITEBACK` | The ALU computes `pc + 4`, or `pc + imm` for a taken branch (a branch writes no register); register write (`alu_res_r`, memory, `pc + 4` or CSR), CSR write, pc update; `imem` request at the next pc (the ALU result: no register on the way) | `S_TRAP` if an interrupt is pending, else `S_FETCH_DECODE`; debug: `S_DEBUG` on a debug mode entry |
+| `S_MEMORY` | `dmem` request at `alu_res_r`, the data of a store is `rs2` (read port); `ALU_WIDTH = 8`: one request per byte | `S_WRITEBACK` when the data is ready (of the last byte); a load writes its data in `alu_res_r` (the address is no longer needed) |
+| `S_WRITEBACK` | The ALU computes `pc + 4`, or `pc + imm` for a taken branch (a branch writes no register); register write (`alu_res_r`: the ALU result or the load data, `pc + 4` or CSR), CSR write, pc update; `imem` request at the next pc (the ALU result: no register on the way) | `S_TRAP` if an interrupt is pending, else `S_FETCH_DECODE`; debug: `S_DEBUG` on a debug mode entry |
 | `S_TRAP` | `pc <= mtvec`, `mepc <= pc` (the next instruction after an interrupt, the instruction itself after an exception from `S_EXECUTE`: illegal instruction, misaligned address, ECALL, breakpoint), `mcause`, `mstatus` updated; `imem` request at `mtvec` | `S_FETCH_DECODE`; debug: `S_DEBUG` on a debug mode entry |
 | `S_DEBUG` | After a debug mode entry / exit (rare: one cycle more): the pc and the debug mode have changed, `imem` request at the new pc (the debug mode selects the memory) | `S_FETCH_DECODE` |
 
