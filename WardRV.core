@@ -87,9 +87,12 @@ CAPI=2:
 #                               exceptions
 # 2026-12-19  1.8.11   mrosiere Benchmarks Dhrystone and CoreMark (esw/bench,
 #                               sim_bench_*, tb_WardRV TEST_ENV BENCH)
+# 2026-12-20  1.8.12   mrosiere Generics ZMMUL and M : multiplications and
+#                               divisions by a multi-cycle unit
+#                               (WardRV_fsm_muldiv), ACT3 M suite
 #-----------------------------------------------------------------------------
 
-name        : asylum:processor:WardRV:1.8.11
+name        : asylum:processor:WardRV:1.8.12
 description : WardRV - Academic RISCV processor
 
 #=========================================
