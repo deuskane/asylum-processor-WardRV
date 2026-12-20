@@ -539,6 +539,46 @@ filesets:
       - esw/compliance_act3/benchs/xori-01.hex       : {file_type : user, copyto : act3/xori-01.hex}
       - esw/compliance_act3/benchs/xori-01.signature : {file_type : user, copyto : act3/xori-01.signature}
 
+  files_act3m_div_01:
+    files:
+      - esw/compliance_act3/benchs_m/div-01.hex       : {file_type : user, copyto : act3_m/div-01.hex}
+      - esw/compliance_act3/benchs_m/div-01.signature : {file_type : user, copyto : act3_m/div-01.signature}
+
+  files_act3m_divu_01:
+    files:
+      - esw/compliance_act3/benchs_m/divu-01.hex       : {file_type : user, copyto : act3_m/divu-01.hex}
+      - esw/compliance_act3/benchs_m/divu-01.signature : {file_type : user, copyto : act3_m/divu-01.signature}
+
+  files_act3m_mul_01:
+    files:
+      - esw/compliance_act3/benchs_m/mul-01.hex       : {file_type : user, copyto : act3_m/mul-01.hex}
+      - esw/compliance_act3/benchs_m/mul-01.signature : {file_type : user, copyto : act3_m/mul-01.signature}
+
+  files_act3m_mulh_01:
+    files:
+      - esw/compliance_act3/benchs_m/mulh-01.hex       : {file_type : user, copyto : act3_m/mulh-01.hex}
+      - esw/compliance_act3/benchs_m/mulh-01.signature : {file_type : user, copyto : act3_m/mulh-01.signature}
+
+  files_act3m_mulhsu_01:
+    files:
+      - esw/compliance_act3/benchs_m/mulhsu-01.hex       : {file_type : user, copyto : act3_m/mulhsu-01.hex}
+      - esw/compliance_act3/benchs_m/mulhsu-01.signature : {file_type : user, copyto : act3_m/mulhsu-01.signature}
+
+  files_act3m_mulhu_01:
+    files:
+      - esw/compliance_act3/benchs_m/mulhu-01.hex       : {file_type : user, copyto : act3_m/mulhu-01.hex}
+      - esw/compliance_act3/benchs_m/mulhu-01.signature : {file_type : user, copyto : act3_m/mulhu-01.signature}
+
+  files_act3m_rem_01:
+    files:
+      - esw/compliance_act3/benchs_m/rem-01.hex       : {file_type : user, copyto : act3_m/rem-01.hex}
+      - esw/compliance_act3/benchs_m/rem-01.signature : {file_type : user, copyto : act3_m/rem-01.signature}
+
+  files_act3m_remu_01:
+    files:
+      - esw/compliance_act3/benchs_m/remu-01.hex       : {file_type : user, copyto : act3_m/remu-01.hex}
+      - esw/compliance_act3/benchs_m/remu-01.signature : {file_type : user, copyto : act3_m/remu-01.signature}
+
   files_act3e_add_01:
     files:
       - esw/compliance_act3/benchs_rv32e/add-01.hex       : {file_type : user, copyto : act3_rv32e/add-01.hex}

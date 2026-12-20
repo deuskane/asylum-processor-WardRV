@@ -1,0 +1,8 @@
+// Sail configuration of the M extension suite : added to sail_rv32i.json
+{
+  "extensions": {
+    "M": {
+      "supported": true
+    }
+  }
+}
