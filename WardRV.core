@@ -90,9 +90,13 @@ CAPI=2:
 # 2026-12-20  1.8.12   mrosiere Generics ZMMUL and M : multiplications and
 #                               divisions by a multi-cycle unit
 #                               (WardRV_fsm_muldiv), ACT3 M suite
+# 2026-12-20  1.8.13   mrosiere Review : interrupt right after MRET, NOP in debug
+#                               mode (no write) ; load data in alu_res_r, MRET
+#                               through the ALU, one instruction read per
+#                               instruction (sbi_WardRV_fsm)
 #-----------------------------------------------------------------------------
 
-name        : asylum:processor:WardRV:1.8.12
+name        : asylum:processor:WardRV:1.8.13
 description : WardRV - Academic RISCV processor
 
 #=========================================
