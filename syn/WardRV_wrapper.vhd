@@ -23,6 +23,7 @@
 -- 2026-11-17  1.1      mrosiere Debug unit (DEBUG_ENABLE)
 -- 2026-12-17  1.2      mrosiere Generics RV32E, ZICSR
 -- 2026-12-19  1.3      mrosiere timer_interrupt_i
+-- 2026-12-20  1.4      mrosiere Generic ZMMUL
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -39,6 +40,7 @@ entity WardRV_wrapper is
    ;IADDR_ALIGN_BITS        : natural  := 2     -- PC LSBs dropped on iaddr_o (2 = word address)
    ;RV32E                   : boolean  := false -- RV32E base (16 registers) instead of RV32I
    ;ZICSR                   : boolean  := true  -- Zicsr : CSRs, interrupt (needed by DEBUG_ENABLE)
+   ;ZMMUL                   : boolean  := false -- Zmmul : MUL, MULH, MULHSU, MULHU (multi-cycle)
    ;ALU_WIDTH               : positive := 32    -- Bits computed by the ALU per cycle (8 or 32)
    ;SHIFT_STEP              : positive := 32    -- Bits shifted per cycle (1, 2, 4, 8, 16 or 32 : one cycle), limited to ALU_WIDTH
     -- Debug
@@ -131,6 +133,7 @@ begin  -- architecture rtl
     ,IADDR_ALIGN_BITS     => IADDR_ALIGN_BITS
     ,RV32E                => RV32E
     ,ZICSR                => ZICSR
+    ,ZMMUL                => ZMMUL
     ,ALU_WIDTH            => ALU_WIDTH
     ,SHIFT_STEP           => SHIFT_STEP
     ,DEBUG_ENABLE         => DEBUG_ENABLE

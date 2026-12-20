@@ -21,6 +21,7 @@
 --                               written is a NOP)
 -- 2026-12-19  1.4      mrosiere TEST_ENV "BENCH" : console and PASS / FAIL of
 --                               ACT4, counters of cycles and instructions
+-- 2026-12-20  1.5      mrosiere Generic ZMMUL
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -47,6 +48,7 @@ entity tb_WardRV is
     VERBOSE        : boolean := false;
     RV32E          : boolean := false; -- RV32E core (16 registers)
     ZICSR          : boolean := true;  -- Zicsr
+    ZMMUL          : boolean := false; -- Zmmul (multiplications)
     ALU_WIDTH      : positive := 32;   -- Bits computed by the ALU per cycle
     SHIFT_STEP     : positive := 32;   -- Bits shifted per cycle
     TEST_ENV       : string  := "ACT3" -- Options: "ACT3" (tohost + signature), "ACT3_RV32E" (the same, other address of tohost), "ACT4" (self-checking), "BENCH" (benchmarks : ACT4 console and PASS / FAIL, counters)
@@ -138,6 +140,7 @@ begin
       RESET_ADDR => C_BASE_ADDR,
       RV32E      => RV32E,
       ZICSR      => ZICSR,
+      ZMMUL      => ZMMUL,
       ALU_WIDTH  => ALU_WIDTH,
       SHIFT_STEP => SHIFT_STEP,
       VERBOSE    => true

@@ -21,6 +21,7 @@
 --                               byte requests on the SBI bus, no dmem2sbi
 -- 2026-12-19  1.5      mrosiere timer_interrupt_i (machine timer interrupt,
 --                               '0' by default : same ports as the other CPU)
+-- 2026-12-20  1.6      mrosiere Generic ZMMUL
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -39,6 +40,7 @@ entity sbi_WardRV_fsm is
      RESET_ADDR        : std_logic_vector(31 downto 0) := (others => '0');
      RV32E             : boolean := false; -- RV32E base (16 registers) instead of RV32I
      ZICSR             : boolean := true;  -- Zicsr : CSRs, interrupt (needed by the debug options)
+     ZMMUL             : boolean := false; -- Zmmul : MUL, MULH, MULHSU, MULHU (multi-cycle)
      ALU_WIDTH         : positive := 32;   -- Bits computed by the ALU per cycle (8 or 32)
      SHIFT_STEP        : positive := 32;   -- Bits shifted per cycle (1, 2, 4, 8, 16 or 32 : one cycle), limited to ALU_WIDTH
      IADDR_WIDTH       : natural := 32;
@@ -110,6 +112,7 @@ begin
       RESET_ADDR           => RESET_ADDR,
       RV32E                => RV32E,
       ZICSR                => ZICSR,
+      ZMMUL                => ZMMUL,
       ALU_WIDTH            => ALU_WIDTH,
       SHIFT_STEP           => SHIFT_STEP,
       DEBUG_ENABLE         => DEBUG_ENABLE,

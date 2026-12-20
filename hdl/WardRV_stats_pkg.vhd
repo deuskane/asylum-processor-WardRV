@@ -15,6 +15,7 @@
 -- 2026-11-17  1.1      mrosiere Add I_EBREAK and I_DRET
 -- 2026-12-19  1.2      mrosiere Description: used by WardRV_fsm (ISS removed)
 -- 2026-12-19  1.3      mrosiere Add I_ECALL
+-- 2026-12-20  1.4      mrosiere Add I_MUL, I_MULH, I_MULHSU, I_MULHU
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -70,6 +71,10 @@ package WardRV_stats_pkg is
     I_CSRRCI,
     I_MRET,
     I_ECALL,
+    I_MUL,
+    I_MULH,
+    I_MULHSU,
+    I_MULHU,
     I_EBREAK,
     I_DRET,
     I_UNKNOWN,
@@ -184,6 +189,10 @@ package body WardRV_stats_pkg is
     I_CSRRCI      => "CSRRCI  ",
     I_MRET        => "MRET    ",
     I_ECALL       => "ECALL   ",
+    I_MUL         => "MUL     ",
+    I_MULH        => "MULH    ",
+    I_MULHSU      => "MULHSU  ",
+    I_MULHU       => "MULHU   ",
     I_EBREAK      => "EBREAK  ",
     I_DRET        => "DRET    ",
     

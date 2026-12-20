@@ -123,6 +123,7 @@ filesets:
       - hdl/fsm/WardRV_decode_pkg.vhd
       - hdl/fsm/WardRV_fsm_fetch.vhd
       - hdl/fsm/WardRV_fsm_alu.vhd
+      - hdl/fsm/WardRV_fsm_muldiv.vhd
       - hdl/fsm/WardRV_fsm_decode.vhd
       - hdl/fsm/WardRV_fsm_regfile.vhd
       - hdl/fsm/WardRV_fsm_memory.vhd
@@ -202,6 +203,12 @@ filesets:
   #---------------------------------------
     files        :
       - esw/illegal/illegal_fw.hex                                   : {file_type : user, copyto : illegal/illegal_fw.hex}
+
+  #---------------------------------------
+  files_sim_zmmul:
+  #---------------------------------------
+    files        :
+      - esw/zmmul/zmmul_fw.hex                                       : {file_type : user, copyto : zmmul/zmmul_fw.hex}
 
   #---------------------------------------
   files_sim_misalign:
@@ -1216,6 +1223,14 @@ targets:
       - ZICSR=false
 
   #---------------------------------------
+  lint_ghdl_synth_zmmul :
+  #---------------------------------------
+    << : *lint_ghdl_synth
+    description     : Synthesis check of WardRV_wrapper, core with Zmmul
+    parameters      :
+      - ZMMUL=true
+
+  #---------------------------------------
   lint_ghdl_synth_shift4 :
   #---------------------------------------
     << : *lint_ghdl_synth
@@ -1323,6 +1338,14 @@ targets:
     description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without debug unit
     parameters      :
       - RV32E=true
+
+  #---------------------------------------
+  syn_zmmul :
+  #---------------------------------------
+    << : *syn
+    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with Zmmul (multi-cycle multiplier)
+    parameters      :
+      - ZMMUL=true
 
   #---------------------------------------
   syn_nozicsr :
@@ -1714,6 +1737,21 @@ targets:
     description     : Illegal instruction - other extensions, reserved funct3 / funct7, CSR that does not exist, write of a read-only CSR, DRET out of debug mode trap (mcause 2) ; FENCE, WFI, CSRs read 0 do not (esw/illegal)
     filesets_append : [files_sim, files_sim_illegal]
     parameters      : [FIRMWARE_FILE=illegal/illegal_fw.hex, VERBOSE=false]
+
+  #---------------------------------------
+  # Zmmul : multiplications of WardRV_fsm_muldiv, divisions illegal
+  #---------------------------------------
+  sim_zmmul:
+    << : *sim
+    description     : Zmmul - MUL, MULH, MULHSU, MULHU (limit values, rd = rs1 = rs2, rd = x0, dependent products) ; DIV, DIVU, REM, REMU illegal ; misa.M = 0 (esw/zmmul)
+    filesets_append : [files_sim, files_sim_zmmul]
+    parameters      : [FIRMWARE_FILE=zmmul/zmmul_fw.hex, ZMMUL=true, VERBOSE=false]
+
+  sim_alu8_zmmul:
+    << : *sim
+    description     : ALU_WIDTH 8 - Zmmul (esw/zmmul)
+    filesets_append : [files_sim, files_sim_zmmul]
+    parameters      : [FIRMWARE_FILE=zmmul/zmmul_fw.hex, ZMMUL=true, ALU_WIDTH=8, VERBOSE=false]
 
   #---------------------------------------
   # Misaligned addresses : mcause 0 / 4 / 6, mepc = the instruction
@@ -2268,6 +2306,54 @@ targets:
     filesets_append : [files_sim, files_act3_xori_01]
     description: ACT3 xori-01 testcase
     parameters: [FIRMWARE_FILE=act3/xori-01.hex, GOLDEN_FILE=act3/xori-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, VERBOSE=false]
+
+  sim_zmmul_act3m_mul_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_mul_01]
+    description: Zmmul - ACT3 mul-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/mul-01.hex, GOLDEN_FILE=act3_m/mul-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, ZMMUL=true, VERBOSE=false]
+
+  sim_alu8_zmmul_act3m_mul_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_mul_01]
+    description: ALU_WIDTH 8 - Zmmul - ACT3 mul-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/mul-01.hex, GOLDEN_FILE=act3_m/mul-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, ZMMUL=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_zmmul_act3m_mulh_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_mulh_01]
+    description: Zmmul - ACT3 mulh-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/mulh-01.hex, GOLDEN_FILE=act3_m/mulh-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, ZMMUL=true, VERBOSE=false]
+
+  sim_alu8_zmmul_act3m_mulh_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_mulh_01]
+    description: ALU_WIDTH 8 - Zmmul - ACT3 mulh-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/mulh-01.hex, GOLDEN_FILE=act3_m/mulh-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, ZMMUL=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_zmmul_act3m_mulhsu_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_mulhsu_01]
+    description: Zmmul - ACT3 mulhsu-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/mulhsu-01.hex, GOLDEN_FILE=act3_m/mulhsu-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, ZMMUL=true, VERBOSE=false]
+
+  sim_alu8_zmmul_act3m_mulhsu_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_mulhsu_01]
+    description: ALU_WIDTH 8 - Zmmul - ACT3 mulhsu-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/mulhsu-01.hex, GOLDEN_FILE=act3_m/mulhsu-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, ZMMUL=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_zmmul_act3m_mulhu_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_mulhu_01]
+    description: Zmmul - ACT3 mulhu-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/mulhu-01.hex, GOLDEN_FILE=act3_m/mulhu-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, ZMMUL=true, VERBOSE=false]
+
+  sim_alu8_zmmul_act3m_mulhu_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_mulhu_01]
+    description: ALU_WIDTH 8 - Zmmul - ACT3 mulhu-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/mulhu-01.hex, GOLDEN_FILE=act3_m/mulhu-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, ZMMUL=true, ALU_WIDTH=8, VERBOSE=false]
 
   #---------------------------------------
   # Compliance Testcases : ACT4 (riscv-arch-test 4.1.0, self-checking)
@@ -3099,6 +3185,12 @@ parameters :
     description : Zicsr (CSRs, interrupt), else the CSR instructions and MRET are NOPs
     datatype    : bool
     default     : true
+    paramtype   : generic
+
+  ZMMUL :
+    description : Zmmul (MUL, MULH, MULHSU, MULHU, multi-cycle), else illegal instructions
+    datatype    : bool
+    default     : false
     paramtype   : generic
 
   EBREAK_EXCEPTION :
