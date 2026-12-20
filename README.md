@@ -273,10 +273,10 @@ Measured in simulation by `sim_bench_dhrystone` and `sim_bench_coremark` (`sim_a
 
 | Configuration | Dhrystone 2.1 (DMIPS/MHz) | Cycles per instruction (Dhrystone) | CoreMark/MHz | Cycles per instruction (CoreMark) |
 |---|---|---|---|---|
-| `ALU_WIDTH = 32` (default) | 0.288 | 3.69 | 0.414 | 3.18 |
-| `ALU_WIDTH = 8` | 0.097 | 10.9 | 0.134 | 9.84 |
+| `ALU_WIDTH = 32` (default) | 0.400 | 3.54 | 0.414 | 3.18 |
+| `ALU_WIDTH = 8` | 0.119 | 11.8 | 0.134 | 9.84 |
 
-- Dhrystone: the version of PicoRV32 (100 runs, DMIPS = Dhrystones per second / 1757), the final values of the global variables are checked.
+- Dhrystone: the version of PicoRV32 (100 runs, DMIPS = Dhrystones per second / 1757) with its `strcpy` and `strcmp` (a word per access once the pointers are aligned), the final values of the global variables are checked.
 - CoreMark: the files of EEMBC unchanged, the port in [esw/bench/coremark/port](esw/bench/coremark/port) (the time is the counter of cycles at a notional 1 MHz), one iteration (each one does the same work: 10 give the same figure), the CRCs of the list, matrix and state algorithms are checked. A simulation runs far less than the 10 s of the run rules of CoreMark (the program prints an error about it, ignored by the testbench): these figures are not valid CoreMark scores in the sense of EEMBC.
 - For comparison, PicoRV32 publishes 0.516 DMIPS/MHz with the M extension, a barrel shifter and `-O3` (`rv32im`), and about 4 cycles per instruction: a different instruction set and compiler options, not comparable as such.
 
@@ -719,4 +719,4 @@ Used by [asylum-soc-picosoc](https://github.com/deuskane/asylum-soc-picosoc) (wi
 
 Apache License 2.0, see [LICENSE](LICENSE).
 
-Exceptions: the architecture test programs in `esw/compliance_act3/benchs`, `esw/compliance_act4/benchs` and their `benchs_rv32e` (`.hex`, `.lst`, reference `.signature`) are built from [riscv-arch-test](https://github.com/riscv/riscv-arch-test) and keep the license of that project; [esw/compliance_act4/config/wardrv/wardrv.yaml](esw/compliance_act4/config/wardrv/wardrv.yaml) keeps its header (Apache-2.0 WITH SHL-2.1, 10xEngineers, Harvey Mudd College and Eclipse Foundation). They are only used by the `sim_compliance_*` targets and are not part of the IP. The benchmarks keep their licenses too: the Dhrystone files of [esw/bench/dhrystone](esw/bench/dhrystone) come from PicoRV32 (ISC, [COPYING.picorv32](esw/bench/dhrystone/COPYING.picorv32)), CoreMark ([esw/bench/coremark](esw/bench/coremark)) is under the Apache License 2.0 with the acceptable use agreement of EEMBC ([LICENSE.md](esw/bench/coremark/LICENSE.md)); used by the `sim_bench_*` targets only.
+Exceptions: the architecture test programs in `esw/compliance_act3/benchs`, `esw/compliance_act4/benchs` and their `benchs_rv32e` (`.hex`, `.lst`, reference `.signature`) are built from [riscv-arch-test](https://github.com/riscv/riscv-arch-test) and keep the license of that project; [esw/compliance_act4/config/wardrv/wardrv.yaml](esw/compliance_act4/config/wardrv/wardrv.yaml) keeps its header (Apache-2.0 WITH SHL-2.1, 10xEngineers, Harvey Mudd College and Eclipse Foundation). They are only used by the `sim_compliance_*` targets and are not part of the IP. The benchmarks keep their licenses too: the Dhrystone files of [esw/bench/dhrystone](esw/bench/dhrystone) and the `strcpy` / `strcmp` of `dhry_port.c` come from PicoRV32 (ISC, [COPYING.picorv32](esw/bench/dhrystone/COPYING.picorv32)), CoreMark ([esw/bench/coremark](esw/bench/coremark)) is under the Apache License 2.0 with the acceptable use agreement of EEMBC ([LICENSE.md](esw/bench/coremark/LICENSE.md)); used by the `sim_bench_*` targets only.
