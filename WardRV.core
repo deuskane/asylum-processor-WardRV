@@ -1397,6 +1397,32 @@ targets:
       - M=true
 
   #---------------------------------------
+  syn_alu8 :
+  #---------------------------------------
+    << : *syn
+    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits (reference of syn_alu8_zmmul / syn_alu8_m)
+    parameters      :
+      - ALU_WIDTH=8
+
+  #---------------------------------------
+  syn_alu8_zmmul :
+  #---------------------------------------
+    << : *syn
+    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits and Zmmul
+    parameters      :
+      - ALU_WIDTH=8
+      - ZMMUL=true
+
+  #---------------------------------------
+  syn_alu8_m :
+  #---------------------------------------
+    << : *syn
+    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits and the M extension
+    parameters      :
+      - ALU_WIDTH=8
+      - M=true
+
+  #---------------------------------------
   syn_nozicsr :
   #---------------------------------------
     << : *syn
@@ -1801,6 +1827,30 @@ targets:
     description     : M - Benchmark CoreMark, 1 iteration, program for RV32IM (esw/bench)
     filesets_append : [files_sim, files_sim_bench_coremark_m]
     parameters      : [FIRMWARE_FILE=bench/coremark_m_fw.hex, TEST_ENV=BENCH, M=true, VERBOSE=false]
+
+  sim_alu8_zmmul_bench_dhrystone:
+    << : *sim
+    description     : ALU_WIDTH 8 - ZMMUL - Benchmark Dhrystone 2.1, 100 runs, program for RV32I + Zmmul (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_dhrystone_zmmul]
+    parameters      : [FIRMWARE_FILE=bench/dhrystone_zmmul_fw.hex, TEST_ENV=BENCH, ZMMUL=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_alu8_zmmul_bench_coremark:
+    << : *sim
+    description     : ALU_WIDTH 8 - ZMMUL - Benchmark CoreMark, 1 iteration, program for RV32I + Zmmul (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_coremark_zmmul]
+    parameters      : [FIRMWARE_FILE=bench/coremark_zmmul_fw.hex, TEST_ENV=BENCH, ZMMUL=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_alu8_m_bench_dhrystone:
+    << : *sim
+    description     : ALU_WIDTH 8 - M - Benchmark Dhrystone 2.1, 100 runs, program for RV32IM (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_dhrystone_m]
+    parameters      : [FIRMWARE_FILE=bench/dhrystone_m_fw.hex, TEST_ENV=BENCH, M=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_alu8_m_bench_coremark:
+    << : *sim
+    description     : ALU_WIDTH 8 - M - Benchmark CoreMark, 1 iteration, program for RV32IM (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_coremark_m]
+    parameters      : [FIRMWARE_FILE=bench/coremark_m_fw.hex, TEST_ENV=BENCH, M=true, ALU_WIDTH=8, VERBOSE=false]
 
   #---------------------------------------
   # Illegal instruction : mcause 2, mepc = the instruction

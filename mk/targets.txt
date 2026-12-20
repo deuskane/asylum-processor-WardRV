@@ -55,6 +55,8 @@ sim_alu8_m_act3m_mulhsu_01            : ALU_WIDTH 8 - M - ACT3 mulhsu-01 testcas
 sim_alu8_m_act3m_mulhu_01             : ALU_WIDTH 8 - M - ACT3 mulhu-01 testcase
 sim_alu8_m_act3m_rem_01               : ALU_WIDTH 8 - M - ACT3 rem-01 testcase
 sim_alu8_m_act3m_remu_01              : ALU_WIDTH 8 - M - ACT3 remu-01 testcase
+sim_alu8_m_bench_coremark             : ALU_WIDTH 8 - M - Benchmark CoreMark, 1 iteration, program for RV32IM (esw/bench)
+sim_alu8_m_bench_dhrystone            : ALU_WIDTH 8 - M - Benchmark Dhrystone 2.1, 100 runs, program for RV32IM (esw/bench)
 sim_alu8_misalign                     : ALU_WIDTH 8 - Misaligned address exceptions (esw/misalign)
 sim_alu8_mtip                         : ALU_WIDTH 8 - Timer interrupt (esw/mtip)
 sim_alu8_shift1_basic                 : ALU_WIDTH 8, SHIFT_STEP 1 - Basic testcase
@@ -63,6 +65,8 @@ sim_alu8_zmmul_act3m_mul_01           : ALU_WIDTH 8 - Zmmul - ACT3 mul-01 testca
 sim_alu8_zmmul_act3m_mulh_01          : ALU_WIDTH 8 - Zmmul - ACT3 mulh-01 testcase
 sim_alu8_zmmul_act3m_mulhsu_01        : ALU_WIDTH 8 - Zmmul - ACT3 mulhsu-01 testcase
 sim_alu8_zmmul_act3m_mulhu_01         : ALU_WIDTH 8 - Zmmul - ACT3 mulhu-01 testcase
+sim_alu8_zmmul_bench_coremark         : ALU_WIDTH 8 - ZMMUL - Benchmark CoreMark, 1 iteration, program for RV32I + Zmmul (esw/bench)
+sim_alu8_zmmul_bench_dhrystone        : ALU_WIDTH 8 - ZMMUL - Benchmark Dhrystone 2.1, 100 runs, program for RV32I + Zmmul (esw/bench)
 sim_basic                             : Basic testcase
 sim_bench_coremark                    : Benchmark CoreMark, 1 iteration - cycles, instructions, CoreMark/MHz, CRC checked (esw/bench)
 sim_bench_dhrystone                   : Benchmark Dhrystone 2.1, 100 runs - cycles, instructions, DMIPS/MHz, final values checked (esw/bench)
@@ -313,6 +317,9 @@ sim_zmmul_act3m_mulhsu_01             : Zmmul - ACT3 mulhsu-01 testcase
 sim_zmmul_act3m_mulhu_01              : Zmmul - ACT3 mulhu-01 testcase
 sim_zmmul_bench_coremark              : ZMMUL - Benchmark CoreMark, 1 iteration, program for RV32I + Zmmul (esw/bench)
 sim_zmmul_bench_dhrystone             : ZMMUL - Benchmark Dhrystone 2.1, 100 runs, program for RV32I + Zmmul (esw/bench)
+syn_alu8                              : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits (reference of syn_alu8_zmmul / syn_alu8_m)
+syn_alu8_m                            : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits and the M extension
+syn_alu8_zmmul                        : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits and Zmmul
 syn_debug                             : Synthesis (Artix-7, sky130) of WardRV_wrapper, debug unit (generics of lint_ghdl_synth_debug)
 syn_debug_max                         : Synthesis (Artix-7, sky130) of WardRV_wrapper, debug unit, maximum configuration (generics of lint_ghdl_synth_debug_max)
 syn_default                           : Synthesis (Artix-7, sky130) of WardRV_wrapper, core without debug unit (default generics)

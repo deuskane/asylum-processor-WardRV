@@ -255,6 +255,9 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 | 1.8.12 | Default generics (core, no debug unit) | `make syn_default` | 1255 | 24 | 296 | 13 | 242 | 0 | 0 | 59087.90 | 15.742 |
 | 1.8.12 | `ZMMUL = true` (multi-cycle multiplier) | `make syn_zmmul` | 1441 | 24 | 334 | 24 | 266 | 0 | 0 | 63523.40 | 16.923 |
 | 1.8.12 | `M = true` (multi-cycle multiplier and divider) | `make syn_m` | 1479 | 24 | 335 | 24 | 231 | 0 | 0 | 65016.10 | 17.321 |
+| 1.8.12 | `ALU_WIDTH = 8` | `make syn_alu8` | 940 | 24 | 267 | 9 | 196 | 0 | 0 | 54616.10 | 14.550 |
+| 1.8.12 | `ALU_WIDTH = 8`, `ZMMUL = true` | `make syn_alu8_zmmul` | 1150 | 24 | 305 | 20 | 330 | 0 | 0 | 59094.20 | 15.743 |
+| 1.8.12 | `ALU_WIDTH = 8`, `M = true` | `make syn_alu8_m` | 1214 | 24 | 306 | 20 | 271 | 0 | 0 | 60370.40 | 16.083 |
 | 1.8.10 | `RV32E = true` | `make syn_rv32e` | 1225 | 24 | 296 | 16 | 325 | 0 | 0 | 40380.00 | 10.758 |
 | 1.8.10 | `ZICSR = false` | `make syn_nozicsr` | 920 | 24 | 183 | 10 | 261 | 0 | 0 | 52456.60 | 13.975 |
 | 1.8.10 | `RV32E = true`, `ZICSR = false` | `make syn_rv32e_nozicsr` | 905 | 24 | 183 | 10 | 258 | 0 | 0 | 32692.60 | 8.710 |
@@ -286,6 +289,10 @@ Measured in simulation: `tb_WardRV` (`TEST_ENV = "BENCH"`) answers each request 
 | 1.8.12 | `ZMMUL = true`, program `-march=rv32i_zmmul_zicsr` | `make sim_zmmul_bench_coremark` | CoreMark | 0.718 CoreMark/MHz | 4.42 |
 | 1.8.12 | `M = true`, program `-march=rv32im_zicsr` | `make sim_m_bench_dhrystone` | Dhrystone 2.1 | 0.407 DMIPS/MHz | 3.77 |
 | 1.8.12 | `M = true`, program `-march=rv32im_zicsr` | `make sim_m_bench_coremark` | CoreMark | 0.718 CoreMark/MHz | 4.42 |
+| 1.8.12 | `ALU_WIDTH = 8`, `ZMMUL = true`, program `-march=rv32i_zmmul_zicsr` | `make sim_alu8_zmmul_bench_dhrystone` | Dhrystone 2.1 | 0.119 DMIPS/MHz | 11.8 |
+| 1.8.12 | `ALU_WIDTH = 8`, `ZMMUL = true`, program `-march=rv32i_zmmul_zicsr` | `make sim_alu8_zmmul_bench_coremark` | CoreMark | 0.267 CoreMark/MHz | 11.9 |
+| 1.8.12 | `ALU_WIDTH = 8`, `M = true`, program `-march=rv32im_zicsr` | `make sim_alu8_m_bench_dhrystone` | Dhrystone 2.1 | 0.125 DMIPS/MHz | 12.2 |
+| 1.8.12 | `ALU_WIDTH = 8`, `M = true`, program `-march=rv32im_zicsr` | `make sim_alu8_m_bench_coremark` | CoreMark | 0.267 CoreMark/MHz | 11.9 |
 
 - Dhrystone 2.1: 100 runs, DMIPS = Dhrystones per second / 1757; `strcpy` and `strcmp` copy and compare a word per access once the pointers are aligned (the files come from PicoRV32, see [License](#license)); the final values of the global variables are checked.
 - Zmmul and M: a multiplication or a division takes 36 cycles (34 in `S_EXECUTE`) instead of a call to libgcc (a loop of instructions). The timed part of CoreMark (matrix products) has multiplications and no division: Zmmul and M give the same figure, 73 % more than RV32I. In Dhrystone the multiplications are by constants (shifts and additions): the program for Zmmul runs the same instructions as for RV32I, M executes its divisions (2 % more).
@@ -582,7 +589,7 @@ The programs and reference signatures are committed in `esw/compliance_act3/benc
 | `sim_mtip` | [esw/mtip/mtip.S](esw/mtip/mtip.S) | `mtip_i` pending with `mie.MTIE` = 0: no trap, `mip.MTIP` = 1; `csrs mie, MTIE`: trap right after (`mcause = 0x80000007`, `mepc`); `meip_i` and `mtip_i` pending together: external first, then the timer; `mie` written with all ones reads back MEIE and MTIE |
 | `sim_bench_dhrystone` | [esw/bench/dhrystone](esw/bench/dhrystone) | Dhrystone 2.1, 100 runs: cycles, instructions, DMIPS/MHz (see [Performance](#performance)), final values checked |
 | `sim_bench_coremark` | [esw/bench/coremark](esw/bench/coremark) | CoreMark, 1 iteration: cycles, instructions, CoreMark/MHz, CRCs checked |
-| `sim_zmmul_bench_dhrystone`, `sim_zmmul_bench_coremark`, `sim_m_bench_dhrystone`, `sim_m_bench_coremark` | [esw/bench](esw/bench) | The same programs compiled for `rv32i_zmmul` (core with `ZMMUL`) and for `rv32im` (core with `M`) |
+| `sim_zmmul_bench_dhrystone`, `sim_zmmul_bench_coremark`, `sim_m_bench_dhrystone`, `sim_m_bench_coremark` | [esw/bench](esw/bench) | The same programs compiled for `rv32i_zmmul` (core with `ZMMUL`) and for `rv32im` (core with `M`); `sim_alu8_zmmul_bench_*`, `sim_alu8_m_bench_*` with `ALU_WIDTH = 8` |
 | `sim_illegal` | [esw/illegal/illegal.S](esw/illegal/illegal.S) | One trap each (`mcause` = 2, `mepc`): the word 0, MUL, a compressed instruction, SLLI with `shamt(5)`, SLL with funct7 = 0100000, LD, SD, branch funct3 = 010, FENCE.I, SYSTEM funct3 = 100, read of `mcycle` (`rd` not written), write of `mhartid`, DRET out of debug mode, SRET, ECALL with `rd` /= 0; no trap: FENCE, WFI, `mvendorid` / `marchid` / `mimpid` / `mstatush` read 0, read of `mhartid` without write; `mtval` = 0 |
 | `sim_zmmul` | [esw/zmmul/zmmul.S](esw/zmmul/zmmul.S) | Core with `ZMMUL`: MUL, MULH, MULHSU, MULHU of limit values (`-2^31 x -2^31`, `-1 x 0xFFFFFFFF` ...), `rd` = `rs1` = `rs2`, `rd` = `x0`, dependent products; DIV, DIVU, REM, REMU are illegal (`mcause` = 2, `rd` not written); `misa.M` = 0 |
 | `sim_m` | [esw/m/m.S](esw/m/m.S) | Core with `M`: DIV and REM of the 4 combinations of signs, DIVU / REMU with bit 31 set, division by zero, overflow `-2^31 / -1`, divisor `-2^31`, `rd` = `rs1` = `rs2`, `rd` = `x0`, a division right after a multiplication; `misa.M` = 1 |
@@ -698,7 +705,7 @@ A campaign of RTL mutants (scratch copies of the RTL, never committed) checks th
 | `sim_dbg_openocd_pb<0\|2>_sba<0\|1>_tr<0\|2>` (8), `sim_dbg_openocd_pb16_sba1_tr8`, `sim_dbg_openocd_rv32e`, `sim_dbg_openocd_alu8` | `tb_WardRV_openocd` | OpenOCD + GDB co-simulation of a debug configuration: program buffer, SBA, triggers, RV32E, ALU of 8 bits |
 | `lint_ghdl` | `asylum.WardRV_wrapper` | GHDL `-Wall` analysis and elaboration of [syn/WardRV_wrapper.vhd](syn/WardRV_wrapper.vhd) |
 | `lint_ghdl_synth_<config>` | `asylum.WardRV_wrapper` | `ghdl --synth` check (no latch, synthesizable) of 17 configurations: `default`, `rv32e`, `nozicsr` (RV32E without Zicsr), `zmmul`, `m`, `shift4` (`SHIFT_STEP = 4`), `alu8` (`ALU_WIDTH = 8`), `byte_addr`, `picosoc`, `ebreak_exception`, `debug`, `debug_pb0`, `debug_trig2`, `debug_sba`, `debug_full`, `debug_large`, `debug_max` |
-| `syn_default`, `syn_rv32e`, `syn_nozicsr`, `syn_zmmul`, `syn_m`, `syn_rv32e_nozicsr`, `syn_rv32e_nozicsr_shift1`, `syn_rv32e_nozicsr_alu8`, `syn_debug`, `syn_debug_max` | `asylum.WardRV_wrapper` | Synthesis with Yosys, Artix-7 and sky130 (see [Resources](#resources)), generics of `lint_ghdl_synth_default`, `_debug`, `_debug_max` |
+| `syn_default`, `syn_rv32e`, `syn_nozicsr`, `syn_zmmul`, `syn_m`, `syn_alu8`, `syn_alu8_zmmul`, `syn_alu8_m`, `syn_rv32e_nozicsr`, `syn_rv32e_nozicsr_shift1`, `syn_rv32e_nozicsr_alu8`, `syn_debug`, `syn_debug_max` | `asylum.WardRV_wrapper` | Synthesis with Yosys, Artix-7 and sky130 (see [Resources](#resources)), generics of `lint_ghdl_synth_default`, `_debug`, `_debug_max` |
 
 Every `sim_*`, `lint_*` and `syn_*` target is a job of the [GitHub CI](https://github.com/deuskane/asylum-processor-WardRV/actions/workflows/ci.yml), run in the [asylum-env](https://github.com/deuskane/asylum-ci) image (GHDL, FuseSoC, UVVM, Yosys, RISC-V toolchain, OpenOCD, gdb-multiarch). The `sim`, `lint` and `syn` badges count the passed and failed targets of the last run on `main`, the ACT badges the architecture tests of each suite ([.github/badges.json](.github/badges.json)).
 
