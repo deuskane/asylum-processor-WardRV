@@ -26,6 +26,8 @@
 --                               machine mode ; mstatush, mvendorid, marchid,
 --                               mimpid and mconfigptr read 0
 -- 2026-12-20  1.7      mrosiere misa : extension M (generic M)
+-- 2026-12-20  1.8      mrosiere MRET : an interrupt pending is taken right
+--                               after it when MPIE = 1 (priv spec 3.1.9)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -197,11 +199,14 @@ begin
   end process;
 
   -- Interrupt enables seen by the trap request : an explicit write of
-  -- mstatus / mie (WRITEBACK) is taken into account at once, as the trap
-  -- conditions must be evaluated immediately after it (priv spec 3.1.9) :
-  -- no trap after the instruction that clears MIE / MEIE, a trap right after
-  -- the instruction that sets them while the interrupt is pending
-  mstatus_mie <= csr_wdata_i(3)  when csr_we_i = '1' and csr_addr_i = CSR_MSTATUS else mstatus_mie_r;
+  -- mstatus / mie (WRITEBACK) and MRET (MIE <= MPIE) are taken into account
+  -- at once, as the trap conditions must be evaluated immediately after them
+  -- (priv spec 3.1.9) : no trap after the instruction that clears MIE /
+  -- MEIE, a trap right after the instruction that sets them while the
+  -- interrupt is pending (mepc is then the target of MRET)
+  mstatus_mie <= csr_wdata_i(3)  when csr_we_i = '1' and csr_addr_i = CSR_MSTATUS else
+                 mstatus_mpie_r  when inst_is_mret_i = '1'                        else
+                 mstatus_mie_r;
   mie_meie    <= csr_wdata_i(11) when csr_we_i = '1' and csr_addr_i = CSR_MIE     else mie_meie_r;
   mie_mtie    <= csr_wdata_i(7)  when csr_we_i = '1' and csr_addr_i = CSR_MIE     else mie_mtie_r;
 
@@ -209,7 +214,7 @@ begin
   irq_timer   <= mip_mtip_r and mie_mtie;
 
   -- Trap signal output for the pipeline
-  trap_mirq_o <= (irq_ext or irq_timer) and mstatus_mie and not inst_is_mret_i;
+  trap_mirq_o <= (irq_ext or irq_timer) and mstatus_mie;
 
   -- Cause of the trap (S_TRAP) : the external interrupt first (priv spec
   -- 3.1.9 : MEI > MSI > MTI), the timer interrupt when it is alone

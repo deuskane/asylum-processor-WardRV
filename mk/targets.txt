@@ -46,6 +46,7 @@ sim_alu8_bench_dhrystone              : ALU_WIDTH 8 - Benchmark Dhrystone 2.1, 1
 sim_alu8_ecall                        : ALU_WIDTH 8 - Environment call exception (esw/ecall)
 sim_alu8_illegal                      : ALU_WIDTH 8 - Illegal instruction exception (esw/illegal)
 sim_alu8_irq                          : ALU_WIDTH 8 - Interrupt (esw/irq)
+sim_alu8_irq_mret                     : ALU_WIDTH 8 - Interrupt taken right after MRET (esw/irq_mret)
 sim_alu8_m                            : ALU_WIDTH 8 - M extension (esw/m)
 sim_alu8_m_act3m_div_01               : ALU_WIDTH 8 - M - ACT3 div-01 testcase
 sim_alu8_m_act3m_divu_01              : ALU_WIDTH 8 - M - ACT3 divu-01 testcase
@@ -285,6 +286,7 @@ sim_dbg_system_trigger_store          : Debug - System - store trigger (cause 2,
 sim_ecall                             : Environment call - ECALL with mstatus.MIE 1 / 0 traps (mcause 11, mepc = address of the ecall), return after it (esw/ecall)
 sim_illegal                           : Illegal instruction - other extensions, reserved funct3 / funct7, CSR that does not exist, write of a read-only CSR, DRET out of debug mode trap (mcause 2) ; FENCE, WFI, CSRs read 0 do not (esw/illegal)
 sim_irq                               : Interrupt - meip_i pending during the CSR instruction that clears / sets mstatus.MIE or mie.MEIE (esw/irq)
+sim_irq_mret                          : Interrupt - meip_i pending during MRET with mstatus.MPIE = 1 traps right after it (mepc = its target) (esw/irq_mret)
 sim_m                                 : M extension - DIV, DIVU, REM, REMU (signs, division by zero, overflow, divisor -2^31, rd = rs1 = rs2, rd = x0), after a multiplication ; misa.M = 1 (esw/m)
 sim_m_act3m_div_01                    : M - ACT3 div-01 testcase
 sim_m_act3m_divu_01                   : M - ACT3 divu-01 testcase

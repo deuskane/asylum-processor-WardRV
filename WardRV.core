@@ -184,6 +184,12 @@ filesets:
       - esw/irq/irq_fw.hex                                           : {file_type : user, copyto : irq/irq_fw.hex}
 
   #---------------------------------------
+  files_sim_irq_mret:
+  #---------------------------------------
+    files        :
+      - esw/irq_mret/irq_mret_fw.hex                                 : {file_type : user, copyto : irq_mret/irq_mret_fw.hex}
+
+  #---------------------------------------
   files_sim_ecall:
   #---------------------------------------
     files        :
@@ -1587,6 +1593,12 @@ targets:
     filesets_append : [files_sim, files_sim_irq]
     parameters      : [FIRMWARE_FILE=irq/irq_fw.hex, ALU_WIDTH=8, VERBOSE=false]
 
+  sim_alu8_irq_mret:
+    << : *sim
+    description     : ALU_WIDTH 8 - Interrupt taken right after MRET (esw/irq_mret)
+    filesets_append : [files_sim, files_sim_irq_mret]
+    parameters      : [FIRMWARE_FILE=irq_mret/irq_mret_fw.hex, ALU_WIDTH=8, VERBOSE=false]
+
   sim_alu8_ecall:
     << : *sim
     description     : ALU_WIDTH 8 - Environment call exception (esw/ecall)
@@ -1778,6 +1790,12 @@ targets:
     description     : Interrupt - meip_i pending during the CSR instruction that clears / sets mstatus.MIE or mie.MEIE (esw/irq)
     filesets_append : [files_sim, files_sim_irq]
     parameters      : [FIRMWARE_FILE=irq/irq_fw.hex, VERBOSE=false]
+
+  sim_irq_mret:
+    << : *sim
+    description     : Interrupt - meip_i pending during MRET with mstatus.MPIE = 1 traps right after it (mepc = its target) (esw/irq_mret)
+    filesets_append : [files_sim, files_sim_irq_mret]
+    parameters      : [FIRMWARE_FILE=irq_mret/irq_mret_fw.hex, VERBOSE=false]
 
   #---------------------------------------
   # Environment call : ECALL raises an exception (mcause 11, mepc = ecall)
