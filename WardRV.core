@@ -95,9 +95,11 @@ CAPI=2:
 #                               through the ALU, one instruction read per
 #                               instruction (sbi_WardRV_fsm) ; no load / store
 #                               trigger on an illegal instruction
+# 2026-12-20  1.8.14   mrosiere Exception in debug mode : abstractcs.cmderr 3
+#                               (exception entry of the debug ROM)
 #-----------------------------------------------------------------------------
 
-name        : asylum:processor:WardRV:1.8.13
+name        : asylum:processor:WardRV:1.8.14
 description : WardRV - Academic RISCV processor
 
 #=========================================
