@@ -333,7 +333,7 @@ Measured in simulation: `tb_WardRV` (`TEST_ENV = "BENCH"`) answers each request 
 | `S_TRAP` | `pc <= mtvec`, `mepc <= pc` (the next instruction after an interrupt, the instruction itself after an exception from `S_EXECUTE`: illegal instruction, misaligned address, ECALL, breakpoint), `mcause`, `mstatus` updated; `imem` request at `mtvec` | `S_FETCH_DECODE`; debug: `S_DEBUG` on a debug mode entry |
 | `S_DEBUG` | After a debug mode entry / exit (rare: one cycle more): the pc and the debug mode have changed, `imem` request at the new pc (the debug mode selects the memory) | `S_FETCH_DECODE` |
 
-Next pc: `mtvec` on a trap, `mepc` on MRET, `alu_res_r` with bits 1..0 cleared for JAL / JALR, else the result of `S_WRITEBACK` with bits 1..0 cleared: `pc + 4`, or the target of a taken branch.
+Next pc: `mtvec` on a trap, `alu_res_r` with bits 1..0 cleared for JAL / JALR and MRET (the ALU computes `x0 + mepc` in `S_EXECUTE`), else the result of `S_WRITEBACK` with bits 1..0 cleared: `pc + 4`, or the target of a taken branch.
 
 Cycles per instruction: the `imem` request goes out in the cycle that writes the pc (last cycle of WRITEBACK, or TRAP), so FETCH_DECODE lasts until the instruction is ready: one cycle in `sbi_WardRV_fsm` (and in the testbench), where the instruction comes one cycle after the request. FETCH_DECODE, EXECUTE and WRITEBACK take one cycle each, so an ALU, jump, branch or CSR instruction takes 3 cycles; a shift of `n` bits takes `P - 1` more cycles (`P = max(1, ceil(n / STEP))` passes, see `SHIFT_STEP`).
 
@@ -378,7 +378,7 @@ The multiplications and divisions (`ZMMUL`, `M`) use the ALU: `WardRV_fsm_muldiv
   - load address misaligned, `mcause = 4`, store address misaligned, `mcause = 6`: LH / LHU / SH on an odd address, LW / SW not on a multiple of 4.
 - Trap entry: `mepc` = pc of the next instruction (interrupt) or of the instruction (exception), `mcause`, `MPIE <= MIE`, `MIE <= 0`, `pc <= mtvec` (direct mode: `mtvec.MODE` reads 0).
 - The CSRs keep only their implemented bits; the other bits read 0 and ignore writes (WARL): `mstatus` = MIE, MPIE and MPP read-only 3 (machine mode only), `mie` = MEIE and MTIE, `mip` = MEIP and MTIP, `mcause` = Interrupt and the Exception Code (bits 4..0, WLRL: holds 0 to 31), `mtval` read-only 0 (no trap writes a non-zero value). For example `csrw mstatus, -1` reads back `0x00001888`.
-- MRET (applied once, in WRITEBACK): `MIE <= MPIE`, `MPIE <= 1`, `pc <= mepc`.
+- MRET (applied once, in WRITEBACK): `MIE <= MPIE`, `MPIE <= 1`, `pc <= mepc` (`x0 + mepc` by the ALU in EXECUTE, then the jump target).
 - With `EBREAK_EXCEPTION`, `ebreak` (without `dcsr.ebreakm`) and a trigger of M-mode trap from EXECUTE: `mcause = 3`, `mepc` = address of the instruction.
 - Not implemented: software interrupt (`mip.MSIP`, for several harts), counters (`mcycle`, `minstret`: a read is an illegal instruction), access faults (no bus error). FENCE, WFI and EBREAK (without `EBREAK_EXCEPTION` nor `dcsr.ebreakm`) execute as NOPs. With `RV32E`, the instructions that name `x16` to `x31` are not illegal (see [Instruction Set](#instruction-set)).
 

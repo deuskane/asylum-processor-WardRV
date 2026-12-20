@@ -84,6 +84,8 @@
 -- 2026-12-20  1.23     mrosiere Load data written in alu_res_r at the end of
 --                               S_MEMORY (no data register in
 --                               WardRV_fsm_memory with word accesses)
+-- 2026-12-20  1.24     mrosiere MRET : mepc through the ALU, jump target (no
+--                               csr_rdata leg in the next pc multiplexer)
 --                               with M
 -------------------------------------------------------------------------------
 
@@ -915,10 +917,9 @@ begin
                             (alu_carry and dec_branch_use_flag_carry ) or
                             (alu_sign  and dec_branch_use_flag_sign  )) = dec_branch_flag_is_set)                
                    else '0';
-  -- Next PC Mux: jump target (S_EXECUTE), or the result of S_WRITEBACK :
-  -- pc + 4, or the target of a taken branch
+  -- Next PC Mux: jump target (S_EXECUTE : JAL, JALR, MRET with 0 + mepc), or
+  -- the result of S_WRITEBACK : pc + 4, or the target of a taken branch
   pc_next      <= csr_mtvec                     when trap = '1' else
-                  csr_rdata                     when (dec_pc_sel = PC_SEL_XEPC) else
                   alu_res_r(31 downto 2) & "00" when (dec_pc_sel = PC_SEL_JUMP) else
                   pc_wb(31 downto 2) & "00";
 
