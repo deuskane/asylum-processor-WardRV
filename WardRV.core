@@ -199,6 +199,30 @@ filesets:
       - esw/bench/coremark/coremark_fw.hex                           : {file_type : user, copyto : bench/coremark_fw.hex}
 
   #---------------------------------------
+  files_sim_bench_dhrystone_zmmul:
+  #---------------------------------------
+    files        :
+      - esw/bench/dhrystone/dhrystone_zmmul_fw.hex                     : {file_type : user, copyto : bench/dhrystone_zmmul_fw.hex}
+
+  #---------------------------------------
+  files_sim_bench_coremark_zmmul:
+  #---------------------------------------
+    files        :
+      - esw/bench/coremark/coremark_zmmul_fw.hex                       : {file_type : user, copyto : bench/coremark_zmmul_fw.hex}
+
+  #---------------------------------------
+  files_sim_bench_dhrystone_m:
+  #---------------------------------------
+    files        :
+      - esw/bench/dhrystone/dhrystone_m_fw.hex                         : {file_type : user, copyto : bench/dhrystone_m_fw.hex}
+
+  #---------------------------------------
+  files_sim_bench_coremark_m:
+  #---------------------------------------
+    files        :
+      - esw/bench/coremark/coremark_m_fw.hex                           : {file_type : user, copyto : bench/coremark_m_fw.hex}
+
+  #---------------------------------------
   files_sim_illegal:
   #---------------------------------------
     files        :
@@ -1750,6 +1774,30 @@ targets:
     description     : Benchmark CoreMark, 1 iteration - cycles, instructions, CoreMark/MHz, CRC checked (esw/bench)
     filesets_append : [files_sim, files_sim_bench_coremark]
     parameters      : [FIRMWARE_FILE=bench/coremark_fw.hex, TEST_ENV=BENCH, VERBOSE=false]
+
+  sim_zmmul_bench_dhrystone:
+    << : *sim
+    description     : ZMMUL - Benchmark Dhrystone 2.1, 100 runs, program for RV32I + Zmmul (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_dhrystone_zmmul]
+    parameters      : [FIRMWARE_FILE=bench/dhrystone_zmmul_fw.hex, TEST_ENV=BENCH, ZMMUL=true, VERBOSE=false]
+
+  sim_zmmul_bench_coremark:
+    << : *sim
+    description     : ZMMUL - Benchmark CoreMark, 1 iteration, program for RV32I + Zmmul (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_coremark_zmmul]
+    parameters      : [FIRMWARE_FILE=bench/coremark_zmmul_fw.hex, TEST_ENV=BENCH, ZMMUL=true, VERBOSE=false]
+
+  sim_m_bench_dhrystone:
+    << : *sim
+    description     : M - Benchmark Dhrystone 2.1, 100 runs, program for RV32IM (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_dhrystone_m]
+    parameters      : [FIRMWARE_FILE=bench/dhrystone_m_fw.hex, TEST_ENV=BENCH, M=true, VERBOSE=false]
+
+  sim_m_bench_coremark:
+    << : *sim
+    description     : M - Benchmark CoreMark, 1 iteration, program for RV32IM (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_coremark_m]
+    parameters      : [FIRMWARE_FILE=bench/coremark_m_fw.hex, TEST_ENV=BENCH, M=true, VERBOSE=false]
 
   #---------------------------------------
   # Illegal instruction : mcause 2, mepc = the instruction

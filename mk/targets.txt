@@ -290,6 +290,8 @@ sim_m_act3m_mulhsu_01                 : M - ACT3 mulhsu-01 testcase
 sim_m_act3m_mulhu_01                  : M - ACT3 mulhu-01 testcase
 sim_m_act3m_rem_01                    : M - ACT3 rem-01 testcase
 sim_m_act3m_remu_01                   : M - ACT3 remu-01 testcase
+sim_m_bench_coremark                  : M - Benchmark CoreMark, 1 iteration, program for RV32IM (esw/bench)
+sim_m_bench_dhrystone                 : M - Benchmark Dhrystone 2.1, 100 runs, program for RV32IM (esw/bench)
 sim_misalign                          : Misaligned addresses - LH / LW (mcause 4), SH / SW (mcause 6), JALR / JAL / taken branch target (mcause 0) trap, no register nor memory written ; aligned accesses and not taken branch do not (esw/misalign)
 sim_mtip                              : Timer interrupt - mtip_i masked by mie.MTIE, trap when MTIE is set (mcause 0x80000007), external interrupt first when both are pending (esw/mtip)
 sim_nozicsr_csr                       : Without Zicsr - CSR instructions, MRET and ECALL are NOPs, no interrupt (esw/nozicsr)
@@ -309,6 +311,8 @@ sim_zmmul_act3m_mul_01                : Zmmul - ACT3 mul-01 testcase
 sim_zmmul_act3m_mulh_01               : Zmmul - ACT3 mulh-01 testcase
 sim_zmmul_act3m_mulhsu_01             : Zmmul - ACT3 mulhsu-01 testcase
 sim_zmmul_act3m_mulhu_01              : Zmmul - ACT3 mulhu-01 testcase
+sim_zmmul_bench_coremark              : ZMMUL - Benchmark CoreMark, 1 iteration, program for RV32I + Zmmul (esw/bench)
+sim_zmmul_bench_dhrystone             : ZMMUL - Benchmark Dhrystone 2.1, 100 runs, program for RV32I + Zmmul (esw/bench)
 syn_debug                             : Synthesis (Artix-7, sky130) of WardRV_wrapper, debug unit (generics of lint_ghdl_synth_debug)
 syn_debug_max                         : Synthesis (Artix-7, sky130) of WardRV_wrapper, debug unit, maximum configuration (generics of lint_ghdl_synth_debug_max)
 syn_default                           : Synthesis (Artix-7, sky130) of WardRV_wrapper, core without debug unit (default generics)
