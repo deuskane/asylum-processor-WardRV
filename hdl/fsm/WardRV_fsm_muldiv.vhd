@@ -56,6 +56,8 @@
 -- 2026-12-20  1.2      mrosiere No adder : the ALU of WardRV_fsm computes the
 --                               steps (generic ALU_WIDTH) ; non-restoring
 --                               division ; no result phase for MUL and DIVU
+-- 2026-12-20  1.3      mrosiere Quotient not negated when its bit 31 is set
+--                               (division by zero) instead of a zero test of rs2
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
@@ -157,7 +159,10 @@ begin
     is_rem     <= op_i(2) and op_i(1);
     rs2_neg    <= div_signed and rs2_i(31);
     rs1_neg    <= div_signed and lo_i(31);
-    neg_res    <= '1' when (op = F3_DIV and (rs1_neg_r xor rs2_neg) = '1' and unsigned(rs2_i) /= 0) or
+    -- DIV : the quotient |rs1| / |rs2| (lo, result phase) has its bit 31 set
+    -- only for a division by zero (all ones, not negated) or for -2^31 / +-1
+    -- (2^31, the same once negated) : no zero test of rs2
+    neg_res    <= '1' when (op = F3_DIV and (rs1_neg_r xor rs2_neg) = '1' and lo_i(31) = '0') or
                            (op = F3_REM and  rs1_neg_r = '1') else
                   '0';
 
