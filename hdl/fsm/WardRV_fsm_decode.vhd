@@ -26,6 +26,8 @@
 -- 2026-12-19  1.7      mrosiere illegal_o (is_illegal of WardRV_decode_pkg)
 -- 2026-12-20  1.8      mrosiere Generic ZMMUL : MUL, MULH, MULHSU, MULHU
 --                               (muldiv_o, muldiv_op_o)
+-- 2026-12-20  1.9      mrosiere Generic M : DIV, DIVU, REM, REMU (and the
+--                               multiplications)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -41,7 +43,8 @@ use     asylum.WardRV_fsm_alu_pkg.all;
 entity WardRV_fsm_decode is
   generic (
     ZICSR                    : boolean := true;  -- CSR instructions (else NOPs)
-    ZMMUL                    : boolean := false  -- Multiplications (else illegal)
+    ZMMUL                    : boolean := false; -- Multiplications (else illegal)
+    M                        : boolean := false  -- Multiplications and divisions (else illegal)
   );
   port (
     inst_i                   : in  std_logic_vector(31 downto 0);
@@ -68,7 +71,7 @@ entity WardRV_fsm_decode is
     alu_src_a_sel_o          : out alu_src_a_sel_t; -- 0: RS1, 1: PC
     alu_src_b_sel_o          : out alu_src_b_sel_t; -- ALU_SRC_B_* : RS2, IMM (imm_o), IMM_4, CSR
     -- Multiplication (WardRV_fsm_muldiv)
-    muldiv_o                 : out std_logic; -- MUL, MULH, MULHSU, MULHU
+    muldiv_o                 : out std_logic; -- MUL, MULH, MULHSU, MULHU, DIV, DIVU, REM, REMU
     muldiv_op_o              : out std_logic_vector(2 downto 0); -- funct3 : F3_MUL ...
     -- Memory Control       
     mem_req_o                : out std_logic;
@@ -141,7 +144,7 @@ begin
   rs1_re_o   <= reads_rs1(inst_i, ZICSR);
 
   -- Illegal instruction : one definition (WardRV_decode_pkg)
-  illegal_o  <= is_illegal(inst_i, ZMMUL);
+  illegal_o  <= is_illegal(inst_i, ZMMUL, M);
 
   -- Operation of WardRV_fsm_muldiv
   muldiv_op_o <= inst_i(14 downto 12);
@@ -320,14 +323,19 @@ begin
       when OPC_OP =>
         rd_we_o  <= '1';
         rs2_re_o <= '1';
-        if ZMMUL and funct7 = F7_MULDIV and funct3(2) = '0' then
-          -- Multiplication : WardRV_fsm_muldiv in S_EXECUTE, rd <= alu_res_r
+        if funct7 = F7_MULDIV and (M or (ZMMUL and funct3(2) = '0')) then
+          -- Multiplication / division : WardRV_fsm_muldiv in S_EXECUTE,
+          -- rd <= alu_res_r
           muldiv_o <= '1';
           case funct3 is
             when F3_MUL    => inst_type_o <= I_MUL;
             when F3_MULH   => inst_type_o <= I_MULH;
             when F3_MULHSU => inst_type_o <= I_MULHSU;
-            when others    => inst_type_o <= I_MULHU;
+            when F3_MULHU  => inst_type_o <= I_MULHU;
+            when F3_DIV    => inst_type_o <= I_DIV;
+            when F3_DIVU   => inst_type_o <= I_DIVU;
+            when F3_REM    => inst_type_o <= I_REM;
+            when others    => inst_type_o <= I_REMU;
           end case;
         else
           case funct3 is

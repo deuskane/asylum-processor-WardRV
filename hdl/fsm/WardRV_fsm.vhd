@@ -13,7 +13,8 @@
 -- next pc in S_WRITEBACK, one register file read port gives rs1 in
 -- S_FETCH_DECODE and rs2 in S_EXECUTE. Each instruction goes through
 -- S_FETCH_DECODE, S_EXECUTE, S_MEMORY (loads / stores) and S_WRITEBACK ; a
--- multiplication (ZMMUL) is computed in S_EXECUTE by WardRV_fsm_muldiv ;
+-- multiplication / division (ZMMUL, M) is computed in S_EXECUTE by
+-- WardRV_fsm_muldiv ;
 -- S_TRAP (interrupt or exception : illegal instruction, misaligned address,
 -- environment call, breakpoint) and S_DEBUG (debug mode entry / exit) are
 -- rare.
@@ -73,6 +74,8 @@
 -- 2026-12-20  1.19     mrosiere Generic ZMMUL : multiplications by
 --                               WardRV_fsm_muldiv in S_EXECUTE (34 cycles,
 --                               the ALU waits)
+-- 2026-12-20  1.20     mrosiere Generic M : divisions by WardRV_fsm_muldiv,
+--                               misa.M
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -95,6 +98,7 @@ entity WardRV_fsm is
     RV32E                : boolean                       := false;                 -- RV32E base (16 registers) instead of RV32I
     ZICSR                : boolean                       := true;                  -- Zicsr : CSRs, interrupt (needed by the debug options)
     ZMMUL                : boolean                       := false;                 -- Zmmul : MUL, MULH, MULHSU, MULHU (multi-cycle)
+    M                    : boolean                       := false;                 -- M : Zmmul and DIV, DIVU, REM, REMU (multi-cycle)
     ALU_WIDTH            : positive                      := 32;                    -- Bits computed by the ALU per cycle (8 or 32)
     SHIFT_STEP           : positive                      := 32;                    -- Largest shift of a pass of the ALU (1, 2, 4, 8, 16 or 32), limited to ALU_WIDTH
     VERBOSE              : boolean                       := true;                  -- Simulation : one report line per instruction
@@ -219,7 +223,8 @@ architecture behavioural of WardRV_fsm is
   signal alu_is_slt                 : std_logic;
   signal alu_sign                   : std_logic;
 
-  -- Multiplication (ZMMUL, WardRV_fsm_muldiv) : in S_EXECUTE instead of the ALU
+  -- Multiplication / division (ZMMUL, M, WardRV_fsm_muldiv) : in S_EXECUTE
+  -- instead of the ALU
   signal muldiv_run                 : std_logic;
   signal muldiv_lo                  : std_logic_vector(31 downto 0); -- Next value of alu_res_r
   signal muldiv_done                : std_logic;
@@ -369,7 +374,8 @@ begin
   inst_decode : entity asylum.WardRV_fsm_decode
   generic map (
     ZICSR                    => ZICSR,
-    ZMMUL                    => ZMMUL
+    ZMMUL                    => ZMMUL,
+    M                        => M
   )
   port map (
     inst_i                   => inst,
@@ -435,7 +441,8 @@ begin
     csr_inst : entity asylum.WardRV_fsm_csr
     generic map (
       HARTID              => HARTID,
-      RV32E               => RV32E
+      RV32E               => RV32E,
+      M                   => M
     )
     port map (
       clk_i               => clk_i,
@@ -664,15 +671,19 @@ begin
   );
 
   --------------------------------------------------------------------
-  -- Multiplication (ZMMUL) : 34 cycles of S_EXECUTE, rs1 in alu_res_r and
-  -- rs2 on the read port ; alu_res_r is the low word of the product, it
-  -- holds the result at the end (written back as an ALU result)
+  -- Multiplication / division (ZMMUL, M) : 34 cycles of S_EXECUTE, rs1 in
+  -- alu_res_r and rs2 on the read port ; alu_res_r is the low word of the
+  -- product (the quotient), it holds the result at the end (written back as
+  -- an ALU result)
   --------------------------------------------------------------------
-  gen_zmmul : if ZMMUL
+  gen_zmmul : if ZMMUL or M
   generate
     muldiv_run <= state_is_execute and dec_muldiv;
 
     inst_muldiv : entity asylum.WardRV_fsm_muldiv
+    generic map (
+      DIV      => M
+    )
     port map (
       clk_i    => clk_i,
       arst_b_i => arst_b_i,
@@ -685,7 +696,7 @@ begin
     );
   end generate gen_zmmul;
 
-  gen_zmmul_b : if not ZMMUL
+  gen_zmmul_b : if not (ZMMUL or M)
   generate
     muldiv_run  <= '0';
     muldiv_lo   <= (others => '0');

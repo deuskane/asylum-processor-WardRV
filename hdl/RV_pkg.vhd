@@ -22,7 +22,7 @@
 -- 2026-12-19  1.5      mrosiere mcause values of the illegal instruction and
 --                               of the misaligned addresses
 -- 2026-12-20  1.6      mrosiere Funct7 and funct3 of the multiplications
---                               (Zmmul, M)
+--                               (Zmmul) and of the divisions (M)
 -------------------------------------------------------------------------------
 
 library IEEE;
@@ -68,6 +68,10 @@ package RV_pkg is
   constant F3_MULH      : bit_vector(2 downto 0) := "001";
   constant F3_MULHSU    : bit_vector(2 downto 0) := "010";
   constant F3_MULHU     : bit_vector(2 downto 0) := "011";
+  constant F3_DIV       : bit_vector(2 downto 0) := "100";
+  constant F3_DIVU      : bit_vector(2 downto 0) := "101";
+  constant F3_REM       : bit_vector(2 downto 0) := "110";
+  constant F3_REMU      : bit_vector(2 downto 0) := "111";
 
   -- RV32I Funct3 (Branch)
   constant F3_BEQ       : bit_vector(2 downto 0) := "000";

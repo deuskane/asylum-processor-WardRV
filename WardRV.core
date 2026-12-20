@@ -211,6 +211,12 @@ filesets:
       - esw/zmmul/zmmul_fw.hex                                       : {file_type : user, copyto : zmmul/zmmul_fw.hex}
 
   #---------------------------------------
+  files_sim_m:
+  #---------------------------------------
+    files        :
+      - esw/m/m_fw.hex                                               : {file_type : user, copyto : m/m_fw.hex}
+
+  #---------------------------------------
   files_sim_misalign:
   #---------------------------------------
     files        :
@@ -1231,6 +1237,14 @@ targets:
       - ZMMUL=true
 
   #---------------------------------------
+  lint_ghdl_synth_m :
+  #---------------------------------------
+    << : *lint_ghdl_synth
+    description     : Synthesis check of WardRV_wrapper, core with the M extension
+    parameters      :
+      - M=true
+
+  #---------------------------------------
   lint_ghdl_synth_shift4 :
   #---------------------------------------
     << : *lint_ghdl_synth
@@ -1346,6 +1360,14 @@ targets:
     description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with Zmmul (multi-cycle multiplier)
     parameters      :
       - ZMMUL=true
+
+  #---------------------------------------
+  syn_m :
+  #---------------------------------------
+    << : *syn
+    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with the M extension (multi-cycle multiplier and divider)
+    parameters      :
+      - M=true
 
   #---------------------------------------
   syn_nozicsr :
@@ -1752,6 +1774,21 @@ targets:
     description     : ALU_WIDTH 8 - Zmmul (esw/zmmul)
     filesets_append : [files_sim, files_sim_zmmul]
     parameters      : [FIRMWARE_FILE=zmmul/zmmul_fw.hex, ZMMUL=true, ALU_WIDTH=8, VERBOSE=false]
+
+  #---------------------------------------
+  # M extension : multiplications and divisions of WardRV_fsm_muldiv
+  #---------------------------------------
+  sim_m:
+    << : *sim
+    description     : M extension - DIV, DIVU, REM, REMU (signs, division by zero, overflow, divisor -2^31, rd = rs1 = rs2, rd = x0), after a multiplication ; misa.M = 1 (esw/m)
+    filesets_append : [files_sim, files_sim_m]
+    parameters      : [FIRMWARE_FILE=m/m_fw.hex, M=true, VERBOSE=false]
+
+  sim_alu8_m:
+    << : *sim
+    description     : ALU_WIDTH 8 - M extension (esw/m)
+    filesets_append : [files_sim, files_sim_m]
+    parameters      : [FIRMWARE_FILE=m/m_fw.hex, M=true, ALU_WIDTH=8, VERBOSE=false]
 
   #---------------------------------------
   # Misaligned addresses : mcause 0 / 4 / 6, mepc = the instruction
@@ -2354,6 +2391,102 @@ targets:
     filesets_append : [files_sim, files_act3m_mulhu_01]
     description: ALU_WIDTH 8 - Zmmul - ACT3 mulhu-01 testcase
     parameters: [FIRMWARE_FILE=act3_m/mulhu-01.hex, GOLDEN_FILE=act3_m/mulhu-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, ZMMUL=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_m_act3m_div_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_div_01]
+    description: M - ACT3 div-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/div-01.hex, GOLDEN_FILE=act3_m/div-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, M=true, VERBOSE=false]
+
+  sim_alu8_m_act3m_div_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_div_01]
+    description: ALU_WIDTH 8 - M - ACT3 div-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/div-01.hex, GOLDEN_FILE=act3_m/div-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, M=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_m_act3m_divu_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_divu_01]
+    description: M - ACT3 divu-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/divu-01.hex, GOLDEN_FILE=act3_m/divu-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, M=true, VERBOSE=false]
+
+  sim_alu8_m_act3m_divu_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_divu_01]
+    description: ALU_WIDTH 8 - M - ACT3 divu-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/divu-01.hex, GOLDEN_FILE=act3_m/divu-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, M=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_m_act3m_mul_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_mul_01]
+    description: M - ACT3 mul-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/mul-01.hex, GOLDEN_FILE=act3_m/mul-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, M=true, VERBOSE=false]
+
+  sim_alu8_m_act3m_mul_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_mul_01]
+    description: ALU_WIDTH 8 - M - ACT3 mul-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/mul-01.hex, GOLDEN_FILE=act3_m/mul-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, M=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_m_act3m_mulh_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_mulh_01]
+    description: M - ACT3 mulh-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/mulh-01.hex, GOLDEN_FILE=act3_m/mulh-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, M=true, VERBOSE=false]
+
+  sim_alu8_m_act3m_mulh_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_mulh_01]
+    description: ALU_WIDTH 8 - M - ACT3 mulh-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/mulh-01.hex, GOLDEN_FILE=act3_m/mulh-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, M=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_m_act3m_mulhsu_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_mulhsu_01]
+    description: M - ACT3 mulhsu-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/mulhsu-01.hex, GOLDEN_FILE=act3_m/mulhsu-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, M=true, VERBOSE=false]
+
+  sim_alu8_m_act3m_mulhsu_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_mulhsu_01]
+    description: ALU_WIDTH 8 - M - ACT3 mulhsu-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/mulhsu-01.hex, GOLDEN_FILE=act3_m/mulhsu-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, M=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_m_act3m_mulhu_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_mulhu_01]
+    description: M - ACT3 mulhu-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/mulhu-01.hex, GOLDEN_FILE=act3_m/mulhu-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, M=true, VERBOSE=false]
+
+  sim_alu8_m_act3m_mulhu_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_mulhu_01]
+    description: ALU_WIDTH 8 - M - ACT3 mulhu-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/mulhu-01.hex, GOLDEN_FILE=act3_m/mulhu-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, M=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_m_act3m_rem_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_rem_01]
+    description: M - ACT3 rem-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/rem-01.hex, GOLDEN_FILE=act3_m/rem-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, M=true, VERBOSE=false]
+
+  sim_alu8_m_act3m_rem_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_rem_01]
+    description: ALU_WIDTH 8 - M - ACT3 rem-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/rem-01.hex, GOLDEN_FILE=act3_m/rem-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, M=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_m_act3m_remu_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_remu_01]
+    description: M - ACT3 remu-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/remu-01.hex, GOLDEN_FILE=act3_m/remu-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, M=true, VERBOSE=false]
+
+  sim_alu8_m_act3m_remu_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3m_remu_01]
+    description: ALU_WIDTH 8 - M - ACT3 remu-01 testcase
+    parameters: [FIRMWARE_FILE=act3_m/remu-01.hex, GOLDEN_FILE=act3_m/remu-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, M=true, ALU_WIDTH=8, VERBOSE=false]
 
   #---------------------------------------
   # Compliance Testcases : ACT4 (riscv-arch-test 4.1.0, self-checking)
@@ -3189,6 +3322,12 @@ parameters :
 
   ZMMUL :
     description : Zmmul (MUL, MULH, MULHSU, MULHU, multi-cycle), else illegal instructions
+    datatype    : bool
+    default     : false
+    paramtype   : generic
+
+  M :
+    description : M extension (Zmmul and DIV, DIVU, REM, REMU, multi-cycle), else illegal instructions
     datatype    : bool
     default     : false
     paramtype   : generic

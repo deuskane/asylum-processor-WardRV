@@ -16,6 +16,7 @@
 -- 2026-12-19  1.2      mrosiere Description: used by WardRV_fsm (ISS removed)
 -- 2026-12-19  1.3      mrosiere Add I_ECALL
 -- 2026-12-20  1.4      mrosiere Add I_MUL, I_MULH, I_MULHSU, I_MULHU
+-- 2026-12-20  1.5      mrosiere Add I_DIV, I_DIVU, I_REM, I_REMU
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -75,6 +76,10 @@ package WardRV_stats_pkg is
     I_MULH,
     I_MULHSU,
     I_MULHU,
+    I_DIV,
+    I_DIVU,
+    I_REM,
+    I_REMU,
     I_EBREAK,
     I_DRET,
     I_UNKNOWN,
@@ -193,6 +198,10 @@ package body WardRV_stats_pkg is
     I_MULH        => "MULH    ",
     I_MULHSU      => "MULHSU  ",
     I_MULHU       => "MULHU   ",
+    I_DIV         => "DIV     ",
+    I_DIVU        => "DIVU    ",
+    I_REM         => "REM     ",
+    I_REMU        => "REMU    ",
     I_EBREAK      => "EBREAK  ",
     I_DRET        => "DRET    ",
     
