@@ -32,7 +32,7 @@ use     work.tb_WardRV_dbg_dm_bfm_pkg.all;
 package tb_WardRV_dbg_dm_tests_pkg is
 
   -- Names of the scenarios (valid items of TESTS_LIST)
-  constant C_TESTS : string := "reset,dmcontrol,halt_resume,abstract,cmderr,autoexec,resethaltreq,sba,progbuf0,postincrement,rv32e,byte";
+  constant C_TESTS : string := "reset,dmcontrol,halt_resume,abstract,cmderr,autoexec,resethaltreq,sba,progbuf0,postincrement,rv32e,byte,exception";
 
   -- progbuf0 needs PROGBUF_SIZE = 0, postincrement AARPOSTINCREMENT_ENABLE,
   -- rv32e RV32E, the other scenarios the default generics
@@ -89,6 +89,9 @@ package body tb_WardRV_dbg_dm_tests_pkg is
     elsif string_eq(name, "cmderr")
     then
       work.tb_WardRV_dbg_dm_cmderr_pkg.run       (clk, ini, tgt);
+    elsif string_eq(name, "exception")
+    then
+      work.tb_WardRV_dbg_dm_exception_pkg.run    (clk, ini, tgt);
     elsif string_eq(name, "autoexec")
     then
       work.tb_WardRV_dbg_dm_autoexec_pkg.run     (clk, ini, tgt);

@@ -238,6 +238,7 @@ sim_dbg_dm_autoexec                   : Debug - Debug Module - abstractauto on d
 sim_dbg_dm_byte                       : Debug - Debug Module - byte writes of the hart, HALTED / RESUMING strobes on byte 0, data registers byte by byte
 sim_dbg_dm_cmderr                     : Debug - Debug Module - abstractcs.cmderr (not supported, exception, halt / resume, busy)
 sim_dbg_dm_dmcontrol                  : Debug - Debug Module - dmactive, ackhavereset, ndmreset, dmactive = 0 resets the DM
+sim_dbg_dm_exception                  : Debug - Debug Module - EXCEPTION written by the hart (exception entry of the debug ROM) ends the command with cmderr 3, still halted
 sim_dbg_dm_halt_resume                : Debug - Debug Module - haltreq, halted, resumereq, resumeack
 sim_dbg_dm_postincrement              : Debug - Debug Module with AARPOSTINCREMENT_ENABLE - aarpostincrement with abstractauto
 sim_dbg_dm_progbuf0                   : Debug - Debug Module without program buffer - progbufsize 0, postexec not supported, abstract register access
@@ -263,15 +264,16 @@ sim_dbg_openocd_pb2_sba1_tr0          : Debug - OpenOCD + GDB - program buffer 2
 sim_dbg_openocd_pb2_sba1_tr2          : Debug - OpenOCD + GDB - program buffer 2, SBA, 2 triggers
 sim_dbg_openocd_rv32e                 : Debug - OpenOCD + GDB - RV32E core and firmware, program buffer 2, no SBA, 2 triggers
 sim_dbg_system                        : Debug - System - build and elaboration of tb_WardRV_debug (base of sim_dbg_system_*, WardRV_fsm + WardRV_debug through JTAG)
+sim_dbg_system_alu8_exception         : Debug - System - ALU of 8 bits, exception in debug mode ends the command with cmderr 3
 sim_dbg_system_alu8_registers         : Debug - System - ALU of 8 bits, GPR / CSR access with abstract commands, dpc write
 sim_dbg_system_alu8_step              : Debug - System - ALU of 8 bits, dcsr.step (cause 4, dpc of each instruction)
 sim_dbg_system_cmderr                 : Debug - System - register that does not exist, command while running
 sim_dbg_system_ebreak                 : Debug - System - ebreak with dcsr.ebreakm (cause 1), NOP without
+sim_dbg_system_exception              : Debug - System - exception in debug mode (illegal instruction, CSR that does not exist, misaligned load / store, in the program buffer or an abstract command) ends the command with cmderr 3, no register nor memory write, s0 kept
 sim_dbg_system_exc_ebreak             : Debug - System - EBREAK_EXCEPTION, ebreak without dcsr.ebreakm traps (mcause 3), with it enters debug mode
 sim_dbg_system_exc_trigger            : Debug - System - EBREAK_EXCEPTION, trigger of M-mode (dmode 0) raises a breakpoint exception
 sim_dbg_system_halt_resume            : Debug - System - haltreq (cause 3, dpc), resume
 sim_dbg_system_interrupt              : Debug - System - interrupt masked in debug mode, step without / with dcsr.stepie
-sim_dbg_system_nop                    : Debug - System - instruction of the program buffer that would raise an exception (illegal, CSR that does not exist, misaligned load / store) is a NOP (no register nor memory write)
 sim_dbg_system_progbuf                : Debug - System - memory read / write through the program buffer
 sim_dbg_system_registers              : Debug - System - GPR / CSR access with abstract commands, dpc write
 sim_dbg_system_reset                  : Debug - System - after reset, the core runs its firmware (allrunning), Debug Module idle

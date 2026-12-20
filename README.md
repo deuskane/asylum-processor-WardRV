@@ -327,11 +327,11 @@ Measured in simulation: `tb_WardRV` (`TEST_ENV = "BENCH"`) answers each request 
 |-------|--------|------|
 | `S_RESET` | `imem` request at the reset address | `S_FETCH_DECODE` (debug: `S_DEBUG` on a halt on reset request) |
 | `S_FETCH_DECODE` | Waits for the instruction: the `imem` request went out in the previous cycle, it is held until the instruction is ready. Then `rs1` is read with bits 19..15 of the instruction that arrives (given by `WardRV_fsm_fetch`; `reads_rs1` of `WardRV_decode_pkg`: not for LUI, AUIPC, JAL, the CSR immediate forms) and kept in `alu_res_r`, the instruction is written in `inst_r` (the decoder reads it from `S_EXECUTE` on) | `S_EXECUTE` when the instruction is ready |
-| `S_EXECUTE` | The ALU executes the instruction on `alu_res_r` (`rs1`) and `rs2` (read now) or an immediate, result kept in `alu_res_r` (value, address, jump target); lasts until the ALU is done (`alu_done`: the slices with `ALU_WIDTH = 8`, the passes of a shift of more than `SHIFT_STEP` bits, which shifts `alu_res_r` again); a branch: the ALU computes `rs1 - rs2`, the condition is kept (BEQ / BNE: zero, BLT / BGE: signed less-than `N xor V`, BLTU / BGEU: borrow); a multiplication or a division (`ZMMUL`, `M`): `WardRV_fsm_muldiv` drives the ALU, 32 to 35 ALU operations, result in `alu_res_r` | `S_EXECUTE` (ALU or `WardRV_fsm_muldiv` not done), `S_MEMORY` (load / store), else `S_WRITEBACK` (a branch too); debug: `S_TRAP` on a breakpoint exception, `S_DEBUG` on a debug mode entry / exit (the instruction is abandoned) |
+| `S_EXECUTE` | The ALU executes the instruction on `alu_res_r` (`rs1`) and `rs2` (read now) or an immediate, result kept in `alu_res_r` (value, address, jump target); lasts until the ALU is done (`alu_done`: the slices with `ALU_WIDTH = 8`, the passes of a shift of more than `SHIFT_STEP` bits, which shifts `alu_res_r` again); a branch: the ALU computes `rs1 - rs2`, the condition is kept (BEQ / BNE: zero, BLT / BGE: signed less-than `N xor V`, BLTU / BGEU: borrow); a multiplication or a division (`ZMMUL`, `M`): `WardRV_fsm_muldiv` drives the ALU, 32 to 35 ALU operations, result in `alu_res_r` | `S_EXECUTE` (ALU or `WardRV_fsm_muldiv` not done), `S_MEMORY` (load / store), else `S_WRITEBACK` (a branch too); debug: `S_TRAP` on a breakpoint exception, `S_DEBUG` on a debug mode entry / exit or on an exception in debug mode (the instruction is abandoned) |
 | `S_MEMORY` | `dmem` request at `alu_res_r`, the data of a store is `rs2` (read port); `ALU_WIDTH = 8`: one request per byte | `S_WRITEBACK` when the data is ready (of the last byte); a load writes its data in `alu_res_r` (the address is no longer needed) |
 | `S_WRITEBACK` | The ALU computes `pc + 4`, or `pc + imm` for a taken branch (a branch writes no register); register write (`alu_res_r`: the ALU result or the load data, `pc + 4` or CSR), CSR write, pc update; `imem` request at the next pc (the ALU result: no register on the way) | `S_TRAP` if an interrupt is pending, else `S_FETCH_DECODE`; debug: `S_DEBUG` on a debug mode entry |
 | `S_TRAP` | `pc <= mtvec`, `mepc <= pc` (the next instruction after an interrupt, the instruction itself after an exception from `S_EXECUTE`: illegal instruction, misaligned address, ECALL, breakpoint), `mcause`, `mstatus` updated; `imem` request at `mtvec` | `S_FETCH_DECODE`; debug: `S_DEBUG` on a debug mode entry |
-| `S_DEBUG` | After a debug mode entry / exit (rare: one cycle more): the pc and the debug mode have changed, `imem` request at the new pc (the debug mode selects the memory) | `S_FETCH_DECODE` |
+| `S_DEBUG` | After a debug mode entry / exit (rare: one cycle more): the pc and the debug mode have changed, `imem` request at the new pc (the debug mode selects the memory); after an exception in debug mode (`S_EXECUTE`), the debug unit writes the pc in this cycle (exception entry of the ROM, from a register: the exception condition does not reach the request) | `S_FETCH_DECODE` |
 
 Next pc: `mtvec` on a trap, `alu_res_r` with bits 1..0 cleared for JAL / JALR and MRET (the ALU computes `x0 + mepc` in `S_EXECUTE`), else the result of `S_WRITEBACK` with bits 1..0 cleared: `pc + 4`, or the target of a taken branch.
 
@@ -372,7 +372,7 @@ The multiplications and divisions (`ZMMUL`, `M`) use the ALU: `WardRV_fsm_muldiv
 ### Traps and CSRs
 
 - Interrupts: `interrupt_i` is registered in `mip.MEIP`, `timer_interrupt_i` in `mip.MTIP`; the trap is taken at the end of WRITEBACK when `mstatus.MIE` is set and `mip.MEIP` and `mie.MEIE` (external), or `mip.MTIP` and `mie.MTIE` (timer), are set; the external interrupt first when both are (`mcause = 0x8000000B`, else `0x80000007` for the timer). The enables written by the instruction itself count at once: no trap after the instruction that clears `MIE` / `MEIE`, a trap right after the one that sets them while the interrupt is pending, MRET included (`MIE <= MPIE`: the trap is taken before the instruction at `mepc`, which stays the return address).
-- Exceptions, decided in the last cycle of EXECUTE (not masked by `mstatus.MIE`): the instruction is abandoned (no register, memory nor CSR write), `mepc` = its address, `mtval` = 0; to go on after it, the handler returns with `mepc + 4`. In debug mode (program buffer) they are not raised and the instruction is a NOP: no register, CSR nor memory write (no S_MEMORY), but a jump / taken branch to a misaligned target, which goes to the target with bits 1..0 cleared; without Zicsr they are not raised. By priority:
+- Exceptions, decided in the last cycle of EXECUTE (not masked by `mstatus.MIE`): the instruction is abandoned (no register, memory nor CSR write), `mepc` = its address, `mtval` = 0; to go on after it, the handler returns with `mepc + 4`. In debug mode (abstract command, program buffer) they do not trap: the instruction is abandoned the same way and the core goes to the exception entry of the debug ROM, the command ends with `abstractcs.cmderr` = 3 (see [Debug unit](#debug-unit)); without Zicsr they are not raised. By priority:
   - illegal instruction, `mcause = 2`: an opcode outside RV32I and Zicsr (A, F, a compressed instruction, the word 0 ...; the divisions without `M`, the multiplications without `ZMMUL` or `M`), a reserved funct3 / funct7 (SLLI with `shamt(5)`, LD / SD, FENCE.I ...), a SYSTEM instruction other than ECALL, EBREAK, MRET, WFI, DRET (`rs1` and `rd` = 0), DRET out of the debug mode, an access to a CSR that does not exist (the table below; the trigger CSRs with triggers), the write of a read-only CSR (address bits 11..10 = 11: CSRRW, or CSRRS / CSRRC with `rs1` /= `x0`). The legal encodings are in `is_illegal` of [WardRV_decode_pkg](hdl/fsm/WardRV_decode_pkg.vhd).
   - environment call (ECALL), `mcause = 11`, or instruction address misaligned, `mcause = 0`: target of JAL / JALR (bit 1; JALR clears bit 0 only) or of a taken branch not aligned on 4 bytes (a branch not taken does not trap).
   - load address misaligned, `mcause = 4`, store address misaligned, `mcause = 6`: LH / LHU / SH on an odd address, LW / SW not on a multiple of 4.
@@ -409,7 +409,7 @@ The TAP is `jtag_tap` of [asylum-debug-jtag](https://github.com/deuskane/asylum-
 How a debugger uses it:
 
 1. **Halt**: the Debug Module raises `haltreq`. At the end of the current instruction the core enters debug mode: `dpc` = next pc, `dcsr.cause` = 3, pc = `0xFFFF_F800`, the debug ROM. The ROM saves `s0` in `dscratch0`, writes HALTED (`dmstatus.allhalted` = 1) and waits for GO or RESUME.
-2. **Register access** (abstract command): the Debug Module writes a small program (for example `sw x5, data0(zero)` to read `x5`) and sets GO. The ROM jumps to it; the program ends with an `ebreak`, back to the ROM, and HALTED ends the command. With `postexec` the program runs on into the program buffer (instructions written by the debugger, for example a memory access), which also ends with an `ebreak`.
+2. **Register access** (abstract command): the Debug Module writes a small program (for example `sw x5, data0(zero)` to read `x5`) and sets GO. The ROM jumps to it; the program ends with an `ebreak`, back to the ROM, and HALTED ends the command. With `postexec` the program runs on into the program buffer (instructions written by the debugger, for example a memory access), which also ends with an `ebreak`. An instruction that raises an exception (illegal instruction, CSR that does not exist, misaligned access) is abandoned and the core jumps to the exception entry of the ROM (`0xFFFF_F830`): the ROM writes EXCEPTION (`abstractcs.cmderr` = 3, end of the command) and waits again; `s0` of the program stays in `dscratch0`.
 3. **Resume**: the Debug Module sets RESUME, the ROM writes RESUMING (`dmstatus.allresumeack`) and executes `dret`: pc = `dpc`, debug mode left.
 
 Debug mode entries of the core:
@@ -422,7 +422,7 @@ Debug mode entries of the core:
 | `haltreq` | 3 | end of WRITEBACK, or TRAP when an interrupt is taken | next pc (`mtvec` in TRAP) |
 | step (`dcsr.step`) | 4 | same, one instruction after `dret` | next pc |
 
-In debug mode interrupts are masked (also during a step when `dcsr.stepie` = 0), triggers do not fire, `ebreak` goes back to the ROM and `dret` leaves at `dpc`; the core raises no exception in debug mode: an illegal instruction or a misaligned load / store of the program buffer is a NOP (no register, CSR nor memory write), so the ROM has no exception entry (the abstract command ends without `cmderr`; a read of a CSR that does not exist leaves its register unchanged). `dcsr`, `dpc` and `dscratch0` exist in debug mode only (an illegal instruction out of it).
+In debug mode interrupts are masked (also during a step when `dcsr.stepie` = 0), triggers do not fire, `ebreak` goes back to the ROM and `dret` leaves at `dpc`; an exception goes to the exception entry of the ROM (no trap, no write: `cmderr` 3, as the Debug Spec 4.1 asks), so a debugger sees that a CSR does not exist. `dcsr`, `dpc` and `dscratch0` exist in debug mode only (an illegal instruction out of it).
 
 Triggers (Sdtrig, type mcontrol6): match on the address of the instruction (execute) or of a load / store, timing before, M-mode. Priority (priv spec 3.1.15): an execute trigger comes before every exception of the instruction, a load / store trigger before a misaligned load / store; an illegal instruction of the LOAD / STORE opcodes (LD, SD ...) makes no access, so no load / store trigger fires on it (illegal instruction exception). The match is "equal"; with `TRIGGER_RANGE_ENABLE` also `>=` (2) and `<` (3) and `chain`: a chain fires only when all its triggers match, so two chained triggers `>= A` and `< B` stop on the range [A, B). `action` = `dmode`: a trigger of the debugger (`dmode` = 1, writable in debug mode only) enters debug mode, a trigger of M-mode software (`dmode` = 0) raises a breakpoint exception and can only fire with `EBREAK_EXCEPTION`. `tinfo` = `0x01000040`.
 
@@ -433,8 +433,10 @@ Debug memory, 2 KB at `0xFFFF_F800`, seen by the core in debug mode only (synchr
 | Offset | Content | Core access |
 |--------|---------|-------------|
 | `0x000` | Debug ROM ([esw/debug_rom/debug_rom.S](esw/debug_rom/debug_rom.S)), halt entry | R |
+| `0x030` | Exception entry of the ROM | R |
 | `0x100` / `0x104` | HALTED / RESUMING | W |
 | `0x108` / `0x10C` | GO / RESUME flags | R |
+| `0x110` | EXCEPTION (an exception ended the command: `cmderr` 3) | W |
 | `0x200` | Abstract command program (5 words) | R |
 | `0x214` | Program buffer (`PROGBUF_SIZE` words), then `ebreak` | R |
 | `0x300` | Data registers (`DATA_COUNT` words) | R/W |
@@ -629,6 +631,7 @@ The scenarios are chosen at run time with the generic `TESTS_LIST`: names separa
 | `progbuf0` | 25 | Configuration `sim_dbg_dm_progbuf0` (`PROGBUF_SIZE = 0`): `progbufsize` 0, `postexec` not supported, register access |
 | `postincrement` | 86 | Configuration `sim_dbg_dm_postincrement` (`AARPOSTINCREMENT_ENABLE`): `aarpostincrement` with `abstractauto` |
 | `byte` | 19 | Byte writes of the hart (a core with a narrow ALU writes a word byte by byte): HALTED and RESUMING act on byte 0 only, the data registers keep the bytes not enabled |
+| `exception` | 17 | EXCEPTION written by the hart during a command: end of the command, `cmderr` 3, still halted; the next command runs |
 | `rv32e` | 22 | Configuration `sim_dbg_dm_rv32e` (`RV32E`): commands on `x16` and `x31` fail (`cmderr` 3), `x15` is accessible |
 
 `tb_WardRV_debug` (`sim_dbg_system_<name>`, system test):
@@ -654,7 +657,7 @@ The scenarios are chosen at run time with the generic `TESTS_LIST`: names separa
 | `exc_ebreak` | 116 | `EBREAK_EXCEPTION`: `ebreak` without `dcsr.ebreakm` traps (`mcause` 3), with it enters debug mode |
 | `exc_trigger` | 78 | `EBREAK_EXCEPTION`: trigger of M-mode (`dmode` 0) raises a breakpoint exception |
 | `trigger_illegal` | 92 | Load trigger at the address of an illegal `ld` (RV32): no debug mode entry, illegal instruction exception (`mcause` 2, `mepc` = the `ld`) |
-| `nop` | 139 | Instructions of the program buffer that would raise an exception (illegal `funct7`, CSR that does not exist, `ld`, misaligned `lw` / `sw`) are NOPs: `a5` and the memory unchanged, the program buffer goes on |
+| `exception` | 166 | Exceptions in debug mode (illegal `funct7`, CSR that does not exist, `ld`, misaligned `lw` / `sw` in the program buffer; read / write of a CSR that does not exist by an abstract command): `cmderr` 3, `a5` and the memory unchanged, `s0` kept; also with `ALU_WIDTH = 8` (`sim_dbg_system_alu8_exception`)
 
 ### OpenOCD + GDB co-simulation
 
@@ -704,7 +707,7 @@ A campaign of RTL mutants (scratch copies of the RTL, never committed) checks th
 | `sim_pkg_vote` | `tb_pkg` | `vote` of the four interface records of `WardRV_pkg` (96 checks) |
 | `sim_dbg_jtag`, `sim_dbg_dm`, `sim_dbg_system` | `tb_WardRV_dbg_jtag`, `tb_WardRV_dbg_dm`, `tb_WardRV_debug` | Reference configurations of the debug testbenches: build and elaboration only (`TESTS_LIST` empty), base of the scenario targets and of the list runs |
 | `sim_dbg_jtag_<name>`, `sim_dbg_dm_<name>`, `sim_dbg_system_<name>` | same | One target per scenario of the reference configuration |
-| `sim_dbg_jtag_slow_dmi`; `sim_dbg_dm_progbuf0`, `_postincrement`, `_rv32e`; `sim_dbg_system_trigger_ge`, `_lt`, `_range_execute`, `_range_store`, `_exc_ebreak`, `_exc_trigger`, `_alu8_step`, `_alu8_registers` | same | Other configurations (clk period, `PROGBUF_SIZE = 0`, `AARPOSTINCREMENT_ENABLE`, `TRIGGER_RANGE_ENABLE`, `EBREAK_EXCEPTION`, `ALU_WIDTH = 8`), each with the scenario that needs it |
+| `sim_dbg_jtag_slow_dmi`; `sim_dbg_dm_progbuf0`, `_postincrement`, `_rv32e`; `sim_dbg_system_trigger_ge`, `_lt`, `_range_execute`, `_range_store`, `_exc_ebreak`, `_exc_trigger`, `_alu8_step`, `_alu8_registers`, `_alu8_exception` | same | Other configurations (clk period, `PROGBUF_SIZE = 0`, `AARPOSTINCREMENT_ENABLE`, `TRIGGER_RANGE_ENABLE`, `EBREAK_EXCEPTION`, `ALU_WIDTH = 8`), each with the scenario that needs it |
 | `dbg_openocd` | `tb_WardRV_openocd` | Base of the co-simulation targets (do not run alone) |
 | `sim_dbg_openocd_pb<0\|2>_sba<0\|1>_tr<0\|2>` (8), `sim_dbg_openocd_pb16_sba1_tr8`, `sim_dbg_openocd_rv32e`, `sim_dbg_openocd_alu8` | `tb_WardRV_openocd` | OpenOCD + GDB co-simulation of a debug configuration: program buffer, SBA, triggers, RV32E, ALU of 8 bits |
 | `lint_ghdl` | `asylum.WardRV_wrapper` | GHDL `-Wall` analysis and elaboration of [syn/WardRV_wrapper.vhd](syn/WardRV_wrapper.vhd) |

@@ -88,6 +88,10 @@
 --                               csr_rdata leg in the next pc multiplexer)
 -- 2026-12-20  1.25     mrosiere Load / store trigger : not on an illegal
 --                               instruction (priv spec 3.1.15)
+-- 2026-12-20  1.26     mrosiere Exception in debug mode : the debug unit sends
+--                               the core to the exception entry of the ROM
+--                               (cmderr 3) instead of a NOP : S_EXECUTE ->
+--                               S_DEBUG, pc written in S_DEBUG
 --                               with M
 -------------------------------------------------------------------------------
 
@@ -315,10 +319,9 @@ architecture behavioural of WardRV_fsm is
   signal exc_store_misaligned       : std_logic;
   signal exc_any                    : std_logic; -- S_EXECUTE : exception condition of the instruction
   signal exc                        : std_logic;
-  signal dbg_exc                    : std_logic; -- S_EXECUTE : exception masked by the debug mode (NOP)
+  signal dbg_exc                    : std_logic; -- S_EXECUTE : exception in debug mode (S_DEBUG, exception entry of the ROM)
   signal exc_code                   : std_logic_vector(3 downto 0);
-  signal exc_r                      : std_logic; -- S_TRAP : the trap is an exception of S_EXECUTE ; S_WRITEBACK : debug mode, the instruction is a NOP
-  signal dbg_nop                    : std_logic; -- S_WRITEBACK : no register nor CSR write
+  signal exc_r                      : std_logic; -- S_TRAP : the trap is an exception of S_EXECUTE
   signal trig_mem_req               : std_logic; -- Load / store seen by the triggers
   signal exc_code_r                 : std_logic_vector(3 downto 0);
   signal trap_cause                 : std_logic_vector(31 downto 0);
@@ -448,9 +451,8 @@ begin
   --------------------------------------------------------------------
   -- CSR Instance
   --------------------------------------------------------------------
-  -- CSR write and MRET effect only at the end of the instruction (WRITEBACK),
-  -- no write for an exception masked by the debug mode
-  csr_we                <= dec_csr_we       and writeback_last and not dbg_nop;
+  -- CSR write and MRET effect only at the end of the instruction (WRITEBACK)
+  csr_we                <= dec_csr_we       and writeback_last;
   inst_is_mret          <= dec_inst_is_mret and writeback_last;
 
   -- Without Zicsr : no CSR (read 0), no interrupt
@@ -512,16 +514,16 @@ begin
   -- the next pc. The exceptions go to S_TRAP from the last cycle of
   -- S_EXECUTE (the instruction is abandoned : no register, memory nor CSR
   -- write ; mepc is its pc) : the breakpoint exception of the debug unit, and
-  -- the exceptions below (with Zicsr only). In debug mode (program buffer)
-  -- they are not raised : the instruction is a NOP (no S_MEMORY, no register
-  -- nor CSR write), but a jump / taken branch to a misaligned target, which
-  -- goes to the target with bits 1..0 cleared.
+  -- the exceptions below (with Zicsr only). In debug mode (abstract command,
+  -- program buffer) they do not trap : the instruction is abandoned too, the
+  -- FSM goes to S_DEBUG, where the debug unit sets the pc to the exception
+  -- entry of the ROM, which tells the Debug Module (abstractcs.cmderr = 3).
   trap_valid <= trap_mirq and not dbg_irq_mask;
 
   -- Illegal instruction : not an encoding of WardRV, DRET out of the debug
   -- mode, CSR address of no unit, write of a read-only CSR (bits 11..10 = 11)
   csr_access           <= dec_csr_re or dec_csr_we;
-  exc_illegal          <= dec_illegal or dec_inst_is_dret or
+  exc_illegal          <= dec_illegal or (dec_inst_is_dret and not dbg_debug_mode) or
                           (csr_access and not (csr_valid_core or dbg_csr_valid)) or
                           (dec_csr_we and dec_csr_addr(11) and dec_csr_addr(10));
   exc_ecall            <= dec_inst_is_ecall;
@@ -560,16 +562,11 @@ begin
       exc_code_r <= (others => '0');
     elsif rising_edge(clk_i) then
       if execute_last = '1' then
-        exc_r      <= exc_any;
+        exc_r      <= exc;
         exc_code_r <= exc_code;
       end if;
     end if;
   end process;
-
-  -- exc_r in S_WRITEBACK : the exception was masked by the debug mode (out
-  -- of it, the instruction went to S_TRAP ; interrupts are masked in debug
-  -- mode, so an interrupt trap never sees exc_r = 1)
-  dbg_nop    <= exc_r when DEBUG_ENABLE else '0';
 
   trap       <= state_is_trap;
   trap_cause <= MCAUSE_BREAKPOINT                when dbg_trap_bkpt  = '1' else
@@ -584,7 +581,7 @@ begin
 
   -- We only perform a Write Back to the Register File if the FSM is in the 
   -- WRITEBACK state AND the instruction actually targets a destination register.
-  regfile_rd_we    <= dec_rd_we and writeback_last and not dbg_nop;
+  regfile_rd_we    <= dec_rd_we and writeback_last;
 
   -- Writeback data multiplexer: 
   -- selects between the ALU result or the load data (alu_res_r), the CSR or
@@ -874,6 +871,7 @@ begin
     pc_next_i            => pc_next,
     inst_is_ebreak_i     => dec_inst_is_ebreak,
     inst_is_dret_i       => dec_inst_is_dret,
+    exc_i                => dbg_exc,
     mem_req_i            => trig_mem_req,
     mem_we_i             => dec_dmem_we,
     mem_addr_i           => alu_addr,
@@ -1028,12 +1026,15 @@ begin
               state_r_next <= S_TRAP;
           elsif dbg_pc_we = '1' then
               state_r_next <= S_DEBUG;
-          -- Exception of the instruction (illegal, misaligned, ECALL)
+          -- Exception of the instruction (illegal, misaligned, ECALL) ; in
+          -- debug mode : exception entry of the ROM (pc written in S_DEBUG)
           elsif exc = '1' then
               state_r_next <= S_TRAP;
+          elsif dbg_exc = '1' then
+              state_r_next <= S_DEBUG;
           -- Fork the execution flow based on instruction requirements
           -- (a branch : its target is computed in S_WRITEBACK)
-          elsif dec_dmem_req = '1' and dbg_exc = '0' then
+          elsif dec_dmem_req = '1' then
               state_r_next <= S_MEMORY;
           else
               state_r_next <= S_WRITEBACK;
@@ -1068,7 +1069,9 @@ begin
         end if;
 
       -- S_DEBUG: after a debug mode entry / exit (rare), the instruction
-      -- request goes out with the new pc and the new debug mode
+      -- request goes out with the new pc and the new debug mode ; after an
+      -- exception in debug mode, the debug unit writes the pc (exception
+      -- entry of the ROM) in this cycle
       when S_DEBUG =>
         state_r_next <= S_FETCH_DECODE;
         imem_valid   <= '1';
@@ -1097,8 +1100,8 @@ begin
   begin
     if rising_edge(clk_i) and arst_b_i = '1' then
       -- The debug unit changes the pc only at the end of these states (they
-      -- test dbg_pc_we)
-      assert dbg_pc_we /= '1' or state_is_reset = '1' or execute_last = '1' or writeback_last = '1' or state_is_trap = '1'
+      -- test dbg_pc_we), and in S_DEBUG after an exception in debug mode
+      assert dbg_pc_we /= '1' or state_is_reset = '1' or execute_last = '1' or writeback_last = '1' or state_is_trap = '1' or state_r = S_DEBUG
         report "WardRV_fsm : debug mode entry / exit (dbg_pc_we) in an unexpected state"
         severity failure;
       -- A shift of several passes reads the result of its previous pass in

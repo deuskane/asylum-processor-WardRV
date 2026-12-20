@@ -299,6 +299,7 @@ filesets:
       - sim/dbg_dm/tb_WardRV_dbg_dm_halt_resume_pkg.vhd
       - sim/dbg_dm/tb_WardRV_dbg_dm_abstract_pkg.vhd
       - sim/dbg_dm/tb_WardRV_dbg_dm_cmderr_pkg.vhd
+      - sim/dbg_dm/tb_WardRV_dbg_dm_exception_pkg.vhd
       - sim/dbg_dm/tb_WardRV_dbg_dm_autoexec_pkg.vhd
       - sim/dbg_dm/tb_WardRV_dbg_dm_resethaltreq_pkg.vhd
       - sim/dbg_dm/tb_WardRV_dbg_dm_sba_pkg.vhd
@@ -315,7 +316,7 @@ filesets:
       - sim/dbg_system/tb_WardRV_debug_registers_pkg.vhd
       - sim/dbg_system/tb_WardRV_debug_cmderr_pkg.vhd
       - sim/dbg_system/tb_WardRV_debug_progbuf_pkg.vhd
-      - sim/dbg_system/tb_WardRV_debug_nop_pkg.vhd
+      - sim/dbg_system/tb_WardRV_debug_exception_pkg.vhd
       - sim/dbg_system/tb_WardRV_debug_trigger_illegal_pkg.vhd
       - sim/dbg_system/tb_WardRV_debug_step_pkg.vhd
       - sim/dbg_system/tb_WardRV_debug_ebreak_pkg.vhd
@@ -2014,6 +2015,11 @@ targets:
     description     : Debug - Debug Module - abstractcs.cmderr (not supported, exception, halt / resume, busy)
     parameters      : [TESTS_LIST=cmderr]
 
+  sim_dbg_dm_exception:
+    << : *sim_dbg_dm
+    description     : Debug - Debug Module - EXCEPTION written by the hart (exception entry of the debug ROM) ends the command with cmderr 3, still halted
+    parameters      : [TESTS_LIST=exception]
+
   sim_dbg_dm_autoexec:
     << : *sim_dbg_dm
     description     : Debug - Debug Module - abstractauto on data and program buffer accesses
@@ -2096,6 +2102,11 @@ targets:
     description     : Debug - System - ALU of 8 bits, GPR / CSR access with abstract commands, dpc write
     parameters      : [TESTS_LIST=registers, ALU_WIDTH=8]
 
+  sim_dbg_system_alu8_exception:
+    << : *sim_dbg_system
+    description     : Debug - System - ALU of 8 bits, exception in debug mode ends the command with cmderr 3
+    parameters      : [TESTS_LIST=exception, ALU_WIDTH=8]
+
 
   sim_dbg_system_ebreak:
     << : *sim_dbg_system
@@ -2157,10 +2168,10 @@ targets:
     description     : Debug - System - EBREAK_EXCEPTION, trigger of M-mode (dmode 0) raises a breakpoint exception
     parameters      : [TESTS_LIST=exc_trigger, EBREAK_EXCEPTION=true]
 
-  sim_dbg_system_nop:
+  sim_dbg_system_exception:
     << : *sim_dbg_system
-    description     : Debug - System - instruction of the program buffer that would raise an exception (illegal, CSR that does not exist, misaligned load / store) is a NOP (no register nor memory write)
-    parameters      : [TESTS_LIST=nop]
+    description     : Debug - System - exception in debug mode (illegal instruction, CSR that does not exist, misaligned load / store, in the program buffer or an abstract command) ends the command with cmderr 3, no register nor memory write, s0 kept
+    parameters      : [TESTS_LIST=exception]
 
   sim_dbg_system_trigger_illegal:
     << : *sim_dbg_system

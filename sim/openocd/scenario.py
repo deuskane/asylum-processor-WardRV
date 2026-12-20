@@ -227,9 +227,10 @@ def step_end():
         check(mdw(ticks) is None, "no memory access while the core runs")
     halt()
 
-    # OpenOCD enumerates the triggers when the first breakpoint is set
+    # OpenOCD enumerates the triggers when the first breakpoint is set ;
+    # without triggers, tselect does not exist (cmderr 3) : no message
     found = re.search(r"Found (\d+) triggers", openocd_log())
-    check(found is not None and int(found.group(1)) == TRIGGERS, f"OpenOCD found {TRIGGERS} triggers")
+    check((int(found.group(1)) if found else 0) == TRIGGERS, f"OpenOCD found {TRIGGERS} triggers")
 
 #--------------------------------------------
 #--------------------------------------------

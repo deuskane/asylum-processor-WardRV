@@ -25,7 +25,9 @@
 --                    started by abstractauto). cmderr 2 : other cmdtype,
 --                    aarsize, aarpostincrement without
 --                    AARPOSTINCREMENT_ENABLE, postexec without program buffer ;
---                    3 : register that does not exist ; 4 : hart not
+--                    3 : register that does not exist, or an exception
+--                    in the abstract command / program buffer (the
+--                    instruction is abandoned) ; 4 : hart not
 --                    halted ; 1 : access during a command
 --   abstractauto   : autoexecdata, autoexecprogbuf
 --   progbuf0..     : PROGBUF_SIZE words
@@ -43,6 +45,9 @@
 -- 2026-11-18  1.1      mrosiere impebreak always 1 (IMPEBREAK generic removed)
 --                               AARPOSTINCREMENT_ENABLE
 -- 2026-12-17  1.2      mrosiere Generic RV32E : x16 to x31 do not exist
+-- 2026-12-20  1.3      mrosiere cmderr 3 when an instruction of the command or
+--                               of the program buffer raises an exception
+--                               (exception entry of the ROM)
 -- 2026-12-18  1.3      mrosiere Data registers written byte by byte (be of the
 --                               debug memory)
 -- 2026-12-19  1.4      mrosiere Debug memory with one wait state
@@ -161,6 +166,7 @@ architecture rtl of WardRV_dbg_dm is
   -- Writes of the hart in the debug memory
   signal   mem_halted        : std_logic;
   signal   mem_resuming      : std_logic;
+  signal   mem_exception     : std_logic;
   signal   mem_data_we       : std_logic;
   signal   mem_data_idx      : natural range 0 to DATA_COUNT-1;
   signal   mem_data_wdata    : std_logic_vector(32-1 downto 0);
@@ -310,6 +316,17 @@ begin  -- architecture rtl
         end if;
       end if;
 
+      if mem_exception = '1'
+      then
+        -- Exception entry of the ROM : end of the command, cmderr 3 (the
+        -- first error is kept), still halted (back to the wait loop)
+        go_r        <= '0';
+        if cmderr_r = CMDERR_NONE
+        then
+          cmderr_r  <= CMDERR_EXCEPTION;
+        end if;
+      end if;
+
       if mem_resuming = '1'
       then
         halted_r    <= '0';
@@ -446,6 +463,7 @@ begin  -- architecture rtl
     ,resume_i        => resume_r
     ,halted_o        => mem_halted
     ,resuming_o      => mem_resuming
+    ,exception_o     => mem_exception
     ,data_we_o       => mem_data_we
     ,data_idx_o      => mem_data_idx
     ,data_wdata_o    => mem_data_wdata

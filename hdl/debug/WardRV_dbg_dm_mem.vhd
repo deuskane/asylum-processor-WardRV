@@ -27,6 +27,8 @@
 -- 2026-12-18  1.1      mrosiere Byte writes (be) : data_be_o for the data
 --                               registers, strobes on byte 0 only
 -- 2026-12-19  1.2      mrosiere Synchronous : one wait state, read data
+-- 2026-12-20  1.3      mrosiere exception_o : write of EXCEPTION (exception
+--                               entry of the ROM)
 --                               registered
 -------------------------------------------------------------------------------
 
@@ -60,6 +62,7 @@ entity WardRV_dbg_dm_mem is
     -- Writes of the hart (one cycle)
    ;halted_o       : out std_logic
    ;resuming_o     : out std_logic
+   ;exception_o    : out std_logic                                -- An exception ended the command
    ;data_we_o      : out std_logic
    ;data_idx_o     : out natural range 0 to DATA_COUNT-1
    ;data_wdata_o   : out std_logic_vector(32-1 downto 0)
@@ -74,6 +77,7 @@ architecture rtl of WardRV_dbg_dm_mem is
   constant WI_RESUMING : natural := DBG_RESUMING / 4;
   constant WI_GO       : natural := DBG_GO       / 4;
   constant WI_RESUME   : natural := DBG_RESUME   / 4;
+  constant WI_EXCEPTION: natural := DBG_EXCEPTION/ 4;
   constant WI_ABSTRACT : natural := DBG_ABSTRACT / 4;
   constant WI_PROGBUF  : natural := DBG_PROGBUF  / 4;
   constant WI_DATA     : natural := DBG_DATA     / 4;
@@ -203,11 +207,12 @@ begin  -- architecture rtl
 
   -----------------------------------------------------------------------------
   -- Writes, of a word or of some bytes (be) : a core with a narrow ALU
-  -- writes a word byte by byte. HALTED and RESUMING : one strobe per word,
+  -- writes a word byte by byte. HALTED, RESUMING and EXCEPTION : one strobe per word,
   -- on byte 0. Data registers : only the enabled bytes are written.
   -----------------------------------------------------------------------------
   halted_o     <= write and dbg_mem_ini_i.be(0) when wi = WI_HALTED   else '0';
   resuming_o   <= write and dbg_mem_ini_i.be(0) when wi = WI_RESUMING else '0';
+  exception_o  <= write and dbg_mem_ini_i.be(0) when wi = WI_EXCEPTION else '0';
   data_we_o    <= write when wi >= WI_DATA and wi < WI_DATA + DATA_COUNT else '0';
   data_idx_o   <= wi - WI_DATA when wi >= WI_DATA and wi < WI_DATA + DATA_COUNT else 0;
   data_wdata_o <= dbg_mem_ini_i.wdata;

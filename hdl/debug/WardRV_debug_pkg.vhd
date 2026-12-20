@@ -18,6 +18,8 @@
 -- Date        Version  Author   Description
 -- 2026-02-01  1.0      mrosiere Created
 -- 2026-11-17  2.0      mrosiere Rewrite : Debug Spec 1.0
+-- 2026-12-20  2.1      mrosiere DBG_EXCEPTION, DBG_ROM_EXCEPTION : exception in
+--                               debug mode (abstractcs.cmderr 3)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -98,10 +100,12 @@ package WardRV_debug_pkg is
   constant DBG_MEM_AWIDTH    : natural := 11;
 
   -- Byte offsets (debug ROM, halt entry : 0x000)            -- Core access
+  constant DBG_ROM_EXCEPTION : natural := 16#030#;  -- X   : exception entry of the ROM
   constant DBG_HALTED        : natural := 16#100#;  -- W   : the hart is parked in the ROM
   constant DBG_RESUMING      : natural := 16#104#;  -- W   : the hart resumes
   constant DBG_GO            : natural := 16#108#;  -- R   : 1 = execute the abstract command
   constant DBG_RESUME        : natural := 16#10C#;  -- R   : 1 = resume
+  constant DBG_EXCEPTION     : natural := 16#110#;  -- W   : an exception ended the command
   constant DBG_ABSTRACT      : natural := 16#200#;  -- R   : abstract command program
   constant DBG_PROGBUF       : natural := 16#214#;  -- R   : program buffer, then ebreak
   constant DBG_DATA          : natural := 16#300#;  -- R/W : data registers

@@ -23,3 +23,7 @@ fffff824 <resume>:
 fffff824:	90002223          	sw	zero,-1788(zero) # fffff904 <RESUMING>
 fffff828:	7b202473          	csrr	s0,dscratch0
 fffff82c:	7b200073          	dret
+
+fffff830 <exception>:
+fffff830:	90002823          	sw	zero,-1776(zero) # fffff910 <EXCEPTION>
+fffff834:	fd5ff06f          	j	fffff808 <poll>

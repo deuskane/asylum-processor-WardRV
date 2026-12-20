@@ -31,6 +31,8 @@ package WardRV_dbg_rom_pkg is
     , 9 => x"90002223"  -- sw zero,-1788(zero) # fffff904 <RESUMING>
     ,10 => x"7B202473"  -- csrr s0,dscratch0
     ,11 => x"7B200073"  -- dret
+    ,12 => x"90002823"  -- sw zero,-1776(zero) # fffff910 <EXCEPTION>
+    ,13 => x"FD5FF06F"  -- j fffff808 <poll>
     );
 
 end package WardRV_dbg_rom_pkg;
