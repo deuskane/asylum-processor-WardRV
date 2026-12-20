@@ -126,13 +126,15 @@ begin
     signal addr_lo : std_logic_vector(1 downto 0);   -- Address of the byte, bits 1..0
     signal lane    : natural range 0 to 3;
     signal wbyte   : std_logic_vector(7 downto 0);   -- Byte byte_r of wdata_i
-    signal data_r  : std_logic_vector(31 downto 0);  -- Bytes read, byte k in byte k
+    signal data_r  : std_logic_vector(23 downto 0);  -- Bytes read before the last one, byte k in byte k
+    signal rbyte   : std_logic_vector(7 downto 0);   -- Byte arriving (lane of the address)
     signal data    : std_logic_vector(31 downto 0);  -- data_r and the byte arriving
   begin
     last    <= '1' when byte_r = 3 else not be_i(to_integer(byte_r) + 1);
     addr_lo <= addr_i(1 downto 0) or std_logic_vector(byte_r);
     lane    <= to_integer(unsigned(addr_lo));
     wbyte   <= wdata_i(8*to_integer(byte_r)+7 downto 8*to_integer(byte_r));
+    rbyte   <= dmem_tgt_i.rdata(8*lane+7 downto 8*lane);
 
     process(clk_i, arst_b_i)
     begin
@@ -142,8 +144,8 @@ begin
         data_r       <= (others => '0');
       elsif rising_edge(clk_i) then
         dmem_valid_r <= dmem_valid_i and not (dmem_valid_r and dmem_tgt_i.ready);
-        if dmem_valid_r = '1' and dmem_tgt_i.ready = '1' then
-          data_r <= data;
+        if dmem_valid_r = '1' and dmem_tgt_i.ready = '1' and byte_r /= 3 then
+          data_r(8*to_integer(byte_r)+7 downto 8*to_integer(byte_r)) <= rbyte;
         end if;
         -- Next byte ; 0 after the access (the FSM leaves S_MEMORY with the
         -- ready of the last byte)
@@ -166,13 +168,12 @@ begin
     end process;
 
     dmem_ready_o   <= dmem_valid_r and dmem_tgt_i.ready and last;
-    -- The byte read is placed in byte byte_r : with the ready of the last
-    -- byte, data is the whole load data
-    process(all)
-    begin
-      data <= data_r;
-      data(8*to_integer(byte_r)+7 downto 8*to_integer(byte_r)) <= dmem_tgt_i.rdata(8*lane+7 downto 8*lane);
-    end process;
+    -- Load data, used with the ready of the last byte : the bytes before it
+    -- (data_r) and the byte arriving, which is byte 0 (LB), 1 (LH) or 3 (LW)
+    data(31 downto 24) <= rbyte;
+    data(23 downto 16) <= data_r(23 downto 16);
+    data(15 downto  8) <= rbyte when byte_r = 1 else data_r(15 downto 8);
+    data( 7 downto  0) <= rbyte when byte_r = 0 else data_r( 7 downto 0);
 
     dmem_rdata_o   <= extend(data, be_i, data_unsigned_i);
   end generate gen_byte;
