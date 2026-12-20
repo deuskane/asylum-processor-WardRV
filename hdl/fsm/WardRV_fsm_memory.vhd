@@ -16,6 +16,8 @@
 -- Date        Version  Author   Description
 -- 2026-04-06  1.0      mrosiere Created
 -- 2026-12-18  1.1      mrosiere Generic BYTE_ACCESS : one byte per request
+-- 2026-12-20  1.2      mrosiere dmem_rdata_o not registered (word access) : the
+--                               FSM writes it in alu_res_r
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
@@ -42,7 +44,7 @@ entity WardRV_fsm_memory is
 
     -- Status/Data back to FSM and Register File
     dmem_ready_o        : out std_logic;
-    dmem_rdata_r_o      : out std_logic_vector(31 downto 0); -- Registered data for Writeback
+    dmem_rdata_o        : out std_logic_vector(31 downto 0); -- Load data, with the last dmem_ready_o (written in alu_res_r by the FSM)
 
     -- Physical Data Memory Interface (SBI Bus)
     dmem_ini_o           : out dmem_ini_t;
@@ -78,7 +80,6 @@ begin
   generate
     signal dmem_be_aligned    : std_logic_vector(3 downto 0);
     signal dmem_wdata_aligned : std_logic_vector(31 downto 0);
-    signal dmem_rdata_aligned : std_logic_vector(31 downto 0);
   begin
     -- Memory request valid signal (introduces a one-cycle delay for the bus handshake)
     process(clk_i, arst_b_i)
@@ -105,21 +106,10 @@ begin
     dmem_ready_o    <= dmem_tgt_i.ready;
 
     -- Load Data Formatting : extract the correct portion of the 32b word and
-    -- apply sign/zero extension.
-    dmem_rdata_aligned <= extend(std_logic_vector(shift_right(unsigned(dmem_tgt_i.rdata), to_integer(unsigned(addr_i(1 downto 0))) * 8)),
-                                 be_i, data_unsigned_i);
-
-    -- Latch the formatted read data for the Writeback stage
-    process(clk_i, arst_b_i)
-    begin
-      if arst_b_i = '0' then
-        dmem_rdata_r_o <= (others => '0');
-      elsif rising_edge(clk_i) then
-        if dmem_valid_r = '1' and dmem_tgt_i.ready = '1' then
-          dmem_rdata_r_o <= dmem_rdata_aligned;
-        end if;
-      end if;
-    end process;
+    -- apply sign/zero extension. Not registered : the FSM writes it in
+    -- alu_res_r with the ready (the address is no longer needed)
+    dmem_rdata_o <= extend(std_logic_vector(shift_right(unsigned(dmem_tgt_i.rdata), to_integer(unsigned(addr_i(1 downto 0))) * 8)),
+                           be_i, data_unsigned_i);
   end generate gen_word;
 
   --------------------------------------------------------------------
@@ -137,6 +127,7 @@ begin
     signal lane    : natural range 0 to 3;
     signal wbyte   : std_logic_vector(7 downto 0);   -- Byte byte_r of wdata_i
     signal data_r  : std_logic_vector(31 downto 0);  -- Bytes read, byte k in byte k
+    signal data    : std_logic_vector(31 downto 0);  -- data_r and the byte arriving
   begin
     last    <= '1' when byte_r = 3 else not be_i(to_integer(byte_r) + 1);
     addr_lo <= addr_i(1 downto 0) or std_logic_vector(byte_r);
@@ -152,7 +143,7 @@ begin
       elsif rising_edge(clk_i) then
         dmem_valid_r <= dmem_valid_i and not (dmem_valid_r and dmem_tgt_i.ready);
         if dmem_valid_r = '1' and dmem_tgt_i.ready = '1' then
-          data_r(8*to_integer(byte_r)+7 downto 8*to_integer(byte_r)) <= dmem_tgt_i.rdata(8*lane+7 downto 8*lane);
+          data_r <= data;
         end if;
         -- Next byte ; 0 after the access (the FSM leaves S_MEMORY with the
         -- ready of the last byte)
@@ -175,7 +166,15 @@ begin
     end process;
 
     dmem_ready_o   <= dmem_valid_r and dmem_tgt_i.ready and last;
-    dmem_rdata_r_o <= extend(data_r, be_i, data_unsigned_i);
+    -- The byte read is placed in byte byte_r : with the ready of the last
+    -- byte, data is the whole load data
+    process(all)
+    begin
+      data <= data_r;
+      data(8*to_integer(byte_r)+7 downto 8*to_integer(byte_r)) <= dmem_tgt_i.rdata(8*lane+7 downto 8*lane);
+    end process;
+
+    dmem_rdata_o   <= extend(data, be_i, data_unsigned_i);
   end generate gen_byte;
 
 end architecture behavioural;

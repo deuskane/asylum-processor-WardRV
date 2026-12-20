@@ -81,6 +81,9 @@
 -- 2026-12-20  1.22     mrosiere Debug mode : an instruction that would raise
 --                               an exception is a NOP (no register, CSR nor
 --                               memory write : exc_r in S_WRITEBACK)
+-- 2026-12-20  1.23     mrosiere Load data written in alu_res_r at the end of
+--                               S_MEMORY (no data register in
+--                               WardRV_fsm_memory with word accesses)
 --                               with M
 -------------------------------------------------------------------------------
 
@@ -174,6 +177,7 @@ architecture behavioural of WardRV_fsm is
   signal state_is_fetch_decode      : std_logic;
   signal inst_ready                 : std_logic; -- S_FETCH_DECODE, the instruction arrives
   signal state_is_execute           : std_logic;
+  signal state_is_memory            : std_logic;
   signal state_is_writeback         : std_logic;
   signal state_is_trap              : std_logic;
   signal state_next_is_memory       : std_logic;
@@ -203,7 +207,7 @@ architecture behavioural of WardRV_fsm is
   -- Internal
   signal dmem_valid                 : std_logic;
   signal dmem_ready                 : std_logic;
-  signal dmem_rdata_r               : std_logic_vector(31 downto 0);
+  signal dmem_rdata                 : std_logic_vector(31 downto 0); -- Load data (S_MEMORY, with dmem_ready)
   signal dmem_ini                   : dmem_ini_t;
   signal dmem_tgt                   : dmem_tgt_t;
 
@@ -324,6 +328,7 @@ architecture behavioural of WardRV_fsm is
   -- synthesis translate_off
   signal rs1_report_r               : std_logic_vector(31 downto 0); -- Simulation trace only
   signal pc_report_r                : std_logic_vector(31 downto 0); -- Simulation trace only (pc_r gets pc + 4 slice by slice)
+  signal addr_report_r              : std_logic_vector(31 downto 0); -- Simulation trace only (alu_res_r gets the load data)
   -- synthesis translate_on
   signal regfile_rd_we              : std_logic; -- Combined RF write enable
   signal regfile_rd_wdata           : std_logic_vector(31 downto 0); -- Data to write back
@@ -573,11 +578,11 @@ begin
   regfile_rd_we    <= dec_rd_we and writeback_last and not dbg_nop;
 
   -- Writeback data multiplexer: 
-  -- selects between the ALU result, memory data or the link address (PC+4).
-  regfile_rd_wdata <= dmem_rdata_r when dec_rd_src = RD_SRC_MEM      else
-                      pc_wb        when dec_rd_src = RD_SRC_PC_PLUS4 else -- PC + 4 (S_WRITEBACK of JAL / JALR)
+  -- selects between the ALU result or the load data (alu_res_r), the CSR or
+  -- the link address (PC+4).
+  regfile_rd_wdata <= pc_wb        when dec_rd_src = RD_SRC_PC_PLUS4 else -- PC + 4 (S_WRITEBACK of JAL / JALR)
                       csr_rdata    when dec_rd_src = RD_SRC_CSR      else
-                      alu_res_r; --when dec_rd_src = RD_SRC_ALU      else
+                      alu_res_r; --when dec_rd_src = RD_SRC_ALU or RD_SRC_MEM (written at the end of S_MEMORY)
                       
   -- One read port : rs1 when the instruction arrives (S_FETCH_DECODE, from
   -- WardRV_fsm_fetch, kept in alu_res_r), rs2 after it (S_EXECUTE, and the
@@ -761,8 +766,10 @@ begin
   -- several passes : the source of the next pass) ; SLT / SLTU : the
   -- comparison is known with the last (high) slice, its result goes to bit 0.
   -- A multiplication / division : kept during a step (written shifted at its
-  -- end), written by the ALU in its setup and result phases.
-  alu_res_r_we <= inst_ready or (state_is_execute and not (muldiv_run and muldiv_lo_keep));
+  -- end), written by the ALU in its setup and result phases. A load : the
+  -- data, at the end of S_MEMORY (the address is no longer needed).
+  alu_res_r_we <= inst_ready or (state_is_execute and not (muldiv_run and muldiv_lo_keep)) or
+                  (state_is_memory and dmem_ready and not dec_dmem_we);
   process(clk_i, arst_b_i)
   begin
     if arst_b_i = '0' then
@@ -774,6 +781,9 @@ begin
         if state_is_fetch_decode = '1'
         then
           alu_res_r <= rs_val;  -- rs1
+        elsif state_is_memory = '1'
+        then
+          alu_res_r <= dmem_rdata;
         elsif muldiv_run = '1' and muldiv_lo_we = '1'
         then
           alu_res_r <= muldiv_lo;
@@ -818,7 +828,7 @@ begin
     data_unsigned_i     => dec_dmem_data_unsigned,
     
     dmem_ready_o        => dmem_ready,
-    dmem_rdata_r_o      => dmem_rdata_r,
+    dmem_rdata_o        => dmem_rdata,
     
     dmem_ini_o          => dmem_ini,
     dmem_tgt_i          => dmem_tgt
@@ -961,6 +971,7 @@ begin
   state_is_reset           <= '1' when state_r = S_RESET            else '0';
   state_is_fetch_decode    <= '1' when state_r = S_FETCH_DECODE     else '0';
   state_is_execute         <= '1' when state_r = S_EXECUTE          else '0';
+  state_is_memory          <= '1' when state_r = S_MEMORY           else '0';
   state_is_writeback       <= '1' when state_r = S_WRITEBACK        else '0';
   state_is_trap            <= '1' when state_r = S_TRAP             else '0';
 
@@ -1099,6 +1110,10 @@ begin
       rs1_report_r <= rs_val;
       pc_report_r  <= pc_r;
     end if;
+    if rising_edge(clk_i) and state_is_memory = '1'
+    then
+      addr_report_r <= alu_res_r;
+    end if;
   end process;
 
   --------------------------------------------------------------------
@@ -1130,9 +1145,9 @@ begin
               v_report.imm_j     := to_bitvector(dec_imm_j);
               v_report.op1       := to_bitvector(rs1_report_r);
               v_report.op2       := to_bitvector(rs_val);
-              v_report.mem_addr  := to_bitvector(dmem_ini.addr   );
+              v_report.mem_addr  := to_bitvector(addr_report_r);
               v_report.mem_be    := to_bitvector(dmem_ini.be     );
-              v_report.mem_rdata := to_bitvector(dmem_rdata_r);
+              v_report.mem_rdata := to_bitvector(alu_res_r);
               v_report.res       := to_bitvector(regfile_rd_wdata);
               v_report.npc       := to_bitvector(pc_r_next);
 
