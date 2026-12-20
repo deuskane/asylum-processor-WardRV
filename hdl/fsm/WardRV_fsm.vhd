@@ -13,8 +13,9 @@
 -- next pc in S_WRITEBACK, one register file read port gives rs1 in
 -- S_FETCH_DECODE and rs2 in S_EXECUTE. Each instruction goes through
 -- S_FETCH_DECODE, S_EXECUTE, S_MEMORY (loads / stores) and S_WRITEBACK ;
--- S_TRAP (interrupt, environment call or breakpoint exception) and S_DEBUG
--- (debug mode entry / exit) are rare.
+-- S_TRAP (interrupt or exception : illegal instruction, misaligned address,
+-- environment call, breakpoint) and S_DEBUG (debug mode entry / exit) are
+-- rare.
 -- Copyright (c) 2026
 -------------------------------------------------------------------------------
 -- Revisions  :
@@ -63,6 +64,11 @@
 -- 2026-12-19  1.17     mrosiere ECALL : environment call exception (S_EXECUTE
 --                               -> S_TRAP, mepc = pc of the ECALL) ; machine
 --                               timer interrupt (mtip_i, after the external one)
+-- 2026-12-19  1.18     mrosiere Exceptions of S_EXECUTE : illegal instruction
+--                               (encoding, CSR address, write of a read-only
+--                               CSR, DRET out of the debug mode), misaligned
+--                               jump / taken branch target, load, store ; cause
+--                               kept in exc_code_r for S_TRAP
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -242,6 +248,7 @@ architecture behavioural of WardRV_fsm is
   signal dec_inst_is_ecall          : std_logic;
   signal dec_inst_is_ebreak         : std_logic;
   signal dec_inst_is_dret           : std_logic;
+  signal dec_illegal                : std_logic;
   signal inst_is_mret               : std_logic;
      
   -- CSR Signals
@@ -249,6 +256,7 @@ architecture behavioural of WardRV_fsm is
 
   signal csr_rdata                  : std_logic_vector(31 downto 0);
   signal csr_rdata_core             : std_logic_vector(31 downto 0);
+  signal csr_valid_core             : std_logic; -- The CSR address is a machine mode CSR
   signal csr_mtvec                  : std_logic_vector(31 downto 0);  
 
   -- Trap
@@ -256,7 +264,20 @@ architecture behavioural of WardRV_fsm is
   signal trap                       : std_logic;
   signal trap_mirq                  : std_logic;
   signal trap_irq_timer             : std_logic; -- The interrupt taken is the timer one
-  signal trap_ecall                 : std_logic; -- S_EXECUTE : environment call exception
+
+  -- Exceptions (last cycle of S_EXECUTE), cause kept for S_TRAP
+  signal csr_access                 : std_logic;
+  signal is_jump                    : std_logic;
+  signal mem_misaligned             : std_logic;
+  signal exc_illegal                : std_logic;
+  signal exc_ecall                  : std_logic;
+  signal exc_inst_misaligned        : std_logic;
+  signal exc_load_misaligned        : std_logic;
+  signal exc_store_misaligned       : std_logic;
+  signal exc                        : std_logic;
+  signal exc_code                   : std_logic_vector(3 downto 0);
+  signal exc_r                      : std_logic; -- S_TRAP : the trap is an exception of S_EXECUTE
+  signal exc_code_r                 : std_logic_vector(3 downto 0);
   signal trap_cause                 : std_logic_vector(31 downto 0);
   signal trap_pc                    : std_logic_vector(31 downto 0);
 
@@ -285,6 +306,7 @@ architecture behavioural of WardRV_fsm is
   signal dbg_pc_we                  : std_logic; -- pc <= dbg_pc : debug mode entry / exit
   signal dbg_pc                     : std_logic_vector(31 downto 0);
   signal dbg_csr_rdata              : std_logic_vector(31 downto 0);
+  signal dbg_csr_valid              : std_logic; -- The CSR address is a trigger CSR
 
 begin
 
@@ -371,6 +393,7 @@ begin
     inst_is_ecall_o          => dec_inst_is_ecall,
     inst_is_ebreak_o         => dec_inst_is_ebreak,
     inst_is_dret_o           => dec_inst_is_dret,
+    illegal_o                => dec_illegal,
     inst_type_o              => dec_inst_type
   );
 
@@ -385,6 +408,7 @@ begin
   gen_zicsr_b : if not ZICSR
   generate
     csr_rdata_core <= (others => '0');
+    csr_valid_core <= '0';
     csr_mtvec      <= (others => '0');
     trap_mirq      <= '0';
     trap_irq_timer <= '0';
@@ -405,6 +429,7 @@ begin
       csr_re_i            => dec_csr_re,
       csr_wdata_i         => alu_res_r,
       csr_rdata_o         => csr_rdata_core,
+      csr_valid_o         => csr_valid_core,
 
       csr_mtvec_o         => csr_mtvec,
 
@@ -434,17 +459,59 @@ begin
   -- Trap
   --------------------------------------------------------------------
   -- Interrupt taken at the end of WRITEBACK (masked in debug mode) : mepc is
-  -- the next pc. The exceptions go to S_TRAP from S_EXECUTE (the instruction
-  -- is abandoned, mepc is its pc) : the breakpoint exception of the debug
-  -- unit, and ECALL (decoded only with Zicsr ; a NOP in debug mode). ECALL
-  -- never reaches S_WRITEBACK outside the debug mode : in S_TRAP, an ECALL in
-  -- the instruction register is the cause of the trap.
+  -- the next pc. The exceptions go to S_TRAP from the last cycle of
+  -- S_EXECUTE (the instruction is abandoned : no register, memory nor CSR
+  -- write ; mepc is its pc) : the breakpoint exception of the debug unit, and
+  -- the exceptions below (with Zicsr only, not in debug mode : else the
+  -- instruction is a NOP).
   trap_valid <= trap_mirq and not dbg_irq_mask;
-  trap_ecall <= dec_inst_is_ecall and not dbg_debug_mode;
+
+  -- Illegal instruction : not an encoding of WardRV, DRET out of the debug
+  -- mode, CSR address of no unit, write of a read-only CSR (bits 11..10 = 11)
+  csr_access           <= dec_csr_re or dec_csr_we;
+  exc_illegal          <= dec_illegal or dec_inst_is_dret or
+                          (csr_access and not (csr_valid_core or dbg_csr_valid)) or
+                          (dec_csr_we and dec_csr_addr(11) and dec_csr_addr(10));
+  exc_ecall            <= dec_inst_is_ecall;
+  -- Target not aligned on 4 bytes (IALIGN = 32) : jump (alu_addr, JALR clears
+  -- its bit 0 only), taken branch (pc + imm : bit 1 of imm)
+  is_jump              <= '1' when dec_pc_sel = PC_SEL_JUMP else '0';
+  exc_inst_misaligned  <= (is_jump and alu_addr(1)) or
+                          (dec_is_branch and branch_taken and dec_imm(1));
+  -- Data address not aligned on the size : halfword (be(1)) on an odd address,
+  -- word (be(3)) not on a multiple of 4
+  mem_misaligned       <= (dec_dmem_be(1) and alu_addr(0)) or (dec_dmem_be(3) and alu_addr(1));
+  exc_load_misaligned  <= dec_dmem_req and not dec_dmem_we and mem_misaligned;
+  exc_store_misaligned <= dec_dmem_req and     dec_dmem_we and mem_misaligned;
+
+  exc        <= (exc_illegal or exc_ecall or exc_inst_misaligned or
+                 exc_load_misaligned or exc_store_misaligned) and not dbg_debug_mode when ZICSR else
+                '0';
+  -- Priority (priv spec 3.1.15) : illegal instruction, then the environment
+  -- call or a misaligned target, then a misaligned load / store
+  exc_code   <= MCAUSE_ILLEGAL(3 downto 0)          when exc_illegal          = '1' else
+                MCAUSE_ECALL_M(3 downto 0)          when exc_ecall            = '1' else
+                MCAUSE_INST_MISALIGNED(3 downto 0)  when exc_inst_misaligned  = '1' else
+                MCAUSE_LOAD_MISALIGNED(3 downto 0)  when exc_load_misaligned  = '1' else
+                MCAUSE_STORE_MISALIGNED(3 downto 0);
+
+  process(clk_i, arst_b_i)
+  begin
+    if arst_b_i = '0' then
+      exc_r      <= '0';
+      exc_code_r <= (others => '0');
+    elsif rising_edge(clk_i) then
+      if execute_last = '1' then
+        exc_r      <= exc;
+        exc_code_r <= exc_code;
+      end if;
+    end if;
+  end process;
+
   trap       <= state_is_trap;
-  trap_cause <= MCAUSE_BREAKPOINT  when dbg_trap_bkpt  = '1' else
-                MCAUSE_ECALL_M     when trap_ecall     = '1' else
-                MCAUSE_M_TIMER_INT when trap_irq_timer = '1' else
+  trap_cause <= MCAUSE_BREAKPOINT                when dbg_trap_bkpt  = '1' else
+                x"0000000" & exc_code_r          when exc_r          = '1' else
+                MCAUSE_M_TIMER_INT               when trap_irq_timer = '1' else
                 MCAUSE_M_EXT_INT;
   trap_pc    <= pc_r;
 
@@ -681,6 +748,7 @@ begin
     csr_we_i             => csr_we,
     csr_wdata_i          => alu_res_r,
     csr_rdata_o          => dbg_csr_rdata,
+    csr_valid_o          => dbg_csr_valid,
     dbg_hart_req_i       => dbg_hart_req_i,
     debug_mode_o         => dbg_debug_mode,
     irq_mask_o           => dbg_irq_mask,
@@ -825,8 +893,8 @@ begin
               state_r_next <= S_TRAP;
           elsif dbg_pc_we = '1' then
               state_r_next <= S_DEBUG;
-          -- Environment call exception
-          elsif trap_ecall = '1' then
+          -- Exception of the instruction (illegal, misaligned, ECALL)
+          elsif exc = '1' then
               state_r_next <= S_TRAP;
           -- Fork the execution flow based on instruction requirements
           -- (a branch : its target is computed in S_WRITEBACK)

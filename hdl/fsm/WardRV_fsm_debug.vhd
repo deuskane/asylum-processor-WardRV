@@ -35,10 +35,13 @@
 -- Date        Version  Author   Description
 -- 2026-11-17  1.0      mrosiere Created
 -- 2026-11-18  1.1      mrosiere TRIGGER_RANGE_ENABLE
+-- 2026-12-19  1.2      mrosiere csr_valid_o : the trigger CSRs (with triggers)
+--                               out of the debug mode
 -------------------------------------------------------------------------------
 
 library ieee;
 use     ieee.std_logic_1164.all;
+use     ieee.numeric_std.all;
 
 library asylum;
 use     asylum.RV_pkg.all;
@@ -74,6 +77,7 @@ entity WardRV_fsm_debug is
    ;csr_we_i            : in  std_logic
    ;csr_wdata_i         : in  std_logic_vector(32-1 downto 0)
    ;csr_rdata_o         : out std_logic_vector(32-1 downto 0)     -- 0 : not a debug CSR
+   ;csr_valid_o         : out std_logic                           -- Out of the debug mode : csr_addr_i is a trigger CSR
     -- Debug Module
    ;dbg_hart_req_i      : in  dbg_hart_req_t
     -- To the FSM
@@ -291,6 +295,13 @@ begin  -- architecture rtl
   -- Outputs
   -----------------------------------------------------------------------------
   csr_rdata_o  <= csr_rdata_debug or csr_rdata_trigger;
+  -- Out of the debug mode, the machine mode reaches the trigger CSRs (tselect
+  -- to tinfo) when there are triggers ; dcsr, dpc and dscratch are reached in
+  -- debug mode only (the FSM raises no exception in debug mode)
+  csr_valid_o  <= '1' when DEBUG_ENABLE and NB_TRIGGERS > 0 and
+                           csr_addr_i(11 downto 4) = CSR_TSELECT(11 downto 4) and
+                           unsigned(csr_addr_i(3 downto 0)) <= 4 else
+                  '0';
   debug_mode_o <= debug_mode_r;
   exception_o  <= exception;
   irq_mask_o   <= debug_mode_r or (step_pending_r and not dcsr_stepie_r);

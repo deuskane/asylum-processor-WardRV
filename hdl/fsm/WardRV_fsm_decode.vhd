@@ -23,6 +23,7 @@
 -- 2026-12-19  1.5      mrosiere rs1_re_o : function reads_rs1
 -- 2026-12-19  1.6      mrosiere Decode ECALL (environment call exception, with
 --                               Zicsr ; a NOP without)
+-- 2026-12-19  1.7      mrosiere illegal_o (is_illegal of WardRV_decode_pkg)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -86,6 +87,7 @@ entity WardRV_fsm_decode is
     inst_is_ecall_o          : out std_logic;
     inst_is_ebreak_o         : out std_logic;
     inst_is_dret_o           : out std_logic;
+    illegal_o                : out std_logic;   -- Not an encoding of WardRV (illegal instruction exception)
     inst_type_o              : out inst_type_t
   );
 end entity WardRV_fsm_decode;
@@ -131,6 +133,9 @@ begin
 
   -- rs1 read : one definition, also used by the FSM (WardRV_decode_pkg)
   rs1_re_o   <= reads_rs1(inst_i, ZICSR);
+
+  -- Illegal instruction : one definition (WardRV_decode_pkg)
+  illegal_o  <= is_illegal(inst_i);
 
   process(all)
   begin

@@ -7,7 +7,12 @@
 -------------------------------------------------------------------------------
 -- Description: Sparse memory of tb_WardRV : the whole 32-bit address space, a
 --              page is allocated by its first write. A word never written
---              reads 0.
+--              reads 0 (read), or NOP as an instruction (fetch) : the program
+--              files skip the runs of 0 (gaps between sections, data) and of
+--              NOP (filler between a jump and its target, which a test may
+--              run through, e.g. ACT4 rv32e branches) alike
+--              (esw/bin2hex_sparse.py), and since the illegal instruction
+--              exception (WardRV 1.8.10) the word 0 traps.
 --              Program file : one 32-bit word per line (hexadecimal), at
 --              consecutive addresses from the base address ; a line
 --              @<byte address> moves to this address. A program of 15 MB with
@@ -19,6 +24,7 @@
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026-12-17  1.0      mrosiere Created
+-- 2026-12-19  1.1      mrosiere fetch : a word never written is a NOP
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -37,6 +43,9 @@ package tb_WardRV_mem_pkg is
     -- Word that contains the byte address addr
     impure function read(addr : word_t) return word_t;
 
+    -- The same as an instruction : a word never written is a NOP
+    impure function fetch(addr : word_t) return word_t;
+
     -- Write the bytes of be in the word that contains the byte address addr
     procedure write(addr : word_t; wdata : word_t; be : std_logic_vector(3 downto 0));
   end protected sparse_mem_t;
@@ -47,12 +56,18 @@ package body tb_WardRV_mem_pkg is
 
   type sparse_mem_t is protected body
 
-    -- 2**20 pages of 1024 words
+    constant NOP : word_t := x"00000013";  -- addi x0, x0, 0
+
+    -- 2**20 pages of 1024 words, and the words written of each page
     type page_t     is array (0 to 2**10-1) of word_t;
     type page_ptr_t is access page_t;
     type pages_t    is array (0 to 2**20-1) of page_ptr_t;
+    type valid_t    is array (0 to 2**10-1) of boolean;
+    type valid_ptr_t is access valid_t;
+    type valids_t   is array (0 to 2**20-1) of valid_ptr_t;
 
-    variable pages : pages_t;
+    variable pages  : pages_t;
+    variable valids : valids_t;
 
     impure function read(addr : word_t) return word_t is
       constant PAGE : natural := to_integer(unsigned(addr(31 downto 12)));
@@ -65,14 +80,27 @@ package body tb_WardRV_mem_pkg is
       return pages(PAGE)(WORD);
     end function read;
 
+    impure function fetch(addr : word_t) return word_t is
+      constant PAGE : natural := to_integer(unsigned(addr(31 downto 12)));
+      constant WORD : natural := to_integer(unsigned(addr(11 downto  2)));
+    begin
+      if pages(PAGE) = null or not valids(PAGE)(WORD)
+      then
+        return NOP;
+      end if;
+      return pages(PAGE)(WORD);
+    end function fetch;
+
     procedure write(addr : word_t; wdata : word_t; be : std_logic_vector(3 downto 0)) is
       constant PAGE : natural := to_integer(unsigned(addr(31 downto 12)));
       constant WORD : natural := to_integer(unsigned(addr(11 downto  2)));
     begin
       if pages(PAGE) = null
       then
-        pages(PAGE) := new page_t'(others => x"00000000");
+        pages(PAGE)  := new page_t'(others => x"00000000");
+        valids(PAGE) := new valid_t'(others => false);
       end if;
+      valids(PAGE)(WORD) := true;
       for b in be'range loop
         if be(b) = '1'
         then

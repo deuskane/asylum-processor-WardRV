@@ -22,6 +22,9 @@
 -- 2026-12-17  1.4      mrosiere misa, read-only (RV32E)
 -- 2026-12-19  1.5      mrosiere Machine timer interrupt : mie.MTIE, mip.MTIP
 --                               (mtip_i), irq_timer_o (cause of the trap)
+-- 2026-12-19  1.6      mrosiere csr_valid_o : the address is a CSR of the
+--                               machine mode ; mstatush, mvendorid, marchid,
+--                               mimpid and mconfigptr read 0
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -48,6 +51,7 @@ entity WardRV_fsm_csr is
     csr_re_i            : in  std_logic;
     csr_wdata_i         : in  std_logic_vector(31 downto 0);
     csr_rdata_o         : out std_logic_vector(31 downto 0);
+    csr_valid_o         : out std_logic;   -- csr_addr_i is a CSR of this unit (else illegal instruction)
 
     -- CSR Outputs
     csr_mtvec_o         : out std_logic_vector(31 downto 0);
@@ -127,6 +131,15 @@ begin
       when others       => null;                         -- mtval : 0
     end case;
   end process;
+
+  -- The CSRs of the machine mode : the implemented ones, and the mandatory
+  -- ones that read 0 (mstatush, mvendorid, marchid, mimpid, mconfigptr).
+  -- An access to an other address raises the illegal instruction exception.
+  with csr_addr_i select csr_valid_o <=
+    '1' when CSR_MISA | CSR_MSTATUS | CSR_MSTATUSH | CSR_MIE  | CSR_MIP     |
+             CSR_MTVEC | CSR_MSCRATCH | CSR_MEPC | CSR_MCAUSE | CSR_MTVAL  |
+             CSR_MVENDORID | CSR_MARCHID | CSR_MIMPID | CSR_MHARTID | CSR_MCONFIGPTR,
+    '0' when others;
 
   -- Write and Update Logic
   process(clk_i, arst_b_i)

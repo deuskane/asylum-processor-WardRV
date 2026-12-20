@@ -17,6 +17,8 @@
 -- 2026-12-19  1.1      mrosiere WardRV_iss removed: generic MODEL removed,
 --                               WardRV_fsm always
 -- 2026-12-19  1.2      mrosiere mtip_i written by the program at C_MTIP_ADDR
+-- 2026-12-19  1.3      mrosiere Instruction fetch : mem.fetch (a word never
+--                               written is a NOP)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -182,7 +184,7 @@ begin
           mtip      <= v_mtip;
           v_mtip_we := false;
         end if;
-        v_rdata := mem.read(imem_ini.addr);
+        v_rdata := mem.fetch(imem_ini.addr);
         imem_tgt.inst  <= v_rdata;
         imem_tgt.ready <= '1';
         print_instruction(imem_ini.addr, v_rdata, VERBOSE);

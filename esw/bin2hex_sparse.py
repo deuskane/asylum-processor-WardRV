@@ -2,8 +2,10 @@
 """
 Binary -> sparse program file of tb_WardRV (tb_WardRV_mem_pkg) : one 32-bit
 word per line. A run of at least 64 identical words 0 or nop (gap between two
-sections, filler between a jump and its target, never executed) is skipped :
-the next word comes after a line @<byte address>.
+sections, filler between a jump and its target) is skipped : the next word
+comes after a line @<byte address>. tb_WardRV reads a word never written as 0,
+and fetches it as a nop : a test may run through the nop filler (ACT4 rv32e
+branches and jal), never through a gap.
 
 usage : bin2hex_sparse.py <binary> <base address> > <hex>
 """

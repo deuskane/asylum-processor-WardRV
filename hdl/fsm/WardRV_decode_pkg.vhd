@@ -19,6 +19,8 @@
 --                               rs1 when the instruction arrives)
 -- 2026-12-19  1.3      mrosiere reads_rs1 also used by WardRV_fsm_fetch (rs1 of
 --                               the instruction that arrives)
+-- 2026-12-19  1.4      mrosiere Function is_illegal : the encodings of RV32I,
+--                               Zicsr and the privileged instructions
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -66,6 +68,13 @@ package WardRV_decode_pkg is
   -- not a register.
   function reads_rs1(inst : std_logic_vector(31 downto 0); zicsr : boolean) return std_logic;
 
+  -- '1' when the instruction is not an encoding of RV32I, Zicsr or of the
+  -- privileged instructions of WardRV (ECALL, EBREAK, MRET, WFI, DRET) : an
+  -- other opcode (M, A, F, a compressed instruction : bits 1..0 /= 11, the
+  -- word 0), a reserved funct3 / funct7, FENCE.I (Zifencei). The address of a
+  -- CSR is checked by the CSR units, DRET outside the debug mode by the FSM.
+  function is_illegal(inst : std_logic_vector(31 downto 0)) return std_logic;
+
 end package;
 
 package body WardRV_decode_pkg is
@@ -86,6 +95,52 @@ package body WardRV_decode_pkg is
       when others =>
         return '0';
     end case;
+  end function;
+
+  function is_illegal(inst : std_logic_vector(31 downto 0)) return std_logic is
+    constant opcode : bit_vector( 6 downto 0) := to_bitvector(inst( 6 downto  0));
+    constant funct3 : bit_vector( 2 downto 0) := to_bitvector(inst(14 downto 12));
+    constant funct7 : bit_vector( 6 downto 0) := to_bitvector(inst(31 downto 25));
+    constant funct12: bit_vector(11 downto 0) := to_bitvector(inst(31 downto 20));
+    constant rs1_rd : bit_vector( 9 downto 0) := to_bitvector(inst(19 downto 15) & inst(11 downto 7));
+    variable legal  : boolean;
+  begin
+    case opcode is
+      when OPC_LUI | OPC_AUIPC | OPC_JAL =>
+        legal := true;
+      when OPC_JALR =>
+        legal := funct3 = "000";
+      when OPC_BRANCH =>
+        legal := funct3 /= "010" and funct3 /= "011";
+      when OPC_LOAD =>
+        legal := funct3 = F3_LB or funct3 = F3_LH or funct3 = F3_LW or funct3 = F3_LBU or funct3 = F3_LHU;
+      when OPC_STORE =>
+        legal := funct3 = F3_SB or funct3 = F3_SH or funct3 = F3_SW;
+      when OPC_OP_IMM =>
+        -- Shifts : shamt of 5 bits (bit 25 = 0), SRAI with funct7 = 0100000
+        legal := (funct3 /= F3_SLL     or funct7 = F7_DEFAULT) and
+                 (funct3 /= F3_SRL_SRA or funct7 = F7_DEFAULT or funct7 = F7_ALT);
+      when OPC_OP =>
+        -- funct7 = 0100000 : SUB and SRA only (0000001 : M extension)
+        legal := funct7 = F7_DEFAULT or
+                 (funct7 = F7_ALT and (funct3 = F3_ADD_SUB or funct3 = F3_SRL_SRA));
+      when OPC_MISC_MEM =>
+        legal := funct3 = "000";                   -- FENCE (FENCE.I : Zifencei)
+      when OPC_SYSTEM =>
+        if funct3 = F3_PRIV then
+          legal := rs1_rd = "0000000000" and
+                   (funct12 = F12_ECALL or funct12 = F12_EBREAK or funct12 = F12_MRET or
+                    funct12 = F12_WFI   or funct12 = F12_DRET);
+        else
+          legal := funct3 /= "100";                -- CSR instructions
+        end if;
+      when others =>
+        legal := false;
+    end case;
+    if legal then
+      return '0';
+    end if;
+    return '1';
   end function;
 
 end package body;
