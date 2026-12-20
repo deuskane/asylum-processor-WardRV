@@ -310,6 +310,7 @@ filesets:
       - sim/dbg_system/tb_WardRV_debug_registers_pkg.vhd
       - sim/dbg_system/tb_WardRV_debug_cmderr_pkg.vhd
       - sim/dbg_system/tb_WardRV_debug_progbuf_pkg.vhd
+      - sim/dbg_system/tb_WardRV_debug_nop_pkg.vhd
       - sim/dbg_system/tb_WardRV_debug_step_pkg.vhd
       - sim/dbg_system/tb_WardRV_debug_ebreak_pkg.vhd
       - sim/dbg_system/tb_WardRV_debug_trigger_execute_pkg.vhd
@@ -2149,6 +2150,11 @@ targets:
     << : *sim_dbg_system
     description     : Debug - System - EBREAK_EXCEPTION, trigger of M-mode (dmode 0) raises a breakpoint exception
     parameters      : [TESTS_LIST=exc_trigger, EBREAK_EXCEPTION=true]
+
+  sim_dbg_system_nop:
+    << : *sim_dbg_system
+    description     : Debug - System - instruction of the program buffer that would raise an exception (illegal, CSR that does not exist, misaligned load / store) is a NOP (no register nor memory write)
+    parameters      : [TESTS_LIST=nop]
 
   #---------------------------------------
   # OpenOCD + GDB co-simulation : one target per configuration of the debug

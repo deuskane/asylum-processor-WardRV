@@ -372,7 +372,7 @@ The multiplications and divisions (`ZMMUL`, `M`) use the ALU: `WardRV_fsm_muldiv
 ### Traps and CSRs
 
 - Interrupts: `interrupt_i` is registered in `mip.MEIP`, `timer_interrupt_i` in `mip.MTIP`; the trap is taken at the end of WRITEBACK when `mstatus.MIE` is set and `mip.MEIP` and `mie.MEIE` (external), or `mip.MTIP` and `mie.MTIE` (timer), are set; the external interrupt first when both are (`mcause = 0x8000000B`, else `0x80000007` for the timer). The enables written by the instruction itself count at once: no trap after the instruction that clears `MIE` / `MEIE`, a trap right after the one that sets them while the interrupt is pending, MRET included (`MIE <= MPIE`: the trap is taken before the instruction at `mepc`, which stays the return address).
-- Exceptions, decided in the last cycle of EXECUTE (not masked by `mstatus.MIE`): the instruction is abandoned (no register, memory nor CSR write), `mepc` = its address, `mtval` = 0; to go on after it, the handler returns with `mepc + 4`. In debug mode (program buffer) they are not raised (the instruction is a NOP), nor without Zicsr. By priority:
+- Exceptions, decided in the last cycle of EXECUTE (not masked by `mstatus.MIE`): the instruction is abandoned (no register, memory nor CSR write), `mepc` = its address, `mtval` = 0; to go on after it, the handler returns with `mepc + 4`. In debug mode (program buffer) they are not raised and the instruction is a NOP: no register, CSR nor memory write (no S_MEMORY), but a jump / taken branch to a misaligned target, which goes to the target with bits 1..0 cleared; without Zicsr they are not raised. By priority:
   - illegal instruction, `mcause = 2`: an opcode outside RV32I and Zicsr (A, F, a compressed instruction, the word 0 ...; the divisions without `M`, the multiplications without `ZMMUL` or `M`), a reserved funct3 / funct7 (SLLI with `shamt(5)`, LD / SD, FENCE.I ...), a SYSTEM instruction other than ECALL, EBREAK, MRET, WFI, DRET (`rs1` and `rd` = 0), DRET out of the debug mode, an access to a CSR that does not exist (the table below; the trigger CSRs with triggers), the write of a read-only CSR (address bits 11..10 = 11: CSRRW, or CSRRS / CSRRC with `rs1` /= `x0`). The legal encodings are in `is_illegal` of [WardRV_decode_pkg](hdl/fsm/WardRV_decode_pkg.vhd).
   - environment call (ECALL), `mcause = 11`, or instruction address misaligned, `mcause = 0`: target of JAL / JALR (bit 1; JALR clears bit 0 only) or of a taken branch not aligned on 4 bytes (a branch not taken does not trap).
   - load address misaligned, `mcause = 4`, store address misaligned, `mcause = 6`: LH / LHU / SH on an odd address, LW / SW not on a multiple of 4.
@@ -422,7 +422,7 @@ Debug mode entries of the core:
 | `haltreq` | 3 | end of WRITEBACK, or TRAP when an interrupt is taken | next pc (`mtvec` in TRAP) |
 | step (`dcsr.step`) | 4 | same, one instruction after `dret` | next pc |
 
-In debug mode interrupts are masked (also during a step when `dcsr.stepie` = 0), triggers do not fire, `ebreak` goes back to the ROM and `dret` leaves at `dpc`; the core raises no exception in debug mode (an illegal or misaligned instruction of the program buffer is a NOP), so the ROM has no exception entry.
+In debug mode interrupts are masked (also during a step when `dcsr.stepie` = 0), triggers do not fire, `ebreak` goes back to the ROM and `dret` leaves at `dpc`; the core raises no exception in debug mode: an illegal instruction or a misaligned load / store of the program buffer is a NOP (no register, CSR nor memory write), so the ROM has no exception entry (the abstract command ends without `cmderr`; a read of a CSR that does not exist leaves its register unchanged). `dcsr`, `dpc` and `dscratch0` exist in debug mode only (an illegal instruction out of it).
 
 Triggers (Sdtrig, type mcontrol6): match on the address of the instruction (execute) or of a load / store, timing before, M-mode. The match is "equal"; with `TRIGGER_RANGE_ENABLE` also `>=` (2) and `<` (3) and `chain`: a chain fires only when all its triggers match, so two chained triggers `>= A` and `< B` stop on the range [A, B). `action` = `dmode`: a trigger of the debugger (`dmode` = 1, writable in debug mode only) enters debug mode, a trigger of M-mode software (`dmode` = 0) raises a breakpoint exception and can only fire with `EBREAK_EXCEPTION`. `tinfo` = `0x01000040`.
 
@@ -653,6 +653,7 @@ The scenarios are chosen at run time with the generic `TESTS_LIST`: names separa
 | `trigger_range_store` | 101 | `TRIGGER_RANGE_ENABLE`: range of store addresses [A, B) |
 | `exc_ebreak` | 116 | `EBREAK_EXCEPTION`: `ebreak` without `dcsr.ebreakm` traps (`mcause` 3), with it enters debug mode |
 | `exc_trigger` | 78 | `EBREAK_EXCEPTION`: trigger of M-mode (`dmode` 0) raises a breakpoint exception |
+| `nop` | 139 | Instructions of the program buffer that would raise an exception (illegal `funct7`, CSR that does not exist, `ld`, misaligned `lw` / `sw`) are NOPs: `a5` and the memory unchanged, the program buffer goes on |
 
 ### OpenOCD + GDB co-simulation
 

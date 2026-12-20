@@ -78,6 +78,9 @@
 --                               misa.M
 -- 2026-12-20  1.21     mrosiere WardRV_fsm_muldiv drives the ALU (operation,
 --                               sources) : no adder of its own ; ALU_RSUB
+-- 2026-12-20  1.22     mrosiere Debug mode : an instruction that would raise
+--                               an exception is a NOP (no register, CSR nor
+--                               memory write : exc_r in S_WRITEBACK)
 --                               with M
 -------------------------------------------------------------------------------
 
@@ -302,9 +305,12 @@ architecture behavioural of WardRV_fsm is
   signal exc_inst_misaligned        : std_logic;
   signal exc_load_misaligned        : std_logic;
   signal exc_store_misaligned       : std_logic;
+  signal exc_any                    : std_logic; -- S_EXECUTE : exception condition of the instruction
   signal exc                        : std_logic;
+  signal dbg_exc                    : std_logic; -- S_EXECUTE : exception masked by the debug mode (NOP)
   signal exc_code                   : std_logic_vector(3 downto 0);
-  signal exc_r                      : std_logic; -- S_TRAP : the trap is an exception of S_EXECUTE
+  signal exc_r                      : std_logic; -- S_TRAP : the trap is an exception of S_EXECUTE ; S_WRITEBACK : debug mode, the instruction is a NOP
+  signal dbg_nop                    : std_logic; -- S_WRITEBACK : no register nor CSR write
   signal exc_code_r                 : std_logic_vector(3 downto 0);
   signal trap_cause                 : std_logic_vector(31 downto 0);
   signal trap_pc                    : std_logic_vector(31 downto 0);
@@ -334,7 +340,7 @@ architecture behavioural of WardRV_fsm is
   signal dbg_pc_we                  : std_logic; -- pc <= dbg_pc : debug mode entry / exit
   signal dbg_pc                     : std_logic_vector(31 downto 0);
   signal dbg_csr_rdata              : std_logic_vector(31 downto 0);
-  signal dbg_csr_valid              : std_logic; -- The CSR address is a trigger CSR
+  signal dbg_csr_valid              : std_logic; -- The CSR address is a CSR of the debug unit
 
 begin
 
@@ -432,8 +438,9 @@ begin
   --------------------------------------------------------------------
   -- CSR Instance
   --------------------------------------------------------------------
-  -- CSR write and MRET effect only at the end of the instruction (WRITEBACK)
-  csr_we                <= dec_csr_we       and writeback_last;
+  -- CSR write and MRET effect only at the end of the instruction (WRITEBACK),
+  -- no write for an exception masked by the debug mode
+  csr_we                <= dec_csr_we       and writeback_last and not dbg_nop;
   inst_is_mret          <= dec_inst_is_mret and writeback_last;
 
   -- Without Zicsr : no CSR (read 0), no interrupt
@@ -495,8 +502,10 @@ begin
   -- the next pc. The exceptions go to S_TRAP from the last cycle of
   -- S_EXECUTE (the instruction is abandoned : no register, memory nor CSR
   -- write ; mepc is its pc) : the breakpoint exception of the debug unit, and
-  -- the exceptions below (with Zicsr only, not in debug mode : else the
-  -- instruction is a NOP).
+  -- the exceptions below (with Zicsr only). In debug mode (program buffer)
+  -- they are not raised : the instruction is a NOP (no S_MEMORY, no register
+  -- nor CSR write), but a jump / taken branch to a misaligned target, which
+  -- goes to the target with bits 1..0 cleared.
   trap_valid <= trap_mirq and not dbg_irq_mask;
 
   -- Illegal instruction : not an encoding of WardRV, DRET out of the debug
@@ -517,9 +526,11 @@ begin
   exc_load_misaligned  <= dec_dmem_req and not dec_dmem_we and mem_misaligned;
   exc_store_misaligned <= dec_dmem_req and     dec_dmem_we and mem_misaligned;
 
-  exc        <= (exc_illegal or exc_ecall or exc_inst_misaligned or
-                 exc_load_misaligned or exc_store_misaligned) and not dbg_debug_mode when ZICSR else
+  exc_any    <= (exc_illegal or exc_ecall or exc_inst_misaligned or
+                 exc_load_misaligned or exc_store_misaligned) when ZICSR else
                 '0';
+  exc        <= exc_any and not dbg_debug_mode;
+  dbg_exc    <= exc_any and     dbg_debug_mode when DEBUG_ENABLE else '0';
   -- Priority (priv spec 3.1.15) : illegal instruction, then the environment
   -- call or a misaligned target, then a misaligned load / store
   exc_code   <= MCAUSE_ILLEGAL(3 downto 0)          when exc_illegal          = '1' else
@@ -535,11 +546,16 @@ begin
       exc_code_r <= (others => '0');
     elsif rising_edge(clk_i) then
       if execute_last = '1' then
-        exc_r      <= exc;
+        exc_r      <= exc_any;
         exc_code_r <= exc_code;
       end if;
     end if;
   end process;
+
+  -- exc_r in S_WRITEBACK : the exception was masked by the debug mode (out
+  -- of it, the instruction went to S_TRAP ; interrupts are masked in debug
+  -- mode, so an interrupt trap never sees exc_r = 1)
+  dbg_nop    <= exc_r when DEBUG_ENABLE else '0';
 
   trap       <= state_is_trap;
   trap_cause <= MCAUSE_BREAKPOINT                when dbg_trap_bkpt  = '1' else
@@ -554,7 +570,7 @@ begin
 
   -- We only perform a Write Back to the Register File if the FSM is in the 
   -- WRITEBACK state AND the instruction actually targets a destination register.
-  regfile_rd_we    <= dec_rd_we and writeback_last;
+  regfile_rd_we    <= dec_rd_we and writeback_last and not dbg_nop;
 
   -- Writeback data multiplexer: 
   -- selects between the ALU result, memory data or the link address (PC+4).
@@ -998,7 +1014,7 @@ begin
               state_r_next <= S_TRAP;
           -- Fork the execution flow based on instruction requirements
           -- (a branch : its target is computed in S_WRITEBACK)
-          elsif dec_dmem_req = '1' then
+          elsif dec_dmem_req = '1' and dbg_exc = '0' then
               state_r_next <= S_MEMORY;
           else
               state_r_next <= S_WRITEBACK;

@@ -271,6 +271,7 @@ sim_dbg_system_exc_ebreak             : Debug - System - EBREAK_EXCEPTION, ebrea
 sim_dbg_system_exc_trigger            : Debug - System - EBREAK_EXCEPTION, trigger of M-mode (dmode 0) raises a breakpoint exception
 sim_dbg_system_halt_resume            : Debug - System - haltreq (cause 3, dpc), resume
 sim_dbg_system_interrupt              : Debug - System - interrupt masked in debug mode, step without / with dcsr.stepie
+sim_dbg_system_nop                    : Debug - System - instruction of the program buffer that would raise an exception (illegal, CSR that does not exist, misaligned load / store) is a NOP (no register nor memory write)
 sim_dbg_system_progbuf                : Debug - System - memory read / write through the program buffer
 sim_dbg_system_registers              : Debug - System - GPR / CSR access with abstract commands, dpc write
 sim_dbg_system_reset                  : Debug - System - after reset, the core runs its firmware (allrunning), Debug Module idle
