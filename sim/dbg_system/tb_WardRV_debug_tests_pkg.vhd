@@ -38,7 +38,7 @@ package tb_WardRV_debug_tests_pkg is
   -- Names of the scenarios (valid items of TESTS_LIST)
   constant C_TESTS       : string := "reset,halt_resume,registers,cmderr,progbuf,step,ebreak,trigger_execute,trigger_store,trigger_load,resethaltreq,interrupt," &
                                      "trigger_ge,trigger_lt,trigger_range_execute,trigger_range_store," &
-                                     "exc_ebreak,exc_trigger,nop";
+                                     "exc_ebreak,exc_trigger,nop,trigger_illegal";
 
   -- Scenarios of TRIGGER_RANGE_ENABLE, of EBREAK_EXCEPTION
   constant C_TESTS_RANGE : string := "trigger_ge,trigger_lt,trigger_range_execute,trigger_range_store";
@@ -136,6 +136,9 @@ package body tb_WardRV_debug_tests_pkg is
     elsif string_eq(name, "nop")
     then
       work.tb_WardRV_debug_nop_pkg.run                  (jtag_if);
+    elsif string_eq(name, "trigger_illegal")
+    then
+      work.tb_WardRV_debug_trigger_illegal_pkg.run      (jtag_if);
     else
       alert(TB_ERROR, "Unknown test " & name, C_TB_SCOPE);
     end if;

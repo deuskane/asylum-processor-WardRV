@@ -279,6 +279,7 @@ sim_dbg_system_resethaltreq           : Debug - System - ndmreset with resethalt
 sim_dbg_system_step                   : Debug - System - dcsr.step (cause 4, dpc of each instruction)
 sim_dbg_system_trigger_execute        : Debug - System - tselect / tinfo / tdata1 WARL (match and chain read 0 without TRIGGER_RANGE_ENABLE), execute trigger (cause 2, instruction not executed)
 sim_dbg_system_trigger_ge             : Debug - System - TRIGGER_RANGE_ENABLE, execute trigger with match >= (fires on pc = tdata2)
+sim_dbg_system_trigger_illegal        : Debug - System - load trigger at the address of an illegal ld (RV32) does not fire, illegal instruction exception (mcause 2, mepc = the ld)
 sim_dbg_system_trigger_load           : Debug - System - load trigger (cause 2, dpc of the load)
 sim_dbg_system_trigger_lt             : Debug - System - TRIGGER_RANGE_ENABLE, execute trigger with match < (not on pc = tdata2)
 sim_dbg_system_trigger_range_execute  : Debug - System - TRIGGER_RANGE_ENABLE, range of pc [A, B) with two chained triggers, chain WARL, chain of M-mode triggers

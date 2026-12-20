@@ -93,7 +93,8 @@ CAPI=2:
 # 2026-12-20  1.8.13   mrosiere Review : interrupt right after MRET, NOP in debug
 #                               mode (no write) ; load data in alu_res_r, MRET
 #                               through the ALU, one instruction read per
-#                               instruction (sbi_WardRV_fsm)
+#                               instruction (sbi_WardRV_fsm) ; no load / store
+#                               trigger on an illegal instruction
 #-----------------------------------------------------------------------------
 
 name        : asylum:processor:WardRV:1.8.13
@@ -315,6 +316,7 @@ filesets:
       - sim/dbg_system/tb_WardRV_debug_cmderr_pkg.vhd
       - sim/dbg_system/tb_WardRV_debug_progbuf_pkg.vhd
       - sim/dbg_system/tb_WardRV_debug_nop_pkg.vhd
+      - sim/dbg_system/tb_WardRV_debug_trigger_illegal_pkg.vhd
       - sim/dbg_system/tb_WardRV_debug_step_pkg.vhd
       - sim/dbg_system/tb_WardRV_debug_ebreak_pkg.vhd
       - sim/dbg_system/tb_WardRV_debug_trigger_execute_pkg.vhd
@@ -2159,6 +2161,11 @@ targets:
     << : *sim_dbg_system
     description     : Debug - System - instruction of the program buffer that would raise an exception (illegal, CSR that does not exist, misaligned load / store) is a NOP (no register nor memory write)
     parameters      : [TESTS_LIST=nop]
+
+  sim_dbg_system_trigger_illegal:
+    << : *sim_dbg_system
+    description     : Debug - System - load trigger at the address of an illegal ld (RV32) does not fire, illegal instruction exception (mcause 2, mepc = the ld)
+    parameters      : [TESTS_LIST=trigger_illegal]
 
   #---------------------------------------
   # OpenOCD + GDB co-simulation : one target per configuration of the debug

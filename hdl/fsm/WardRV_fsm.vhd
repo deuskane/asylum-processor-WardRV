@@ -86,6 +86,8 @@
 --                               WardRV_fsm_memory with word accesses)
 -- 2026-12-20  1.24     mrosiere MRET : mepc through the ALU, jump target (no
 --                               csr_rdata leg in the next pc multiplexer)
+-- 2026-12-20  1.25     mrosiere Load / store trigger : not on an illegal
+--                               instruction (priv spec 3.1.15)
 --                               with M
 -------------------------------------------------------------------------------
 
@@ -317,6 +319,7 @@ architecture behavioural of WardRV_fsm is
   signal exc_code                   : std_logic_vector(3 downto 0);
   signal exc_r                      : std_logic; -- S_TRAP : the trap is an exception of S_EXECUTE ; S_WRITEBACK : debug mode, the instruction is a NOP
   signal dbg_nop                    : std_logic; -- S_WRITEBACK : no register nor CSR write
+  signal trig_mem_req               : std_logic; -- Load / store seen by the triggers
   signal exc_code_r                 : std_logic_vector(3 downto 0);
   signal trap_cause                 : std_logic_vector(31 downto 0);
   signal trap_pc                    : std_logic_vector(31 downto 0);
@@ -539,7 +542,11 @@ begin
   exc        <= exc_any and not dbg_debug_mode;
   dbg_exc    <= exc_any and     dbg_debug_mode when DEBUG_ENABLE else '0';
   -- Priority (priv spec 3.1.15) : illegal instruction, then the environment
-  -- call or a misaligned target, then a misaligned load / store
+  -- call or a misaligned target, then a misaligned load / store. A load /
+  -- store trigger (debug unit) comes before a misaligned load / store ; an
+  -- illegal instruction (LD, SD ...) makes no access : the triggers do not
+  -- see it (trig_mem_req)
+  trig_mem_req <= dec_dmem_req and not exc_illegal;
   exc_code   <= MCAUSE_ILLEGAL(3 downto 0)          when exc_illegal          = '1' else
                 MCAUSE_ECALL_M(3 downto 0)          when exc_ecall            = '1' else
                 MCAUSE_INST_MISALIGNED(3 downto 0)  when exc_inst_misaligned  = '1' else
@@ -867,7 +874,7 @@ begin
     pc_next_i            => pc_next,
     inst_is_ebreak_i     => dec_inst_is_ebreak,
     inst_is_dret_i       => dec_inst_is_dret,
-    mem_req_i            => dec_dmem_req,
+    mem_req_i            => trig_mem_req,
     mem_we_i             => dec_dmem_we,
     mem_addr_i           => alu_addr,
     irq_i                => trap_valid,
