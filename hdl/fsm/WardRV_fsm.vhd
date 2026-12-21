@@ -25,7 +25,9 @@
 --                    address, jump target, comparison of a branch) ; a
 --                    multiplication / division (ZMMUL, M) is computed by
 --                    WardRV_fsm_muldiv, one bit per ALU operation
---   S_BRANCH       : taken branch : the ALU computes the target
+--   S_BRANCH       : branch, taken or not : the ALU computes the target (the
+--                    next state of S_EXECUTE does not wait for the
+--                    comparison, kept in branch_taken_r)
 --   S_MEMORY       : loads / stores
 --   S_WRITEBACK    : one cycle, without the ALU : register file, next pc
 --                    and request of the next instruction, from registers
@@ -156,6 +158,10 @@
 -- 2026-12-21  1.32     mrosiere S_CSR : a CSR instruction or MRET reads its CSR
 --                               in a cycle of its own, from the registered
 --                               decoder (was when the instruction arrives)
+-- 2026-12-21  1.36     mrosiere A branch always goes through S_BRANCH (was a
+--                               taken branch only) : the next state of S_EXECUTE
+--                               does not depend on the carry of the ALU ; one
+--                               cycle more for a branch that is not taken
 -- 2026-12-21  1.35     mrosiere The shifter of the ALU reads alu_res_r (rs1, then
 --                               the result of the previous pass), not the
 --                               source A behind its multiplexer
@@ -710,7 +716,7 @@ begin
   addr_lo              <= alu_sum_low when NB_SLICES = 1 else alu_addr(1 downto 0);
   exc_inst_misaligned  <= is_jump and addr_lo(1) when not C else '0';
   -- A taken branch to a misaligned target (imm(1), the pc is aligned) : the
-  -- trap is taken from S_BRANCH (only a taken branch goes there), the
+  -- trap is taken from S_BRANCH (when the branch is taken : branch_taken_r), the
   -- comparison of S_EXECUTE (end of the sum) does not reach the exceptions.
   -- In debug mode (no S_BRANCH : exception entry of the ROM from S_EXECUTE)
   -- the condition of S_EXECUTE.
@@ -747,7 +753,7 @@ begin
       if execute_last = '1' then
         exc_r      <= exc;
         exc_code_r <= exc_code;
-      elsif not C and ZICSR and state_is_branch = '1' and exc_r = '0' and dec_imm(1) = '1' then
+      elsif not C and ZICSR and state_is_branch = '1' and exc_r = '0' and dec_imm(1) = '1' and branch_taken_r = '1' then
         exc_r      <= '1';                                 -- Taken branch to a misaligned target
         exc_code_r <= MCAUSE_INST_MISALIGNED(3 downto 0);
       end if;
@@ -1308,8 +1314,10 @@ begin
           elsif dbg_exc = '1' then
               state_r_next <= S_DEBUG;
           -- Fork the execution flow based on instruction requirements
-          -- (a taken branch : its target is computed in S_BRANCH)
-          elsif dec_is_branch = '1' and branch_taken = '1' then
+          -- (a branch, taken or not : its target is computed in S_BRANCH :
+          -- the next state does not depend on the comparison, which comes
+          -- from the carry of the ALU)
+          elsif dec_is_branch = '1' then
               state_r_next <= S_BRANCH;
           elsif dec_dmem_req = '1' then
               state_r_next <= S_MEMORY;
@@ -1318,8 +1326,9 @@ begin
           end if;
 
       -- S_MEMORY: Request data from memory (load/store). Wait for memory ready.
-      -- S_BRANCH (taken branch) : the ALU computes the target (one cycle per
-      -- slice)
+      -- S_BRANCH (branch, taken or not) : the ALU computes the target (one
+      -- cycle per slice) ; S_WRITEBACK uses it when the branch is taken
+      -- (branch_taken_r)
       when S_BRANCH =>
         if NB_SLICES = 1 or alu_done = '1' then
           state_r_next <= S_WRITEBACK;
