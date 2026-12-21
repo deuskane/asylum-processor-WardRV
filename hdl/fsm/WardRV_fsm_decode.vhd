@@ -40,6 +40,9 @@
 --                               (it uses the value of the CSR)
 --                               Branch : operation of S_EXECUTE (ALU_SUB, rs1,
 --                               rs2), the target is computed in S_BRANCH
+-- 2026-12-21  1.12     mrosiere csr_access_in_o (the instruction that arrives
+--                               reads or writes a CSR : the FSM reads it in
+--                               S_CSR) replaces csr_addr_in_o, csr_read_in_o
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -105,8 +108,7 @@ entity WardRV_fsm_decode is
     csr_we_o                 : out std_logic;
     csr_re_o                 : out std_logic;
     csr_addr_o               : out std_logic_vector(11 downto 0);
-    csr_addr_in_o            : out std_logic_vector(11 downto 0); -- CSR of the instruction that arrives (not registered : the FSM reads it in S_FETCH_DECODE)
-    csr_read_in_o            : out std_logic;   -- The instruction that arrives uses the value of its CSR (CSR instruction, MRET : mepc)
+    csr_access_in_o          : out std_logic;   -- The instruction that arrives reads or writes a CSR (CSR instruction, MRET : mepc) : not registered, the FSM goes to S_CSR
 
     -- Instruction Metadata (for logging/FSM)
     inst_is_mret_o           : out std_logic;
@@ -548,8 +550,7 @@ begin
   -- last cycle of S_FETCH_DECODE), held until the next one. The decoding is
   -- done in S_FETCH_DECODE, beside the read of the register file : the ALU of
   -- S_EXECUTE starts from registers (operands, operation, immediate).
-  csr_addr_in_o <= csr_addr_c;
-  csr_read_in_o <= '1' when alu_src_b_sel_c = ALU_SRC_B_CSR or rd_src_c = RD_SRC_CSR else '0';
+  csr_access_in_o <= csr_re_c or csr_we_c;
 
   process(clk_i, arst_b_i)
   begin

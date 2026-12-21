@@ -11,14 +11,16 @@
 -- ALU (WardRV_fsm_alu), used in every state from registers. With ALU_WIDTH =
 -- 32 :
 --   S_FETCH_DECODE : the instruction arrives, it is decoded (registered
---                    decoder), rs1 (alu_res_r) and rs2 (rs2_r, or the value
---                    of its CSR) are read ; the ALU computes pc + 4 (pc + 2)
---                    in pc_seq_next_r
+--                    decoder), rs1 (alu_res_r) and rs2 (rs2_r) are read ; the
+--                    ALU computes pc + 4 (pc + 2) in pc_seq_next_r
 --   S_PC_SEQ       : ALU_WIDTH = 8 : the other slices of pc + 4 (the ALU
 --                    computes one slice per cycle, the first one when the
 --                    instruction arrives) ; with one read port, rs2 is read
 --                    there
 --   S_RS2          : RF_READ_PORTS = 1 (ALU_WIDTH = 32) : rs2 is read in rs2_r
+--   S_CSR          : CSR instruction, MRET (rare) : the CSR is read in rs2_r
+--                    (these instructions do not read rs2), from the
+--                    registered decoder
 --   S_EXECUTE      : the ALU computes the result (value, load / store
 --                    address, jump target, comparison of a branch) ; a
 --                    multiplication / division (ZMMUL, M) is computed by
@@ -151,6 +153,9 @@
 --                               ALU selected apart (alu_res_r_other, attribute
 --                               keep), then the result of the ALU, which arrives
 --                               last
+-- 2026-12-21  1.32     mrosiere S_CSR : a CSR instruction or MRET reads its CSR
+--                               in a cycle of its own, from the registered
+--                               decoder (was when the instruction arrives)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -243,6 +248,7 @@ architecture behavioural of WardRV_fsm is
                    S_FETCH_DECODE,
                    S_PC_SEQ,
                    S_RS2,
+                   S_CSR,
                    S_EXECUTE,
                    S_BRANCH,
                    S_MEMORY, 
@@ -256,6 +262,7 @@ architecture behavioural of WardRV_fsm is
   signal state_is_reset             : std_logic;
   signal state_is_fetch_decode      : std_logic;
   signal state_is_rs2               : std_logic;
+  signal state_is_csr               : std_logic;
   signal state_is_branch            : std_logic;
   signal state_is_pc_seq            : std_logic;
   signal inst_ready                 : std_logic; -- S_FETCH_DECODE, the instruction arrives
@@ -377,10 +384,9 @@ architecture behavioural of WardRV_fsm is
   signal dec_csr_we                 : std_logic;
   signal dec_csr_re                 : std_logic;
   signal dec_csr_addr               : std_logic_vector(11 downto 0);
-  signal dec_csr_addr_in            : std_logic_vector(11 downto 0); -- CSR of the instruction that arrives
   signal csr_addr                   : std_logic_vector(11 downto 0); -- CSR units : read in S_FETCH_DECODE, write in S_WRITEBACK
-  signal dec_csr_read_in            : std_logic;                     -- The instruction that arrives uses the value of its CSR
-  signal csr_valid_r                : std_logic;                     -- The CSR of the instruction exists (read in S_FETCH_DECODE)
+  signal dec_csr_access_in          : std_logic;                     -- The instruction that arrives reads or writes a CSR (S_CSR)
+  signal csr_valid_r                : std_logic;                     -- The CSR of the instruction exists (read in S_CSR)
   signal dec_inst_type              : inst_type_t;
   signal dec_inst_is_mret           : std_logic;
   signal dec_inst_is_ecall          : std_logic;
@@ -560,8 +566,7 @@ begin
     csr_we_o                 => dec_csr_we,
     csr_re_o                 => dec_csr_re,
     csr_addr_o               => dec_csr_addr,
-    csr_addr_in_o            => dec_csr_addr_in,
-    csr_read_in_o            => dec_csr_read_in,
+    csr_access_in_o          => dec_csr_access_in,
     inst_is_mret_o           => dec_inst_is_mret,
     inst_is_ecall_o          => dec_inst_is_ecall,
     inst_is_ebreak_o         => dec_inst_is_ebreak,
@@ -630,19 +635,21 @@ begin
   -- Debug CSRs : 0 when not implemented
   csr_rdata             <= csr_rdata_core or dbg_csr_rdata;
 
-  -- The CSR units read the CSR of the instruction that arrives
-  -- (S_FETCH_DECODE) and write the CSR of the instruction (S_WRITEBACK) : the
-  -- value read (old value of a CSR instruction, mepc of MRET) goes to rs2_r
-  -- (these instructions do not read rs2), the existence of the CSR to
-  -- csr_valid_r : S_EXECUTE starts from registers.
-  csr_addr              <= dec_csr_addr_in when state_is_fetch_decode = '1' else dec_csr_addr;
+  -- The CSR units read the CSR of the instruction in S_CSR and write it in
+  -- S_WRITEBACK, at the address of the registered decoder. The value read
+  -- (old value of a CSR instruction, mepc of MRET) goes to rs2_r (these
+  -- instructions do not read rs2), the existence of the CSR to csr_valid_r :
+  -- S_EXECUTE starts from registers. S_CSR is a cycle of its own (these
+  -- instructions are rare) : read when the instruction arrives, the CSR was
+  -- behind the decoding of its address, one of the longest paths of the core.
+  csr_addr              <= dec_csr_addr;
 
   process(clk_i, arst_b_i)
   begin
     if arst_b_i = '0' then
       csr_valid_r <= '0';
     elsif rising_edge(clk_i) then
-      if inst_ready = '1' then
+      if state_is_csr = '1' then
         csr_valid_r <= csr_valid_core or dbg_csr_valid;
       end if;
     end if;
@@ -970,13 +977,13 @@ begin
                   (state_is_memory and dmem_ready and not dec_dmem_we);
   -- rs2 of the instruction : read when it arrives (two read ports) or in
   -- S_RS2 (one read port), held until S_MEMORY (data of a store). A CSR
-  -- instruction or MRET (no rs2) : the value of the CSR, read when it arrives
+  -- instruction or MRET (no rs2) : the value of the CSR, read in S_CSR
   process(clk_i, arst_b_i)
   begin
     if arst_b_i = '0' then
       rs2_r <= (others => '0');
     elsif rising_edge(clk_i) then
-      if inst_ready = '1' and dec_csr_read_in = '1' then
+      if state_is_csr = '1' then
         rs2_r <= csr_rdata;
       elsif RF_READ_PORTS = 2 and inst_ready = '1' then
         rs2_r <= rs2_val;
@@ -1201,6 +1208,7 @@ begin
   state_is_reset           <= '1' when state_r = S_RESET            else '0';
   state_is_fetch_decode    <= '1' when state_r = S_FETCH_DECODE     else '0';
   state_is_rs2             <= '1' when state_r = S_RS2              else '0';
+  state_is_csr             <= '1' when state_r = S_CSR              else '0';
   state_is_branch          <= '1' when state_r = S_BRANCH           else '0';
   state_is_pc_seq          <= '1' when state_r = S_PC_SEQ           else '0';
   state_is_execute         <= '1' when state_r = S_EXECUTE          else '0';
@@ -1243,6 +1251,8 @@ begin
             state_r_next <= S_PC_SEQ;
           elsif RF_READ_PORTS = 1 and fetch_rs2_re = '1' then
             state_r_next <= S_RS2;
+          elsif ZICSR and dec_csr_access_in = '1' then
+            state_r_next <= S_CSR;
           else
             state_r_next <= S_EXECUTE;
           end if;
@@ -1252,11 +1262,19 @@ begin
       -- port, rs2 is read in rs2_r
       when S_PC_SEQ =>
         if alu_done = '1' then
-          state_r_next <= S_EXECUTE;
+          if ZICSR and csr_access = '1' then
+            state_r_next <= S_CSR;
+          else
+            state_r_next <= S_EXECUTE;
+          end if;
         end if;
 
       -- S_RS2 (one read port) : rs2 is read in rs2_r
       when S_RS2 =>
+        state_r_next <= S_EXECUTE;
+
+      -- S_CSR (CSR instruction, MRET) : the CSR is read in rs2_r
+      when S_CSR =>
         state_r_next <= S_EXECUTE;
 
       when S_EXECUTE =>
