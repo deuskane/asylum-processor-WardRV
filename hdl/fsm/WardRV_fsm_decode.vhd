@@ -43,6 +43,10 @@
 -- 2026-12-21  1.12     mrosiere csr_access_in_o (the instruction that arrives
 --                               reads or writes a CSR : the FSM reads it in
 --                               S_CSR) replaces csr_addr_in_o, csr_read_in_o
+-- 2026-12-21  1.15     mrosiere alu_inv_a_o, alu_inv_b_o (was alu_sub_o) :
+--                               inversions of the sources of the ALU ; CSRRC /
+--                               CSRRCI : ALU_AND with the source A inverted
+--                               (ALU_CLR removed)
 -- 2026-12-21  1.14     mrosiere SLT, SLTU, SLTI, SLTIU : the comparison of BLT /
 --                               BLTU (ALU_SUB, flag), its result written to rd
 --                               (RD_SRC_CMP) ; a load : RD_SRC_ALU
@@ -95,7 +99,8 @@ entity WardRV_fsm_decode is
     alu_op_o                 : out alu_op_t;
     alu_src_a_sel_o          : out alu_src_a_sel_t; -- 0: RS1, 1: PC
     alu_src_b_sel_o          : out alu_src_b_sel_t; -- ALU_SRC_B_* : RS2, IMM (imm_o), IMM_4, CSR
-    alu_sub_o                : out std_logic;       -- The ALU subtracts (every operation but ALU_ADD)
+    alu_inv_a_o              : out std_logic;       -- Source A of the ALU inverted (CSRRC / CSRRCI : ALU_AND, bit clear)
+    alu_inv_b_o              : out std_logic;       -- Source B of the ALU inverted (ALU_SUB)
     alu_pc_seq_i             : in  std_logic;       -- The ALU controls become the ones of pc + 4 (the cycle before S_FETCH_DECODE)
     alu_branch_i             : in  std_logic;       -- The ALU controls become the ones of the target of a branch (end of its S_EXECUTE)
     -- Multiplication (WardRV_fsm_muldiv)
@@ -163,6 +168,7 @@ architecture behavioural of WardRV_fsm_decode is
   signal alu_op_c                 : alu_op_t;
   signal alu_src_a_sel_c          : alu_src_a_sel_t;
   signal alu_src_b_sel_c          : alu_src_b_sel_t;
+  signal alu_inv_a_c              : std_logic;
   signal muldiv_c                 : std_logic;
   signal muldiv_op_c              : std_logic_vector(2 downto 0);
   signal mem_req_c                : std_logic;
@@ -227,6 +233,7 @@ begin
     alu_op_c                 <= ALU_ADD;
     alu_src_a_sel_c          <= ALU_SRC_A_RS1; 
     alu_src_b_sel_c          <= ALU_SRC_B_RS2;
+    alu_inv_a_c              <= '0';
     imm_c                    <= (others => '0');
     mem_req_c                <= '0'; 
     mem_we_c                 <= '0';
@@ -522,7 +529,8 @@ begin
               rd_src_c        <= RD_SRC_CSR;
               alu_src_a_sel_c <= ALU_SRC_A_RS1;
               alu_src_b_sel_c <= ALU_SRC_B_CSR;
-              alu_op_c        <= ALU_CLR; -- csr and not src_a
+              alu_op_c        <= ALU_AND; -- csr and not src_a : source A inverted
+              alu_inv_a_c     <= '1';
               csr_we_c        <= '0' when rs1_addr = "00000" else '1';
               csr_re_c        <= '1';
               inst_type_c     <= I_CSRRC;
@@ -552,7 +560,8 @@ begin
               rd_src_c        <= RD_SRC_CSR;
               alu_src_a_sel_c <= ALU_SRC_A_IMM_CSR;
               alu_src_b_sel_c <= ALU_SRC_B_CSR;
-              alu_op_c        <= ALU_CLR; -- csr and not src_a
+              alu_op_c        <= ALU_AND; -- csr and not src_a : source A inverted
+              alu_inv_a_c     <= '1';
               csr_we_c        <= '0' when rs1_addr = "00000" else '1';
               csr_re_c        <= '1';
               inst_type_c     <= I_CSRRCI;
@@ -596,7 +605,8 @@ begin
       alu_op_o                 <= ALU_ADD;
       alu_src_a_sel_o          <= (others => '0');
       alu_src_b_sel_o          <= (others => '0');
-      alu_sub_o                <= '0';
+      alu_inv_a_o              <= '0';
+      alu_inv_b_o              <= '0';
       muldiv_o                 <= '0';
       muldiv_op_o              <= (others => '0');
       mem_req_o                <= '0';
@@ -667,21 +677,24 @@ begin
         alu_op_o                 <= alu_op_c;
         alu_src_a_sel_o          <= alu_src_a_sel_c;
         alu_src_b_sel_o          <= alu_src_b_sel_c;
-        if alu_op_c = ALU_ADD then
-          alu_sub_o              <= '0';
+        alu_inv_a_o              <= alu_inv_a_c;
+        if alu_op_c = ALU_SUB then
+          alu_inv_b_o            <= '1';
         else
-          alu_sub_o              <= '1';
+          alu_inv_b_o            <= '0';
         end if;
       elsif alu_branch_i = '1' then
         alu_op_o                 <= ALU_ADD;
         alu_src_a_sel_o          <= ALU_SRC_A_PC;
         alu_src_b_sel_o          <= ALU_SRC_B_IMM;
-        alu_sub_o                <= '0';
+        alu_inv_a_o              <= '0';
+        alu_inv_b_o              <= '0';
       elsif alu_pc_seq_i = '1' then
         alu_op_o                 <= ALU_ADD;
         alu_src_a_sel_o          <= ALU_SRC_A_PC;
         alu_src_b_sel_o          <= ALU_SRC_B_IMM_4;
-        alu_sub_o                <= '0';
+        alu_inv_a_o              <= '0';
+        alu_inv_b_o              <= '0';
       end if;
     end if;
   end process;

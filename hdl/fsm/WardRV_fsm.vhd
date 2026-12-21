@@ -158,6 +158,9 @@
 -- 2026-12-21  1.32     mrosiere S_CSR : a CSR instruction or MRET reads its CSR
 --                               in a cycle of its own, from the registered
 --                               decoder (was when the instruction arrives)
+-- 2026-12-21  1.40     mrosiere Inversions of the sources of the ALU from the
+--                               decoder (alu_inv_a, alu_inv_b) : CSRRC / CSRRCI
+--                               is ALU_AND with the source A inverted
 -- 2026-12-21  1.39     mrosiere ALU controls of pc + 4 loaded from the state
 --                               alone (S_RESET, S_WRITEBACK, S_TRAP, S_DEBUG)
 -- 2026-12-21  1.38     mrosiere One comparison flag from the ALU (alu_carry :
@@ -396,10 +399,12 @@ architecture behavioural of WardRV_fsm is
   signal dec_alu_op                 : alu_op_t;
   signal dec_alu_src_a_sel          : alu_src_a_sel_t;
   signal dec_alu_src_b_sel          : alu_src_b_sel_t;
-  signal dec_alu_sub                : std_logic; -- The ALU subtracts
+  signal dec_alu_inv_a              : std_logic; -- Source A of the ALU inverted
+  signal dec_alu_inv_b              : std_logic; -- Source B of the ALU inverted
   signal dec_alu_pc_seq             : std_logic; -- The decoder loads the ALU controls of pc + 4
   signal dec_alu_branch             : std_logic; -- The decoder loads the ALU controls of the target of a branch
-  signal alu_sub                    : std_logic;
+  signal alu_inv_a                  : std_logic;
+  signal alu_inv_b                  : std_logic;
   signal dec_muldiv                 : std_logic;
   signal dec_muldiv_op              : std_logic_vector(2 downto 0);
   signal dec_dmem_req               : std_logic;
@@ -582,7 +587,8 @@ begin
     alu_op_o                 => dec_alu_op,
     alu_src_a_sel_o          => dec_alu_src_a_sel,
     alu_src_b_sel_o          => dec_alu_src_b_sel,
-    alu_sub_o                => dec_alu_sub,
+    alu_inv_a_o              => dec_alu_inv_a,
+    alu_inv_b_o              => dec_alu_inv_b,
     alu_pc_seq_i             => dec_alu_pc_seq,
     alu_branch_i             => dec_alu_branch,
     muldiv_o                 => dec_muldiv,
@@ -843,7 +849,8 @@ begin
     alu_op        <= dec_alu_op;
     alu_src_a_sel <= dec_alu_src_a_sel;
     alu_src_b_sel <= dec_alu_src_b_sel;
-    alu_sub       <= dec_alu_sub;
+    alu_inv_a     <= dec_alu_inv_a;
+    alu_inv_b     <= dec_alu_inv_b;
 
     -- ALU_WIDTH = 8 : the other slices of pc + 4 in S_PC_SEQ, after the
     -- arrival of the instruction (the registers hold its controls)
@@ -852,7 +859,8 @@ begin
       alu_op        <= ALU_ADD;
       alu_src_a_sel <= ALU_SRC_A_PC;
       alu_src_b_sel <= ALU_SRC_B_IMM_4;
-      alu_sub       <= '0';
+      alu_inv_a     <= '0';
+      alu_inv_b     <= '0';
 
     -- A multiplication / division : WardRV_fsm_muldiv drives the ALU in
     -- S_EXECUTE (source B 0 : the immediate of an R-type instruction)
@@ -861,7 +869,8 @@ begin
       alu_op        <= muldiv_alu_op;
       alu_src_a_sel <= ALU_SRC_A_RS1 when muldiv_alu_a_lo  = '1' else ALU_SRC_A_MULDIV;
       alu_src_b_sel <= ALU_SRC_B_RS2 when muldiv_alu_b_rs2 = '1' else ALU_SRC_B_IMM;
-      alu_sub       <= '0' when muldiv_alu_op = ALU_ADD or muldiv_alu_op = ALU_RSUB else '1';
+      alu_inv_a     <= '1' when muldiv_alu_op = ALU_RSUB else '0';
+      alu_inv_b     <= '1' when muldiv_alu_op = ALU_SUB  else '0';
     end if;
   end process;
 
@@ -909,15 +918,15 @@ begin
   inst_alu : entity asylum.WardRV_fsm_alu
   generic map (
     ALU_WIDTH  => ALU_WIDTH,
-    SHIFT_STEP => SHIFT_STEP,
-    RSUB       => M
+    SHIFT_STEP => SHIFT_STEP
   )
   port map (
     clk_i      => clk_i,
     arst_b_i   => arst_b_i,
     run_i      => alu_run,
     op_i       => alu_op,
-    sub_i      => alu_sub,
+    inv_a_i    => alu_inv_a,
+    inv_b_i    => alu_inv_b,
     cmp_signed_i => dec_branch_use_flag_sign,
     src_a_i    => alu_src_a,
     src_shift_i=> alu_res_r,

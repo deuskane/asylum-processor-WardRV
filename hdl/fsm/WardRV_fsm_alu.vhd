@@ -17,8 +17,10 @@
 -- operation. The sources must stay the same during an operation (except
 -- the slices already computed : each slice is read once). With ALU_WIDTH =
 -- SHIFT_STEP = 32 the ALU has no register : one cycle, done_o is always '1'.
--- With RSUB, ALU_RSUB (src_b - src_a) gives the negations of the divisions
--- (WardRV_fsm_muldiv) : src_a inverted instead of src_b.
+-- The operands can be inverted (inv_a_i, inv_b_i) : src_a - src_b is the sum
+-- with src_b inverted, src_b - src_a (ALU_RSUB, the negations of the divisions
+-- of WardRV_fsm_muldiv) with src_a inverted, and the bit clear of CSRRC /
+-- CSRRCI (src_b and not src_a) is ALU_AND with src_a inverted.
 -------------------------------------------------------------------------------
 -- Copyright (c) 2026
 -------------------------------------------------------------------------------
@@ -50,6 +52,11 @@
 -- 2026-12-21  1.10     mrosiere Result multiplexer in two stages : the operations
 --                               that are not a sum (res_other, attribute keep),
 --                               then the sum, which arrives last
+-- 2026-12-21  1.15     mrosiere inv_a_i, inv_b_i (was sub_i, and the decoding of
+--                               ALU_RSUB) : inversions of the operands ;
+--                               ALU_CLR removed : ALU_AND with inv_a_i (one
+--                               operation less in the result multiplexer) ;
+--                               generic RSUB removed
 -- 2026-12-21  1.14     mrosiere cmp_signed_i : carry_o is the signed comparison
 --                               (most significant bits of the operands inverted
 --                               in front of the adder) ; sign_o removed
@@ -68,9 +75,9 @@ library ieee;
 use     ieee.std_logic_1164.all;
 
 package WardRV_fsm_alu_pkg is
-  -- ALU_CLR  : bit clear, res = src_b and not src_a (CSRRC / CSRRCI)
-  -- ALU_RSUB : reverse subtraction, res = src_b - src_a (generic RSUB)
-  type alu_op_t is (ALU_ADD, ALU_SUB,ALU_SLL, ALU_XOR, ALU_SRL, ALU_SRA, ALU_OR, ALU_AND, ALU_CLR, ALU_RSUB);
+  -- ALU_ADD, ALU_SUB, ALU_RSUB : the sum (the operands inverted by inv_a_i, inv_b_i)
+  -- ALU_AND                    : src_a and src_b ; with inv_a_i, the bit clear src_b and not src_a (CSRRC / CSRRCI)
+  type alu_op_t is (ALU_ADD, ALU_SUB,ALU_SLL, ALU_XOR, ALU_SRL, ALU_SRA, ALU_OR, ALU_AND, ALU_RSUB);
 end package WardRV_fsm_alu_pkg;
 
 library ieee;
@@ -85,8 +92,7 @@ use     asylum.math_pkg.all;
 entity WardRV_fsm_alu is
   generic (
     ALU_WIDTH  : positive := 32;                                -- Bits computed per cycle (8 or 32)
-    SHIFT_STEP : positive := 32;                                -- Largest shift of a pass (1, 2, 4, 8, 16 or 32), limited to ALU_WIDTH
-    RSUB       : boolean  := false                              -- ALU_RSUB (src_b - src_a)
+    SHIFT_STEP : positive := 32                                 -- Largest shift of a pass (1, 2, 4, 8, 16 or 32), limited to ALU_WIDTH
   );
   port (
     clk_i      : in  std_logic;                                 -- Clock
@@ -96,7 +102,8 @@ entity WardRV_fsm_alu is
     run_i      : in  std_logic;                                 -- '1' : computing (slice counter back to 0 after done_o), '0' : idle
     op_i       : in  alu_op_t;                                  -- Operation
     cmp_signed_i : in  std_logic;                               -- '1' : carry_o is the signed comparison (the most significant bits of the operands are inverted in front of the adder : src_a < src_b signed = unsigned with these bits inverted)
-    sub_i      : in  std_logic;                                 -- '1' : subtraction (src_b inverted) : every operation but ALU_ADD and ALU_RSUB (not decoded from op_i : before the adder)
+    inv_a_i    : in  std_logic;                                 -- '1' : src_a inverted (ALU_RSUB : src_b - src_a ; ALU_AND : bit clear, src_b and not src_a)
+    inv_b_i    : in  std_logic;                                 -- '1' : src_b inverted (ALU_SUB : src_a - src_b, and its comparison flags)
     src_a_i    : in  std_logic_vector(31 downto 0);             -- Operand A (a shift of several passes : the result of the previous pass)
     src_b_i    : in  std_logic_vector(31 downto 0);             -- Operand B (a shift : the amount in src_b_i(4:0))
     src_shift_i: in  std_logic_vector(31 downto 0);                 -- Operand of a shift : rs1, then the result of the previous pass (alu_res_r, not behind the multiplexer of source A)
@@ -160,8 +167,6 @@ architecture behavioural of WardRV_fsm_alu is
   signal busy       : std_logic;                            -- The shift needs another pass
 
   -- One adder for ADD, SUB, SLT, SLTU (and RSUB) : src_a - src_b = src_a + not src_b + 1
-  signal sub        : std_logic;                            -- '1' : subtraction (src_b inverted)
-  signal inv_a      : std_logic;                            -- '1' : reverse subtraction (src_a inverted)
   signal cin        : std_logic;
   signal sum        : unsigned(W downto 0);                 -- bit W : carry out
   signal a_add      : std_logic_vector(W-1 downto 0);       -- Operands of the adder
@@ -291,20 +296,19 @@ begin
   --------------------------------------------------------------------
   -- One slice : the adder, the shifter and the logic operations
   --------------------------------------------------------------------
-  inv_a <= '1' when RSUB and op_i = ALU_RSUB else '0';
-  sub   <= sub_i;
-  cin   <= (sub or inv_a) when first = '1' else cout_r;
+  -- Carry in of a subtraction (one operand inverted) : + 1
+  cin   <= (inv_a_i or inv_b_i) when first = '1' else cout_r;
   -- Operands of the adder. A signed comparison is the unsigned one with the
   -- most significant bits of both operands inverted (last slice) : the sum
   -- keeps its bits (the two inversions cancel), only the carry changes, so
   -- one flag (carry_o) gives both comparisons, right after the carry.
   process(all)
   begin
-    a_add      <= a xor inv_a;
-    b_add      <= b xor sub;
+    a_add      <= a xor inv_a_i;
+    b_add      <= b xor inv_b_i;
     if cmp_signed_i = '1' and last = '1' then
-      a_add(W-1) <= not (a(W-1) xor inv_a);
-      b_add(W-1) <= not (b(W-1) xor sub);
+      a_add(W-1) <= not (a(W-1) xor inv_a_i);
+      b_add(W-1) <= not (b(W-1) xor inv_b_i);
     end if;
   end process;
   sum   <= unsigned('0' & a_add) + unsigned('0' & b_add) + cin;
@@ -343,8 +347,7 @@ begin
       when ALU_SRL |
            ALU_SRA    => res_other    <= shifted(W-1 downto 0);
       when ALU_OR     => res_other    <= a or  b;
-      when ALU_AND    => res_other    <= a and b;
-      when ALU_CLR    => res_other    <= b and not a;
+      when ALU_AND    => res_other    <= (a xor inv_a_i) and b;  -- With inv_a_i : bit clear (b and not a)
     end case;
   end process;
 
