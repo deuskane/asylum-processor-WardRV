@@ -257,6 +257,12 @@ filesets:
       - esw/m/m_fw.hex                                               : {file_type : user, copyto : m/m_fw.hex}
 
   #---------------------------------------
+  files_sim_c:
+  #---------------------------------------
+    files        :
+      - esw/c/c_fw.hex                                               : {file_type : user, copyto : c/c_fw.hex}
+
+  #---------------------------------------
   files_sim_misalign:
   #---------------------------------------
     files        :
@@ -1288,6 +1294,14 @@ targets:
       - M=true
 
   #---------------------------------------
+  lint_ghdl_synth_c :
+  #---------------------------------------
+    << : *lint_ghdl_synth
+    description     : Synthesis check of WardRV_wrapper, core with the C extension
+    parameters      :
+      - C=true
+
+  #---------------------------------------
   lint_ghdl_synth_shift4 :
   #---------------------------------------
     << : *lint_ghdl_synth
@@ -1413,10 +1427,18 @@ targets:
       - M=true
 
   #---------------------------------------
+  syn_c :
+  #---------------------------------------
+    << : *syn
+    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with the C extension (compressed instructions)
+    parameters      :
+      - C=true
+
+  #---------------------------------------
   syn_alu8 :
   #---------------------------------------
     << : *syn
-    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits (reference of syn_alu8_zmmul / syn_alu8_m)
+    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits (reference of syn_alu8_zmmul / syn_alu8_m / syn_alu8_c)
     parameters      :
       - ALU_WIDTH=8
 
@@ -1437,6 +1459,15 @@ targets:
     parameters      :
       - ALU_WIDTH=8
       - M=true
+
+  #---------------------------------------
+  syn_alu8_c :
+  #---------------------------------------
+    << : *syn
+    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits and the C extension
+    parameters      :
+      - ALU_WIDTH=8
+      - C=true
 
   #---------------------------------------
   syn_nozicsr :
@@ -1918,6 +1949,21 @@ targets:
     description     : ALU_WIDTH 8 - M extension (esw/m)
     filesets_append : [files_sim, files_sim_m]
     parameters      : [FIRMWARE_FILE=m/m_fw.hex, M=true, ALU_WIDTH=8, VERBOSE=false]
+
+  #---------------------------------------
+  # C extension : compressed instructions, fetch of WardRV_fsm_fetch
+  #---------------------------------------
+  sim_c:
+    << : *sim
+    description     : C extension - fetch cases (32-bit instructions across two words, jumps / branches / mret to an upper half, links pc + 2, ecall and interrupt on a halfword, reserved encodings illegal), misa.C, mepc(1) (esw/c)
+    filesets_append : [files_sim, files_sim_c]
+    parameters      : [FIRMWARE_FILE=c/c_fw.hex, C=true, VERBOSE=false]
+
+  sim_alu8_c:
+    << : *sim
+    description     : ALU_WIDTH 8 - C extension (esw/c)
+    filesets_append : [files_sim, files_sim_c]
+    parameters      : [FIRMWARE_FILE=c/c_fw.hex, C=true, ALU_WIDTH=8, VERBOSE=false]
 
   #---------------------------------------
   # Misaligned addresses : mcause 0 / 4 / 6, mepc = the instruction
@@ -3477,6 +3523,12 @@ parameters :
 
   M :
     description : M extension (Zmmul and DIV, DIVU, REM, REMU, multi-cycle), else illegal instructions
+    datatype    : bool
+    default     : false
+    paramtype   : generic
+
+  C :
+    description : C extension (Zca, compressed instructions of 16 bits, expanded by the fetch unit), else illegal instructions
     datatype    : bool
     default     : false
     paramtype   : generic

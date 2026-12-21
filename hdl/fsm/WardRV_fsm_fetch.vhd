@@ -2,13 +2,29 @@
 -- Title      : WardRV Fetch Unit
 -- Project    : WardRV
 -------------------------------------------------------------------------------
--- Description: 
+-- Description:
 -- This module handles the Instruction Fetch (IF) stage.
--- It manages the handshake with the instruction memory and latches the 
+-- It manages the handshake with the instruction memory and latches the
 -- incoming instruction into an Instruction Register (inst_r, inst_o). The
 -- register file reads rs1 when the instruction arrives : rs1_re_o / rs1_addr_o
 -- come from the instruction memory (bypass of inst_r, written at the end of
 -- this cycle).
+--
+-- C (compressed instructions, Zca) : the memory still gives words (aligned
+-- requests), an instruction starts on any halfword. A compressed instruction
+-- (bits 1..0 /= 11) is expanded to its 32-bit instruction when it arrives
+-- (expand_c) : the decoder and rs1 see a 32-bit instruction, compressed_o
+-- tells the FSM to add 2 to the pc instead of 4. The upper half of the last
+-- word read is kept in half_r (buffer) :
+--   * pc on a word (pc(1) = 0) : one read, a compressed instruction in the
+--     low half or a 32-bit instruction ;
+--   * pc on the upper half (pc(1) = 1) : that half comes from half_r when the
+--     instruction follows the previous one (seq_i : the last word read is
+--     the word of the pc, no read), else from a read. A compressed
+--     instruction is complete ; a 32-bit one continues in the next word : a
+--     second read (second_r), the instruction is its low half & half_r.
+-- A sequence of compressed instructions makes one read per word, a 32-bit
+-- instruction across two words one read.
 -------------------------------------------------------------------------------
 -- Copyright (c) 2026
 -------------------------------------------------------------------------------
@@ -19,6 +35,8 @@
 --                               cycle before S_FETCH_DECODE
 -- 2026-12-19  1.2      mrosiere rs1_re_o, rs1_addr_o : rs1 of the instruction
 --                               that arrives (was in WardRV_fsm)
+-- 2026-12-21  1.3      mrosiere Generic C : compressed instructions (halfword
+--                               buffer, second read, expansion)
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
@@ -30,7 +48,8 @@ use     asylum.WardRV_decode_pkg.all;
 
 entity WardRV_fsm_fetch is
   generic (
-    ZICSR           : boolean := true                    -- Zicsr : the CSR instructions read rs1
+    ZICSR           : boolean := true;                   -- Zicsr : the CSR instructions read rs1
+    C               : boolean := false                   -- C (Zca) : compressed instructions
   );
   port (
     clk_i           : in  std_logic;                     -- Clock
@@ -38,11 +57,16 @@ entity WardRV_fsm_fetch is
 
     -- Control from FSM
     imem_valid_i    : in  std_logic;                     -- Request (until the instruction is ready)
-    pc_i            : in  std_logic_vector(31 downto 0); -- Address to fetch from
+    addr_i          : in  std_logic_vector(31 downto 0); -- Address of the instruction (the next pc in the cycle before S_FETCH_DECODE, then the pc)
+    fetch_i         : in  std_logic                     := '0';             -- C : S_FETCH_DECODE (the request goes on after the cycle before it)
+    pc_i            : in  std_logic_vector(31 downto 0) := (others => '0'); -- C : pc (in S_FETCH_DECODE, the same as addr_i) : address of the second read
+    seq_req_i       : in  std_logic                     := '0';             -- C : the instruction requested follows the previous one (pc + 2, pc + 4), in the cycle before S_FETCH_DECODE
+    seq_i           : in  std_logic                     := '0';             -- C : the same, in S_FETCH_DECODE (a register)
 
     -- Status to FSM
-    imem_ready_o    : out std_logic;                     -- Memory acknowledged the request
-    inst_o          : out std_logic_vector(31 downto 0); -- The instruction (instruction register)
+    imem_ready_o    : out std_logic;                     -- The instruction arrives
+    inst_o          : out std_logic_vector(31 downto 0); -- The instruction (instruction register, 32 bits)
+    compressed_o    : out std_logic;                     -- C : the instruction is a compressed one (2 bytes)
     rs1_re_o        : out std_logic;                     -- The instruction that arrives reads rs1
     rs1_addr_o      : out std_logic_vector(4 downto 0);  -- rs1 of the instruction that arrives
 
@@ -54,13 +78,9 @@ end entity WardRV_fsm_fetch;
 
 architecture behavioural of WardRV_fsm_fetch is
   signal inst_r     : std_logic_vector(31 downto 0);     -- Instruction register
+  signal inst       : std_logic_vector(31 downto 0);     -- The instruction that arrives (32 bits)
+  signal ready      : std_logic;                         -- It arrives
 begin
-
-  -- The request goes out in the cycle before S_FETCH_DECODE (the cycle that
-  -- writes the pc), and is held until the instruction is ready
-  imem_ini_o.addr  <= pc_i;
-  imem_ini_o.valid <= imem_valid_i;
-  imem_ready_o     <= imem_tgt_i.ready;
 
   -- Instruction register
   process(clk_i, arst_b_i)
@@ -68,17 +88,112 @@ begin
     if arst_b_i = '0' then
       inst_r     <= (others => '0');
     elsif rising_edge(clk_i) then
-      if imem_valid_i = '1' and imem_tgt_i.ready = '1' then
-        inst_r <= imem_tgt_i.inst;
+      if ready = '1' then
+        inst_r <= inst;
       end if;
     end if;
   end process;
 
   inst_o           <= inst_r;
+  imem_ready_o     <= ready;
 
   -- Bypass : rs1 of the instruction that arrives (written in inst_r at the
   -- end of the cycle)
-  rs1_re_o         <= reads_rs1(imem_tgt_i.inst, ZICSR) and imem_tgt_i.ready;
-  rs1_addr_o       <= imem_tgt_i.inst(19 downto 15);
+  rs1_re_o         <= reads_rs1(inst, ZICSR) and ready;
+  rs1_addr_o       <= inst(19 downto 15);
+
+  --------------------------------------------------------------------
+  -- Without C : one read per instruction
+  --------------------------------------------------------------------
+  gen_c_b : if not C
+  generate
+    -- The request goes out in the cycle before S_FETCH_DECODE (the cycle that
+    -- writes the pc), and is held until the instruction is ready
+    imem_ini_o.addr  <= addr_i;
+    imem_ini_o.valid <= imem_valid_i;
+    ready            <= imem_valid_i and imem_tgt_i.ready;
+    inst             <= imem_tgt_i.inst;
+    compressed_o     <= '0';
+  end generate gen_c_b;
+
+  --------------------------------------------------------------------
+  -- C : halfword buffer, second read of a 32-bit instruction across two
+  -- words
+  --------------------------------------------------------------------
+  gen_c : if C
+  generate
+    signal half_r       : std_logic_vector(15 downto 0); -- Upper half of the last word read
+    signal second_r     : std_logic;                     -- Second read : the instruction is the low half of this word & half_r
+    signal compressed_r : std_logic;
+    signal word         : std_logic_vector(31 downto 0); -- Word read
+    signal hit_req      : std_logic;                     -- The half at the requested address is in half_r
+    signal hit          : std_logic;                     -- The half at the pc is in half_r (S_FETCH_DECODE)
+    signal half         : std_logic_vector(15 downto 0); -- The half at the pc (first read)
+    signal half_is_c    : std_logic;                     -- It is a compressed instruction
+    signal second       : std_logic;                     -- The bus reads the word after the pc
+  begin
+    word      <= imem_tgt_i.inst;
+
+    -- A sequential pc on the upper half : the previous instruction was a
+    -- compressed one in the low half of this word, or a 32-bit one that
+    -- ended in its low half : this word was read last, its upper half is in
+    -- half_r
+    -- (in S_FETCH_DECODE the pc and the sequence flag are written : pc_i
+    -- and seq_i, registers, instead of addr_i and seq_req_i)
+    hit_req   <= seq_req_i and addr_i(1);
+    hit       <= seq_i and pc_i(1);
+    half      <= half_r             when hit     = '1' else
+                 word(31 downto 16) when pc_i(1) = '1' else
+                 word(15 downto  0);
+    half_is_c <= '0' when half(1 downto 0) = "11" else '1';
+
+    -- Second read : after the first one (second_r), or at once when the first
+    -- half is in half_r (in S_FETCH_DECODE : the pc is written)
+    second    <= second_r or (fetch_i and hit and not half_is_c);
+
+    -- Aligned requests. No request in the cycle of the answer (it ends the
+    -- request : the next one starts after it), nor when the instruction is in
+    -- half_r
+    imem_ini_o.addr  <= std_logic_vector(unsigned(pc_i(31 downto 2)) + 1) & "00" when second = '1' else
+                        addr_i(31 downto 2) & "00";
+    imem_ini_o.valid <= imem_valid_i and not imem_tgt_i.ready and (second or not hit_req);
+
+    -- The instruction arrives (in S_FETCH_DECODE) : the second word, or the
+    -- first half (from half_r or read) when it is a compressed instruction or
+    -- the low half of a 32-bit one
+    ready     <= fetch_i and imem_tgt_i.ready when second_r = '1' else
+                 fetch_i and (hit or imem_tgt_i.ready) and (half_is_c or not pc_i(1));
+    inst      <= word(15 downto 0) & half_r when second_r  = '1' else
+                 expand_c(half)             when half_is_c = '1' else
+                 word;
+
+    process(clk_i, arst_b_i)
+    begin
+      if arst_b_i = '0' then
+        half_r       <= (others => '0');
+        second_r     <= '0';
+        compressed_r <= '0';
+      elsif rising_edge(clk_i) then
+        -- Each word read
+        if fetch_i = '1' and imem_tgt_i.ready = '1' then
+          half_r <= word(31 downto 16);
+        end if;
+        -- A 32-bit instruction on the upper half : its low half is in
+        -- half_r, the next word gives its high half
+        if ready = '1' then
+          second_r <= '0';
+        elsif second = '1' then
+          second_r <= '1';
+        elsif fetch_i = '1' and imem_tgt_i.ready = '1' and pc_i(1) = '1' then
+          second_r <= '1';
+        end if;
+        if ready = '1' then
+          compressed_r <= half_is_c and not second_r;
+        end if;
+      end if;
+    end process;
+
+    compressed_o <= compressed_r;
+  end generate gen_c;
 
 end architecture behavioural;

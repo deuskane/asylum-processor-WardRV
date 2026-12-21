@@ -92,7 +92,12 @@
 --                               the core to the exception entry of the ROM
 --                               (cmderr 3) instead of a NOP : S_EXECUTE ->
 --                               S_DEBUG, pc written in S_DEBUG
---                               with M
+-- 2026-12-21  1.27     mrosiere Generic C : compressed instructions (Zca),
+--                               expanded by WardRV_fsm_fetch ; pc + 2 after a
+--                               compressed instruction, no misaligned
+--                               instruction address (IALIGN = 16)
+--                               debug_o : instruction retired, for the counters
+--                               of a testbench
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -100,6 +105,7 @@ use     ieee.std_logic_1164.all;
 use     ieee.numeric_std.all;
 
 library asylum;
+use     asylum.logic_pkg.all;
 use     asylum.WardRV_pkg.all;
 use     asylum.RV_pkg.all;
 use     asylum.WardRV_stats_pkg.all;
@@ -116,6 +122,7 @@ entity WardRV_fsm is
     ZICSR                : boolean                       := true;                  -- Zicsr : CSRs, interrupt (needed by the debug options)
     ZMMUL                : boolean                       := false;                 -- Zmmul : MUL, MULH, MULHSU, MULHU (multi-cycle)
     M                    : boolean                       := false;                 -- M : Zmmul and DIV, DIVU, REM, REMU (multi-cycle)
+    C                    : boolean                       := false;                 -- C (Zca) : compressed instructions (16 bits)
     ALU_WIDTH            : positive                      := 32;                    -- Bits computed by the ALU per cycle (8 or 32)
     SHIFT_STEP           : positive                      := 32;                    -- Largest shift of a pass of the ALU (1, 2, 4, 8, 16 or 32), limited to ALU_WIDTH
     VERBOSE              : boolean                       := true;                  -- Simulation : one report line per instruction
@@ -143,6 +150,10 @@ entity WardRV_fsm is
     meip_i               : in  std_logic;                                          -- Machine external interrupt pending
     mtip_i               : in  std_logic                     := '0';               -- Machine timer interrupt pending (mtime >= mtimecmp, timer outside the core)
 
+    -- Information for a testbench (performance counters, trace : see
+    -- wardrv_debug_t), no logic when unconnected
+    debug_o              : out wardrv_debug_t;
+
     -- Debug Interface (DEBUG_ENABLE) : to / from WardRV_dbg_dm
     dbg_hart_req_i       : in  dbg_hart_req_t                := DBG_HART_REQ_NULL; -- Halt / resume requests
     dbg_mem_ini_o        : out dmem_ini_t;                                         -- Debug memory request (debug mode)
@@ -152,6 +163,10 @@ end entity WardRV_fsm;
 
 architecture behavioural of WardRV_fsm is
   constant C_IMM_4   : std_logic_vector(31 downto 0) := (2 => '1', others => '0');
+  constant C_IMM_2   : std_logic_vector(31 downto 0) := (1 => '1', others => '0');
+  -- Bits of an instruction address : IALIGN = 32 (bits 1..0 = 0), with C
+  -- IALIGN = 16 (bit 0 = 0)
+  constant PC_MASK   : std_logic_vector(31 downto 0) := mux2(C, x"FFFFFFFE", x"FFFFFFFC");
 
   -- ALU slices : ALU_WIDTH bits per cycle (see WardRV_fsm_alu)
   constant NB_SLICES : positive                      := 32 / ALU_WIDTH;
@@ -202,6 +217,11 @@ architecture behavioural of WardRV_fsm is
   -- Current Instruction (WardRV_fsm_fetch : instruction register, rs1 of the
   -- instruction that arrives)
   signal inst                       : std_logic_vector(31 downto 0);
+  signal inst_compressed            : std_logic; -- C : the instruction is a compressed one (pc + 2)
+  signal pc_step                    : std_logic_vector(31 downto 0); -- 4, or 2 after a compressed instruction
+  signal pc_seq_next                : std_logic; -- C : the next pc follows the instruction (S_WRITEBACK : pc + 2 / pc + 4)
+  signal pc_seq_r                   : std_logic;
+  signal fetch_seq                  : std_logic; -- C : the instruction requested follows the previous one (in the cycle of the request)
   signal fetch_rs1_re               : std_logic;
   signal fetch_rs1_addr             : std_logic_vector(4 downto 0);
 
@@ -363,7 +383,8 @@ begin
   --------------------------------------------------------------------
   inst_fetch : entity asylum.WardRV_fsm_fetch
   generic map (
-    ZICSR        => ZICSR
+    ZICSR        => ZICSR,
+    C            => C
   )
   port map (
     clk_i        => clk_i,
@@ -371,9 +392,14 @@ begin
     
     -- Control/Status
     imem_valid_i => imem_valid,
-    pc_i         => imem_addr,
+    addr_i       => imem_addr,
+    fetch_i      => state_is_fetch_decode,
+    pc_i         => pc_r,
+    seq_req_i    => fetch_seq,
+    seq_i        => pc_seq_r,
     imem_ready_o => imem_ready,
     inst_o       => inst,
+    compressed_o => inst_compressed,
     rs1_re_o     => fetch_rs1_re,
     rs1_addr_o   => fetch_rs1_addr,
 
@@ -394,6 +420,14 @@ begin
   imem_addr  <= pc_r_next when pc_r_we = '1' else pc_r;
   imem_rdata <= inst;
   inst_ready <= state_is_fetch_decode and imem_ready;  -- The instruction arrives
+
+  -- C : the fetch unit keeps the upper half of the last word read. The next
+  -- pc of S_WRITEBACK (pc + 2, pc + 4 : no jump, no taken branch, no debug
+  -- mode entry) follows the instruction : on an upper half, it is in the
+  -- last word read. A trap or a debug mode entry / exit writes the pc again
+  -- (pc_seq_r <= 0).
+  pc_seq_next <= state_is_writeback and not is_jump and not (dec_is_branch and branch_taken_r) and not dbg_pc_we;
+  fetch_seq   <= pc_seq_next when pc_r_we = '1' else pc_seq_r;
   
   --------------------------------------------------------------------
   -- Decoder Instance
@@ -471,7 +505,8 @@ begin
     generic map (
       HARTID              => HARTID,
       RV32E               => RV32E,
-      M                   => M
+      M                   => M,
+      C                   => C
     )
     port map (
       clk_i               => clk_i,
@@ -528,10 +563,12 @@ begin
                           (dec_csr_we and dec_csr_addr(11) and dec_csr_addr(10));
   exc_ecall            <= dec_inst_is_ecall;
   -- Target not aligned on 4 bytes (IALIGN = 32) : jump (alu_addr, JALR clears
-  -- its bit 0 only), taken branch (pc + imm : bit 1 of imm)
+  -- its bit 0 only), taken branch (pc + imm : bit 1 of imm). With C every
+  -- target is aligned on 2 bytes (IALIGN = 16)
   is_jump              <= '1' when dec_pc_sel = PC_SEL_JUMP else '0';
   exc_inst_misaligned  <= (is_jump and alu_addr(1)) or
-                          (dec_is_branch and branch_taken and dec_imm(1));
+                          (dec_is_branch and branch_taken and dec_imm(1)) when not C else
+                          '0';
   -- Data address not aligned on the size : halfword (be(1)) on an odd address,
   -- word (be(3)) not on a multiple of 4
   mem_misaligned       <= (dec_dmem_be(1) and alu_addr(0)) or (dec_dmem_be(3) and alu_addr(1));
@@ -569,6 +606,13 @@ begin
   end process;
 
   trap       <= state_is_trap;
+
+  -- Information for a testbench : instruction retired (minstret of the
+  -- privileged spec : the instructions that raise an exception do not retire,
+  -- nor those of the debug mode)
+  debug_o.instret    <= writeback_last and not dbg_debug_mode;
+  debug_o.inst       <= inst;
+  debug_o.compressed <= inst_compressed;
   trap_cause <= MCAUSE_BREAKPOINT                when dbg_trap_bkpt  = '1' else
                 x"0000000" & exc_code_r          when exc_r          = '1' else
                 MCAUSE_M_TIMER_INT               when trap_irq_timer = '1' else
@@ -676,8 +720,11 @@ begin
                muldiv_src_a  when (ZMMUL or M) and alu_src_a_sel = ALU_SRC_A_MULDIV else
                alu_res_r;  --when alu_src_a_sel = ALU_SRC_A_RS1 : rs1, read in S_FETCH_DECODE
 
+  -- pc + 4 in S_WRITEBACK, pc + 2 after a compressed instruction (C)
+  pc_step   <= C_IMM_2 when C and inst_compressed = '1' else C_IMM_4;
+
   alu_src_b <= dec_imm       when alu_src_b_sel = ALU_SRC_B_IMM   else
-               C_IMM_4       when alu_src_b_sel = ALU_SRC_B_IMM_4 else
+               pc_step       when alu_src_b_sel = ALU_SRC_B_IMM_4 else
                csr_rdata     when alu_src_b_sel = ALU_SRC_B_CSR   else
                rs_val;     --when alu_src_b_sel = ALU_SRC_B_RS2
                
@@ -858,7 +905,8 @@ begin
     NB_TRIGGERS          => NB_TRIGGERS,
     EBREAK_EXCEPTION     => EBREAK_EXCEPTION,
     RESETHALTREQ_ENABLE  => RESETHALTREQ_ENABLE,
-    TRIGGER_RANGE_ENABLE => TRIGGER_RANGE_ENABLE
+    TRIGGER_RANGE_ENABLE => TRIGGER_RANGE_ENABLE,
+    C                    => C
   )
   port map (
     clk_i                => clk_i,
@@ -923,10 +971,11 @@ begin
                             (alu_sign  and dec_branch_use_flag_sign  )) = dec_branch_flag_is_set)                
                    else '0';
   -- Next PC Mux: jump target (S_EXECUTE : JAL, JALR, MRET with 0 + mepc), or
-  -- the result of S_WRITEBACK : pc + 4, or the target of a taken branch
+  -- the result of S_WRITEBACK : pc + 4 (pc + 2), or the target of a taken
+  -- branch
   pc_next      <= csr_mtvec                     when trap = '1' else
-                  alu_res_r(31 downto 2) & "00" when (dec_pc_sel = PC_SEL_JUMP) else
-                  pc_wb(31 downto 2) & "00";
+                  alu_res_r and PC_MASK         when (dec_pc_sel = PC_SEL_JUMP) else
+                  pc_wb     and PC_MASK;
 
   -- Result of S_WRITEBACK (ALU_ADD) : the slices of pc_r already written,
   -- and the last one. During S_WRITEBACK, pc_r holds the low slices of the
@@ -945,6 +994,7 @@ begin
   begin
     if arst_b_i = '0' then
       pc_r           <= RESET_ADDR;
+      pc_seq_r       <= '0';
       branch_taken_r <= '0';
     elsif rising_edge(clk_i)
     then
@@ -955,7 +1005,8 @@ begin
 
       if (pc_r_we = '1')
       then
-        pc_r <= pc_r_next;
+        pc_r     <= pc_r_next;
+        pc_seq_r <= pc_seq_next;
       elsif NB_SLICES > 1 and state_is_writeback = '1'
       then
         -- ALU_WIDTH < 32 : pc + 4, one slice per cycle of S_WRITEBACK

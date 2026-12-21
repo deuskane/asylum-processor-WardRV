@@ -23,6 +23,9 @@
 --                               ACT4, counters of cycles and instructions
 -- 2026-12-20  1.5      mrosiere Generic ZMMUL
 -- 2026-12-20  1.6      mrosiere Generic M
+-- 2026-12-21  1.7      mrosiere Generic C ; counter of instructions : the
+--                               instructions retired (debug_o of the core)
+--                               instead of the fetch requests
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -51,6 +54,7 @@ entity tb_WardRV is
     ZICSR          : boolean := true;  -- Zicsr
     ZMMUL          : boolean := false; -- Zmmul (multiplications)
     M              : boolean := false; -- M (multiplications and divisions)
+    C              : boolean := false; -- C (compressed instructions)
     ALU_WIDTH      : positive := 32;   -- Bits computed by the ALU per cycle
     SHIFT_STEP     : positive := 32;   -- Bits shifted per cycle
     TEST_ENV       : string  := "ACT3" -- Options: "ACT3" (tohost + signature), "ACT3_RV32E" (the same, other address of tohost), "ACT4" (self-checking), "BENCH" (benchmarks : ACT4 console and PASS / FAIL, counters)
@@ -123,6 +127,9 @@ architecture rtl of tb_WardRV is
   signal meip      : std_logic := '0';
   signal mtip      : std_logic := '0';
 
+  -- Information of the core : instruction retired (one cycle per instruction)
+  signal debug     : wardrv_debug_t;
+
 begin
 
   -- Clock Generation
@@ -144,6 +151,7 @@ begin
       ZICSR      => ZICSR,
       ZMMUL      => ZMMUL,
       M          => M,
+      C          => C,
       ALU_WIDTH  => ALU_WIDTH,
       SHIFT_STEP => SHIFT_STEP,
       VERBOSE    => true
@@ -156,7 +164,8 @@ begin
       dmem_ini_o => dmem_ini,
       dmem_tgt_i => dmem_tgt,
       meip_i     => meip,
-      mtip_i     => mtip
+      mtip_i     => mtip,
+      debug_o    => debug
     );
 
   -- Memory Responder
@@ -200,13 +209,13 @@ begin
       dmem_tgt.ready  <= '0';
       
       v_cycles := v_cycles + 1;
+      -- Instructions retired before this cycle
+      if debug.instret = '1' then
+        v_instret := v_instret + 1;
+      end if;
 
       -- Handle Instruction Fetch
       if imem_ini.valid = '1' then
-        -- One instruction per request (still valid the cycle after the acknowledge)
-        if imem_tgt.ready = '0' then
-          v_instret := v_instret + 1;
-        end if;
         -- meip_i / mtip_i written by the previous instruction : pending from
         -- this fetch
         if v_meip_we then

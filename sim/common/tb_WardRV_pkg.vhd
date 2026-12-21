@@ -38,7 +38,7 @@ package tb_WardRV_pkg is
   -- BENCH environment (esw/bench) : program at C_FIRMWARE_ADDR, console and
   -- PASS / FAIL of ACT4, and two counters read by the program
   constant C_CYCLE_ADDR         : std_logic_vector(31 downto 0) := x"80300008"; -- Clock cycles since the reset
-  constant C_INSTRET_ADDR       : std_logic_vector(31 downto 0) := x"8030000C"; -- Instructions fetched since the reset
+  constant C_INSTRET_ADDR       : std_logic_vector(31 downto 0) := x"8030000C"; -- Instructions retired since the reset (debug_o of the core)
   constant C_BENCH_SIM_TIMEOUT  : time := 200 ms;
 
   -- ACT4 environment (see esw/compliance_act4/config/wardrv : link.ld and rvmodel_macros.h)

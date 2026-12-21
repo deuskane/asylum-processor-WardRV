@@ -3,6 +3,7 @@ default                               : Default Target
 lint_ghdl                             : Lint with GHDL (-Wall analysis and elaboration of WardRV_wrapper)
 lint_ghdl_synth_alu8                  : Synthesis check of WardRV_wrapper, ALU of 8 bits
 lint_ghdl_synth_byte_addr             : Synthesis check of WardRV_wrapper, byte address on 32 bits
+lint_ghdl_synth_c                     : Synthesis check of WardRV_wrapper, core with the C extension
 lint_ghdl_synth_debug                 : Synthesis check of WardRV_wrapper, debug unit, abstract commands and program buffer of 2 words, no trigger
 lint_ghdl_synth_debug_full            : Synthesis check of WardRV_wrapper, debug unit, 2 triggers, SBA, EBREAK_EXCEPTION, RESETHALTREQ_ENABLE
 lint_ghdl_synth_debug_large           : Synthesis check of WardRV_wrapper, debug unit, 4 triggers, program buffer of 8 words, 12 data registers
@@ -43,6 +44,7 @@ sim_alu8_act4_i_sw_00                 : ALU_WIDTH 8 - ACT4 I-sw-00 testcase
 sim_alu8_basic                        : ALU_WIDTH 8 - Basic testcase
 sim_alu8_bench_coremark               : ALU_WIDTH 8 - Benchmark CoreMark, 1 iteration (esw/bench)
 sim_alu8_bench_dhrystone              : ALU_WIDTH 8 - Benchmark Dhrystone 2.1, 100 runs (esw/bench)
+sim_alu8_c                            : ALU_WIDTH 8 - C extension (esw/c)
 sim_alu8_ecall                        : ALU_WIDTH 8 - Environment call exception (esw/ecall)
 sim_alu8_illegal                      : ALU_WIDTH 8 - Illegal instruction exception (esw/illegal)
 sim_alu8_irq                          : ALU_WIDTH 8 - Interrupt (esw/irq)
@@ -72,6 +74,7 @@ sim_basic                             : Basic testcase
 sim_bench_coremark                    : Benchmark CoreMark, 1 iteration - cycles, instructions, CoreMark/MHz, CRC checked (esw/bench)
 sim_bench_dhrystone                   : Benchmark Dhrystone 2.1, 100 runs - cycles, instructions, DMIPS/MHz, final values checked (esw/bench)
 sim_bridge_imem2sbi                   : Bridge - imem2sbi fetching from sbi_ram (asynchronous and synchronous read)
+sim_c                                 : C extension - fetch cases (32-bit instructions across two words, jumps / branches / mret to an upper half, links pc + 2, ecall and interrupt on a halfword, reserved encodings illegal), misa.C, mepc(1) (esw/c)
 sim_compliance_act3_add_01            : ACT3 add-01 testcase
 sim_compliance_act3_addi_01           : ACT3 addi-01 testcase
 sim_compliance_act3_and_01            : ACT3 and-01 testcase
@@ -269,9 +272,9 @@ sim_dbg_system_alu8_registers         : Debug - System - ALU of 8 bits, GPR / CS
 sim_dbg_system_alu8_step              : Debug - System - ALU of 8 bits, dcsr.step (cause 4, dpc of each instruction)
 sim_dbg_system_cmderr                 : Debug - System - register that does not exist, command while running
 sim_dbg_system_ebreak                 : Debug - System - ebreak with dcsr.ebreakm (cause 1), NOP without
-sim_dbg_system_exception              : Debug - System - exception in debug mode (illegal instruction, CSR that does not exist, misaligned load / store, in the program buffer or an abstract command) ends the command with cmderr 3, no register nor memory write, s0 kept
 sim_dbg_system_exc_ebreak             : Debug - System - EBREAK_EXCEPTION, ebreak without dcsr.ebreakm traps (mcause 3), with it enters debug mode
 sim_dbg_system_exc_trigger            : Debug - System - EBREAK_EXCEPTION, trigger of M-mode (dmode 0) raises a breakpoint exception
+sim_dbg_system_exception              : Debug - System - exception in debug mode (illegal instruction, CSR that does not exist, misaligned load / store, in the program buffer or an abstract command) ends the command with cmderr 3, no register nor memory write, s0 kept
 sim_dbg_system_halt_resume            : Debug - System - haltreq (cause 3, dpc), resume
 sim_dbg_system_interrupt              : Debug - System - interrupt masked in debug mode, step without / with dcsr.stepie
 sim_dbg_system_progbuf                : Debug - System - memory read / write through the program buffer
@@ -323,9 +326,11 @@ sim_zmmul_act3m_mulhsu_01             : Zmmul - ACT3 mulhsu-01 testcase
 sim_zmmul_act3m_mulhu_01              : Zmmul - ACT3 mulhu-01 testcase
 sim_zmmul_bench_coremark              : ZMMUL - Benchmark CoreMark, 1 iteration, program for RV32I + Zmmul (esw/bench)
 sim_zmmul_bench_dhrystone             : ZMMUL - Benchmark Dhrystone 2.1, 100 runs, program for RV32I + Zmmul (esw/bench)
-syn_alu8                              : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits (reference of syn_alu8_zmmul / syn_alu8_m)
+syn_alu8                              : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits (reference of syn_alu8_zmmul / syn_alu8_m / syn_alu8_c)
+syn_alu8_c                            : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits and the C extension
 syn_alu8_m                            : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits and the M extension
 syn_alu8_zmmul                        : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits and Zmmul
+syn_c                                 : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with the C extension (compressed instructions)
 syn_debug                             : Synthesis (Artix-7, sky130) of WardRV_wrapper, debug unit (generics of lint_ghdl_synth_debug)
 syn_debug_max                         : Synthesis (Artix-7, sky130) of WardRV_wrapper, debug unit, maximum configuration (generics of lint_ghdl_synth_debug_max)
 syn_default                           : Synthesis (Artix-7, sky130) of WardRV_wrapper, core without debug unit (default generics)
