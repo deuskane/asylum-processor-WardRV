@@ -6,9 +6,9 @@
 -- This module handles the Instruction Fetch (IF) stage.
 -- It manages the handshake with the instruction memory and latches the
 -- incoming instruction into an Instruction Register (inst_r, inst_o). The
--- register file reads rs1 when the instruction arrives : rs1_re_o / rs1_addr_o
--- come from the instruction memory (bypass of inst_r, written at the end of
--- this cycle).
+-- register file reads rs1 (and rs2 with two read ports) when the instruction
+-- arrives : rs1_re_o / rs1_addr_o, rs2_re_o / rs2_addr_o come from the
+-- instruction memory (bypass of inst_r, written at the end of this cycle).
 --
 -- C (compressed instructions, Zca) : the memory still gives words (aligned
 -- requests), an instruction starts on any halfword. A compressed instruction
@@ -40,6 +40,10 @@
 -- 2026-12-21  1.4      mrosiere Without C : ready and rs1 from the answer of the
 --                               memory alone, as 1.2 (imem_valid_i in them
 --                               closed a combinational loop with ALU_WIDTH = 8)
+-- 2026-12-21  1.5      mrosiere rs2_re_o, rs2_addr_o : rs2 of the instruction
+--                               that arrives (register file with two read ports)
+--                               inst_in_o : the instruction that arrives (the
+--                               decoder registers its decoding)
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
@@ -69,9 +73,12 @@ entity WardRV_fsm_fetch is
     -- Status to FSM
     imem_ready_o    : out std_logic;                     -- The instruction arrives
     inst_o          : out std_logic_vector(31 downto 0); -- The instruction (instruction register, 32 bits)
+    inst_in_o       : out std_logic_vector(31 downto 0); -- The instruction that arrives (with imem_ready_o, 32 bits)
     compressed_o    : out std_logic;                     -- C : the instruction is a compressed one (2 bytes)
     rs1_re_o        : out std_logic;                     -- The instruction that arrives reads rs1
     rs1_addr_o      : out std_logic_vector(4 downto 0);  -- rs1 of the instruction that arrives
+    rs2_re_o        : out std_logic;                     -- The instruction that arrives reads rs2
+    rs2_addr_o      : out std_logic_vector(4 downto 0);  -- rs2 of the instruction that arrives
 
     -- Instruction Memory Interface (Bus)
     imem_ini_o      : out imem_ini_t;                    -- Request
@@ -99,12 +106,15 @@ begin
   end process;
 
   inst_o           <= inst_r;
+  inst_in_o        <= inst;
   imem_ready_o     <= ready;
 
   -- Bypass : rs1 of the instruction that arrives (written in inst_r at the
   -- end of the cycle)
   rs1_re_o         <= reads_rs1(inst, ZICSR) and ready;
   rs1_addr_o       <= inst(19 downto 15);
+  rs2_re_o         <= reads_rs2(inst) and ready;
+  rs2_addr_o       <= inst(24 downto 20);
 
   --------------------------------------------------------------------
   -- Without C : one read per instruction

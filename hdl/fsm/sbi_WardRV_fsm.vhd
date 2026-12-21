@@ -27,6 +27,7 @@
 --                               is accepted (one read per instruction)
 -- 2026-12-21  1.9      mrosiere Generic C (two reads for a 32-bit instruction
 --                               across two words, none from the buffer)
+-- 2026-12-21  1.10     mrosiere Generic RF_READ_PORTS
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -50,6 +51,7 @@ entity sbi_WardRV_fsm is
      C                 : boolean := false; -- C (Zca) : compressed instructions (16 bits)
      ALU_WIDTH         : positive := 32;   -- Bits computed by the ALU per cycle (8 or 32)
      SHIFT_STEP        : positive := 32;   -- Bits shifted per cycle (1, 2, 4, 8, 16 or 32 : one cycle), limited to ALU_WIDTH
+     RF_READ_PORTS     : positive := 2;    -- Register file read ports : 2, or 1 (rs2 read in a cycle of its own)
      IADDR_WIDTH       : natural := 32;
      IADDR_ALIGN_BITS  : natural := 0;  -- byte address : IADDR_WIDTH + IADDR_ALIGN_BITS <= 32
 
@@ -129,6 +131,7 @@ begin
       C                    => C,
       ALU_WIDTH            => ALU_WIDTH,
       SHIFT_STEP           => SHIFT_STEP,
+      RF_READ_PORTS        => RF_READ_PORTS,
       DEBUG_ENABLE         => DEBUG_ENABLE,
       NB_TRIGGERS          => NB_TRIGGERS,
       EBREAK_EXCEPTION     => EBREAK_EXCEPTION,

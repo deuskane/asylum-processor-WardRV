@@ -16,6 +16,7 @@ lint_ghdl_synth_ebreak_exception      : Synthesis check of WardRV_wrapper, EBREA
 lint_ghdl_synth_m                     : Synthesis check of WardRV_wrapper, core with the M extension
 lint_ghdl_synth_nozicsr               : Synthesis check of WardRV_wrapper, RV32E core without Zicsr
 lint_ghdl_synth_picosoc               : Synthesis check of WardRV_wrapper, PicoSoC (word address, ROM of 1024 words)
+lint_ghdl_synth_rf1                   : Synthesis check of WardRV_wrapper, register file with one read port
 lint_ghdl_synth_rv32e                 : Synthesis check of WardRV_wrapper, RV32E core with debug unit
 lint_ghdl_synth_shift4                : Synthesis check of WardRV_wrapper, shifts of 4 bits per cycle
 lint_ghdl_synth_zmmul                 : Synthesis check of WardRV_wrapper, core with Zmmul
@@ -94,6 +95,7 @@ sim_alu8_m_c_bench_coremark           : ALU_WIDTH 8 - M - C - Benchmark CoreMark
 sim_alu8_m_c_bench_dhrystone          : ALU_WIDTH 8 - M - C - Benchmark Dhrystone 2.1, 100 runs, program for RV32IMC (esw/bench)
 sim_alu8_misalign                     : ALU_WIDTH 8 - Misaligned address exceptions (esw/misalign)
 sim_alu8_mtip                         : ALU_WIDTH 8 - Timer interrupt (esw/mtip)
+sim_alu8_rf1_basic                    : ALU_WIDTH 8, RF_READ_PORTS 1 - Basic testcase
 sim_alu8_shift1_basic                 : ALU_WIDTH 8, SHIFT_STEP 1 - Basic testcase
 sim_alu8_zmmul                        : ALU_WIDTH 8 - Zmmul (esw/zmmul)
 sim_alu8_zmmul_act3m_mul_01           : ALU_WIDTH 8 - Zmmul - ACT3 mul-01 testcase
@@ -374,6 +376,13 @@ sim_misalign                          : Misaligned addresses - LH / LW (mcause 4
 sim_mtip                              : Timer interrupt - mtip_i masked by mie.MTIE, trap when MTIE is set (mcause 0x80000007), external interrupt first when both are pending (esw/mtip)
 sim_nozicsr_csr                       : Without Zicsr - CSR instructions, MRET and ECALL are NOPs, no interrupt (esw/nozicsr)
 sim_pkg_vote                          : Packages - vote of imem_ini_t, imem_tgt_t, dmem_ini_t and dmem_tgt_t (every bit of every field)
+sim_rf1_basic                         : RF_READ_PORTS 1 - Basic testcase
+sim_rf1_bench_coremark                : RF_READ_PORTS 1 - Benchmark CoreMark, 1 iteration (esw/bench)
+sim_rf1_bench_dhrystone               : RF_READ_PORTS 1 - Benchmark Dhrystone 2.1, 100 runs (esw/bench)
+sim_rf1_c                             : RF_READ_PORTS 1 - C extension (esw/c)
+sim_rf1_irq                           : RF_READ_PORTS 1 - Interrupt (esw/irq)
+sim_rf1_m                             : RF_READ_PORTS 1 - M extension (esw/m)
+sim_rf1_misalign                      : RF_READ_PORTS 1 - Misaligned addresses (esw/misalign)
 sim_rv32e_basic                       : RV32E - Basic testcase compiled for rv32e / ilp32e
 sim_rv32e_regfile                     : RV32E - every register holds its own value, misa (esw/regfile)
 sim_rv32i_regfile                     : RV32I - every register holds its own value, misa (esw/regfile)
@@ -401,9 +410,11 @@ syn_debug_max                         : Synthesis (sky130, ECP5) of WardRV_wrapp
 syn_default                           : Synthesis (sky130, ECP5) of WardRV_wrapper, core without debug unit (default generics)
 syn_m                                 : Synthesis (sky130, ECP5) of WardRV_wrapper, core with the M extension (multi-cycle multiplier and divider)
 syn_nozicsr                           : Synthesis (sky130, ECP5) of WardRV_wrapper, core without Zicsr
+syn_rf1                               : Synthesis (sky130, ECP5) of WardRV_wrapper, core with a register file of one read port
 syn_rv32e                             : Synthesis (sky130, ECP5) of WardRV_wrapper, RV32E core without debug unit
 syn_rv32e_nozicsr                     : Synthesis (sky130, ECP5) of WardRV_wrapper, RV32E core without Zicsr
-syn_rv32e_nozicsr_alu8                : Synthesis (sky130, ECP5) of WardRV_wrapper, RV32E core without Zicsr, ALU of 8 bits (smallest core)
+syn_rv32e_nozicsr_alu8                : Synthesis (sky130, ECP5) of WardRV_wrapper, RV32E core without Zicsr, ALU of 8 bits
+syn_rv32e_nozicsr_alu8_rf1            : Synthesis (sky130, ECP5) of WardRV_wrapper, RV32E core without Zicsr, ALU of 8 bits, register file of one read port (smallest core)
 syn_rv32e_nozicsr_shift1              : Synthesis (sky130, ECP5) of WardRV_wrapper, RV32E core without Zicsr, shifts of one bit per cycle
 syn_zmmul                             : Synthesis (sky130, ECP5) of WardRV_wrapper, core with Zmmul (multi-cycle multiplier)
 

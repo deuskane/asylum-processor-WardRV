@@ -28,6 +28,8 @@
 --                               through the ALU)
 -- 2026-12-21  1.9      mrosiere Function expand_c : the 32-bit instruction of a
 --                               compressed instruction (C : Zca)
+-- 2026-12-21  1.10     mrosiere Function reads_rs2 (the FSM reads rs2 when the
+--                               instruction arrives, or in S_RS2)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -75,6 +77,11 @@ package WardRV_decode_pkg is
   -- not a register.
   function reads_rs1(inst : std_logic_vector(31 downto 0); zicsr : boolean) return std_logic;
 
+  -- '1' when the instruction reads rs2 : branches, stores, the arithmetic and
+  -- logic instructions between registers (multiplications and divisions
+  -- included). In the others the bits 24..20 are not a register.
+  function reads_rs2(inst : std_logic_vector(31 downto 0)) return std_logic;
+
   -- '1' when the instruction is not an encoding of RV32I, Zicsr, of the
   -- privileged instructions of WardRV (ECALL, EBREAK, MRET, WFI, DRET), with
   -- zmmul or m of the multiplications (MUL, MULH, MULHSU, MULHU), with m of
@@ -110,6 +117,17 @@ package body WardRV_decode_pkg is
           return '1';
         end if;
         return '0';
+      when others =>
+        return '0';
+    end case;
+  end function;
+
+  function reads_rs2(inst : std_logic_vector(31 downto 0)) return std_logic is
+    constant opcode : bit_vector(6 downto 0) := to_bitvector(inst(6 downto 0));
+  begin
+    case opcode is
+      when OPC_BRANCH | OPC_STORE | OPC_OP =>
+        return '1';
       when others =>
         return '0';
     end case;

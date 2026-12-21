@@ -1485,6 +1485,14 @@ targets:
     parameters      :
       - ALU_WIDTH=8
 
+  #---------------------------------------
+  lint_ghdl_synth_rf1 :
+  #---------------------------------------
+    << : *lint_ghdl_synth
+    description     : Synthesis check of WardRV_wrapper, register file with one read port
+    parameters      :
+      - RF_READ_PORTS=1
+
 
   #---------------------------------------
   lint_ghdl_synth_debug_pb0 :
@@ -1669,11 +1677,30 @@ targets:
   syn_rv32e_nozicsr_alu8 :
   #---------------------------------------
     << : *syn
-    description     : Synthesis (sky130, ECP5) of WardRV_wrapper, RV32E core without Zicsr, ALU of 8 bits (smallest core)
+    description     : Synthesis (sky130, ECP5) of WardRV_wrapper, RV32E core without Zicsr, ALU of 8 bits
     parameters      :
       - RV32E=true
       - ZICSR=false
       - ALU_WIDTH=8
+
+  #---------------------------------------
+  syn_rf1 :
+  #---------------------------------------
+    << : *syn
+    description     : Synthesis (sky130, ECP5) of WardRV_wrapper, core with a register file of one read port
+    parameters      :
+      - RF_READ_PORTS=1
+
+  #---------------------------------------
+  syn_rv32e_nozicsr_alu8_rf1 :
+  #---------------------------------------
+    << : *syn
+    description     : Synthesis (sky130, ECP5) of WardRV_wrapper, RV32E core without Zicsr, ALU of 8 bits, register file of one read port (smallest core)
+    parameters      :
+      - RV32E=true
+      - ZICSR=false
+      - ALU_WIDTH=8
+      - RF_READ_PORTS=1
 
 
   #---------------------------------------
@@ -2182,6 +2209,53 @@ targets:
     description     : ALU_WIDTH 8 - C extension (esw/c)
     filesets_append : [files_sim, files_sim_c]
     parameters      : [FIRMWARE_FILE=c/c_fw.hex, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  # Register file with one read port (RF_READ_PORTS = 1) : rs2 read in S_RS2
+  sim_rf1_basic:
+    << : *sim
+    description     : RF_READ_PORTS 1 - Basic testcase
+    parameters      : [FIRMWARE_FILE=firmware.hex, RF_READ_PORTS=1, VERBOSE=false]
+
+  sim_rf1_irq:
+    << : *sim
+    description     : RF_READ_PORTS 1 - Interrupt (esw/irq)
+    filesets_append : [files_sim, files_sim_irq]
+    parameters      : [FIRMWARE_FILE=irq/irq_fw.hex, RF_READ_PORTS=1, VERBOSE=false]
+
+  sim_rf1_misalign:
+    << : *sim
+    description     : RF_READ_PORTS 1 - Misaligned addresses (esw/misalign)
+    filesets_append : [files_sim, files_sim_misalign]
+    parameters      : [FIRMWARE_FILE=misalign/misalign_fw.hex, RF_READ_PORTS=1, VERBOSE=false]
+
+  sim_rf1_m:
+    << : *sim
+    description     : RF_READ_PORTS 1 - M extension (esw/m)
+    filesets_append : [files_sim, files_sim_m]
+    parameters      : [FIRMWARE_FILE=m/m_fw.hex, M=true, RF_READ_PORTS=1, VERBOSE=false]
+
+  sim_rf1_c:
+    << : *sim
+    description     : RF_READ_PORTS 1 - C extension (esw/c)
+    filesets_append : [files_sim, files_sim_c]
+    parameters      : [FIRMWARE_FILE=c/c_fw.hex, C=true, RF_READ_PORTS=1, VERBOSE=false]
+
+  sim_alu8_rf1_basic:
+    << : *sim
+    description     : ALU_WIDTH 8, RF_READ_PORTS 1 - Basic testcase
+    parameters      : [FIRMWARE_FILE=firmware.hex, ALU_WIDTH=8, RF_READ_PORTS=1, VERBOSE=false]
+
+  sim_rf1_bench_coremark:
+    << : *sim
+    description     : RF_READ_PORTS 1 - Benchmark CoreMark, 1 iteration (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_coremark]
+    parameters      : [FIRMWARE_FILE=bench/coremark_fw.hex, TEST_ENV=BENCH, RF_READ_PORTS=1, VERBOSE=false]
+
+  sim_rf1_bench_dhrystone:
+    << : *sim
+    description     : RF_READ_PORTS 1 - Benchmark Dhrystone 2.1, 100 runs (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_dhrystone]
+    parameters      : [FIRMWARE_FILE=bench/dhrystone_fw.hex, TEST_ENV=BENCH, RF_READ_PORTS=1, VERBOSE=false]
 
   #---------------------------------------
   # Misaligned addresses : mcause 0 / 4 / 6, mepc = the instruction
@@ -4072,6 +4146,12 @@ parameters :
     description : Bits shifted per cycle (1, 2, 4, 8, 16 or 32 = one cycle), limited to ALU_WIDTH
     datatype    : int
     default     : 32
+    paramtype   : generic
+
+  RF_READ_PORTS :
+    description : Register file read ports (2 = rs1 and rs2 when the instruction arrives, 1 = rs2 in a cycle of its own)
+    datatype    : int
+    default     : 2
     paramtype   : generic
 
   ZICSR :

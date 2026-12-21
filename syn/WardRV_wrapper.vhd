@@ -26,6 +26,7 @@
 -- 2026-12-20  1.4      mrosiere Generic ZMMUL
 -- 2026-12-20  1.5      mrosiere Generic M
 -- 2026-12-21  1.6      mrosiere Generic C
+-- 2026-12-21  1.7      mrosiere Generic RF_READ_PORTS
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -47,6 +48,7 @@ entity WardRV_wrapper is
    ;C                       : boolean  := false -- C (Zca) : compressed instructions (16 bits)
    ;ALU_WIDTH               : positive := 32    -- Bits computed by the ALU per cycle (8 or 32)
    ;SHIFT_STEP              : positive := 32    -- Bits shifted per cycle (1, 2, 4, 8, 16 or 32 : one cycle), limited to ALU_WIDTH
+   ;RF_READ_PORTS           : positive := 2     -- Register file read ports : 2, or 1 (rs2 read in a cycle of its own)
     -- Debug
    ;DEBUG_ENABLE            : boolean  := false
    ;NB_TRIGGERS             : natural  := 0
@@ -142,6 +144,7 @@ begin  -- architecture rtl
     ,C                    => C
     ,ALU_WIDTH            => ALU_WIDTH
     ,SHIFT_STEP           => SHIFT_STEP
+    ,RF_READ_PORTS        => RF_READ_PORTS
     ,DEBUG_ENABLE         => DEBUG_ENABLE
     ,NB_TRIGGERS          => NB_TRIGGERS
     ,EBREAK_EXCEPTION     => EBREAK_EXCEPTION
