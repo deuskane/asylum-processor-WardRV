@@ -14,7 +14,7 @@
 -- S_FETCH_DECODE and rs2 in S_EXECUTE. Each instruction goes through
 -- S_FETCH_DECODE, S_EXECUTE, S_MEMORY (loads / stores) and S_WRITEBACK ; a
 -- multiplication / division (ZMMUL, M) is computed in S_EXECUTE by
--- WardRV_fsm_muldiv ;
+-- WardRV_fsm_muldiv, one bit per ALU operation ;
 -- S_TRAP (interrupt or exception : illegal instruction, misaligned address,
 -- environment call, breakpoint) and S_DEBUG (debug mode entry / exit) are
 -- rare.
@@ -76,6 +76,9 @@
 --                               the ALU waits)
 -- 2026-12-20  1.20     mrosiere Generic M : divisions by WardRV_fsm_muldiv,
 --                               misa.M
+-- 2026-12-20  1.21     mrosiere WardRV_fsm_muldiv drives the ALU (operation,
+--                               sources) : no adder of its own ; ALU_RSUB
+--                               with M
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -223,10 +226,17 @@ architecture behavioural of WardRV_fsm is
   signal alu_is_slt                 : std_logic;
   signal alu_sign                   : std_logic;
 
-  -- Multiplication / division (ZMMUL, M, WardRV_fsm_muldiv) : in S_EXECUTE
+  -- Multiplication / division (ZMMUL, M, WardRV_fsm_muldiv) : in S_EXECUTE,
+  -- with the ALU
   -- instead of the ALU
   signal muldiv_run                 : std_logic;
-  signal muldiv_lo                  : std_logic_vector(31 downto 0); -- Next value of alu_res_r
+  signal muldiv_alu_op              : alu_op_t;
+  signal muldiv_alu_a_lo            : std_logic;                     -- Source A : alu_res_r (ALU_SRC_A_RS1), else muldiv_src_a
+  signal muldiv_src_a               : std_logic_vector(31 downto 0); -- Source A ALU_SRC_A_MULDIV
+  signal muldiv_alu_b_rs2           : std_logic;                     -- Source B : rs2, else the immediate (0 for an R-type)
+  signal muldiv_lo_keep             : std_logic;                     -- alu_res_r kept
+  signal muldiv_lo_we               : std_logic;                     -- alu_res_r <= muldiv_lo
+  signal muldiv_lo                  : std_logic_vector(31 downto 0);
   signal muldiv_done                : std_logic;
 
   -- Control signals decoded from the current instruction
@@ -606,13 +616,19 @@ begin
       -- Execute of a branch : ALU is used as a comparator (RS1 - RS2), the
       -- target (pc + immediate) is computed in S_WRITEBACK. For a branch the
       -- decoder gives the operation of S_WRITEBACK (the default) : S_EXECUTE
-      -- replaces it.
+      -- replaces it. A multiplication / division : WardRV_fsm_muldiv drives
+      -- the ALU (source B 0 : the immediate of an R-type instruction).
       when S_EXECUTE =>
         if dec_is_branch = '1'
         then
           alu_op        <= ALU_SUB;
           alu_src_a_sel <= ALU_SRC_A_RS1;
           alu_src_b_sel <= ALU_SRC_B_RS2;
+        elsif dec_muldiv = '1'
+        then
+          alu_op        <= muldiv_alu_op;
+          alu_src_a_sel <= ALU_SRC_A_RS1 when muldiv_alu_a_lo  = '1' else ALU_SRC_A_MULDIV;
+          alu_src_b_sel <= ALU_SRC_B_RS2 when muldiv_alu_b_rs2 = '1' else ALU_SRC_B_IMM;
         end if;
 
       when others =>
@@ -630,6 +646,7 @@ begin
   --------------------------------------------------------------------
   alu_src_a <= pc_r          when alu_src_a_sel = ALU_SRC_A_PC    else 
                dec_imm_csr   when alu_src_a_sel = ALU_SRC_A_IMM_CSR else
+               muldiv_src_a  when (ZMMUL or M) and alu_src_a_sel = ALU_SRC_A_MULDIV else
                alu_res_r;  --when alu_src_a_sel = ALU_SRC_A_RS1 : rs1, read in S_FETCH_DECODE
 
   alu_src_b <= dec_imm       when alu_src_b_sel = ALU_SRC_B_IMM   else
@@ -642,9 +659,9 @@ begin
   -- shift of more than SHIFT_STEP bits (one pass of the slices per
   -- SHIFT_STEP bits) ; S_EXECUTE and S_WRITEBACK last until alu_done.
   --------------------------------------------------------------------
-  -- The slice counter wraps to 0 after alu_done ; the ALU waits during a
-  -- multiplication (S_WRITEBACK starts with the first slice)
-  alu_run        <= (state_is_execute and not dec_muldiv) or state_is_writeback;
+  -- The slice counter wraps to 0 after alu_done (S_WRITEBACK starts with
+  -- the first slice)
+  alu_run        <= state_is_execute or state_is_writeback;
   alu_is_slt     <= '1' when alu_op = ALU_SLT or alu_op = ALU_SLTU else '0';
   execute_done   <= muldiv_done when dec_muldiv = '1' else alu_done;
   execute_last   <= state_is_execute   and execute_done;
@@ -653,7 +670,8 @@ begin
   inst_alu : entity asylum.WardRV_fsm_alu
   generic map (
     ALU_WIDTH  => ALU_WIDTH,
-    SHIFT_STEP => SHIFT_STEP
+    SHIFT_STEP => SHIFT_STEP,
+    RSUB       => M
   )
   port map (
     clk_i      => clk_i,
@@ -671,10 +689,10 @@ begin
   );
 
   --------------------------------------------------------------------
-  -- Multiplication / division (ZMMUL, M) : 34 cycles of S_EXECUTE, rs1 in
-  -- alu_res_r and rs2 on the read port ; alu_res_r is the low word of the
-  -- product (the quotient), it holds the result at the end (written back as
-  -- an ALU result)
+  -- Multiplication / division (ZMMUL, M) : 32 to 35 ALU operations in
+  -- S_EXECUTE, rs1 in alu_res_r and rs2 on the read port ; alu_res_r is the
+  -- low word of the product (the quotient), it holds the result at the end
+  -- (written back as an ALU result)
   --------------------------------------------------------------------
   gen_zmmul : if ZMMUL or M
   generate
@@ -682,25 +700,42 @@ begin
 
     inst_muldiv : entity asylum.WardRV_fsm_muldiv
     generic map (
-      DIV      => M
+      ALU_WIDTH      => ALU_WIDTH,
+      DIV            => M
     )
     port map (
-      clk_i    => clk_i,
-      arst_b_i => arst_b_i,
-      run_i    => muldiv_run,
-      op_i     => dec_muldiv_op,
-      lo_i     => alu_res_r,
-      rs2_i    => rs_val,
-      lo_o     => muldiv_lo,
-      done_o   => muldiv_done
+      clk_i          => clk_i,
+      arst_b_i       => arst_b_i,
+      run_i          => muldiv_run,
+      op_i           => dec_muldiv_op,
+      lo_i           => alu_res_r,
+      rs2_i          => rs_val,
+      alu_op_o       => muldiv_alu_op,
+      alu_a_lo_o     => muldiv_alu_a_lo,
+      alu_src_a_o    => muldiv_src_a,
+      alu_b_rs2_o    => muldiv_alu_b_rs2,
+      alu_res_i      => alu_res,
+      alu_slice_en_i => alu_slice_en,
+      alu_done_i     => alu_done,
+      alu_carry_i    => alu_carry,
+      lo_keep_o      => muldiv_lo_keep,
+      lo_we_o        => muldiv_lo_we,
+      lo_o           => muldiv_lo,
+      done_o         => muldiv_done
     );
   end generate gen_zmmul;
 
   gen_zmmul_b : if not (ZMMUL or M)
   generate
-    muldiv_run  <= '0';
-    muldiv_lo   <= (others => '0');
-    muldiv_done <= '0';
+    muldiv_run       <= '0';
+    muldiv_alu_op    <= ALU_ADD;
+    muldiv_alu_a_lo  <= '0';
+    muldiv_src_a     <= (others => '0');
+    muldiv_alu_b_rs2 <= '0';
+    muldiv_lo_keep   <= '0';
+    muldiv_lo_we     <= '0';
+    muldiv_lo        <= (others => '0');
+    muldiv_done      <= '0';
   end generate gen_zmmul_b;
 
   -- alu_res_r holds rs1 from S_FETCH_DECODE to S_EXECUTE (source A of the ALU),
@@ -709,7 +744,9 @@ begin
   -- target until S_WRITEBACK. Each cycle writes its slice (a shift of
   -- several passes : the source of the next pass) ; SLT / SLTU : the
   -- comparison is known with the last (high) slice, its result goes to bit 0.
-  alu_res_r_we <= inst_ready or state_is_execute;
+  -- A multiplication / division : kept during a step (written shifted at its
+  -- end), written by the ALU in its setup and result phases.
+  alu_res_r_we <= inst_ready or (state_is_execute and not (muldiv_run and muldiv_lo_keep));
   process(clk_i, arst_b_i)
   begin
     if arst_b_i = '0' then
@@ -721,7 +758,7 @@ begin
         if state_is_fetch_decode = '1'
         then
           alu_res_r <= rs_val;  -- rs1
-        elsif muldiv_run = '1'
+        elsif muldiv_run = '1' and muldiv_lo_we = '1'
         then
           alu_res_r <= muldiv_lo;
         elsif NB_SLICES > 1 and alu_is_slt = '1' and alu_done = '1'

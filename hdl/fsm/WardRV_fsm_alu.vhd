@@ -17,6 +17,8 @@
 -- operation. The sources must stay the same during an operation (except
 -- the slices already computed : each slice is read once). With ALU_WIDTH =
 -- SHIFT_STEP = 32 the ALU has no register : one cycle, done_o is always '1'.
+-- With RSUB, ALU_RSUB (src_b - src_a) gives the negations of the divisions
+-- (WardRV_fsm_muldiv) : src_a inverted instead of src_b.
 -------------------------------------------------------------------------------
 -- Copyright (c) 2026
 -------------------------------------------------------------------------------
@@ -39,13 +41,15 @@
 --                               be_o : slice enable of res_o
 -- 2026-12-19  1.7      mrosiere be_o renamed slice_en_o ; comments (run_i,
 --                               link, shifter)
+-- 2026-12-20  1.8      mrosiere Generic RSUB : ALU_RSUB (src_b - src_a)
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
 
 package WardRV_fsm_alu_pkg is
-  -- ALU_CLR : bit clear, res = src_b and not src_a (CSRRC / CSRRCI)
-  type alu_op_t is (ALU_ADD, ALU_SUB,ALU_SLL, ALU_SLT, ALU_SLTU, ALU_XOR, ALU_SRL, ALU_SRA, ALU_OR, ALU_AND, ALU_CLR);
+  -- ALU_CLR  : bit clear, res = src_b and not src_a (CSRRC / CSRRCI)
+  -- ALU_RSUB : reverse subtraction, res = src_b - src_a (generic RSUB)
+  type alu_op_t is (ALU_ADD, ALU_SUB,ALU_SLL, ALU_SLT, ALU_SLTU, ALU_XOR, ALU_SRL, ALU_SRA, ALU_OR, ALU_AND, ALU_CLR, ALU_RSUB);
 end package WardRV_fsm_alu_pkg;
 
 library ieee;
@@ -60,7 +64,8 @@ use     asylum.math_pkg.all;
 entity WardRV_fsm_alu is
   generic (
     ALU_WIDTH  : positive := 32;                                -- Bits computed per cycle (8 or 32)
-    SHIFT_STEP : positive := 32                                 -- Largest shift of a pass (1, 2, 4, 8, 16 or 32), limited to ALU_WIDTH
+    SHIFT_STEP : positive := 32;                                -- Largest shift of a pass (1, 2, 4, 8, 16 or 32), limited to ALU_WIDTH
+    RSUB       : boolean  := false                              -- ALU_RSUB (src_b - src_a)
   );
   port (
     clk_i      : in  std_logic;                                 -- Clock
@@ -129,8 +134,9 @@ architecture behavioural of WardRV_fsm_alu is
   signal shamt      : std_logic_vector(shamt_width-1 downto 0); -- Shift amount of this pass
   signal busy       : std_logic;                            -- The shift needs another pass
 
-  -- One adder for ADD, SUB, SLT and SLTU : src_a - src_b = src_a + not src_b + 1
-  signal sub        : std_logic;                            -- '1' : subtraction
+  -- One adder for ADD, SUB, SLT, SLTU (and RSUB) : src_a - src_b = src_a + not src_b + 1
+  signal sub        : std_logic;                            -- '1' : subtraction (src_b inverted)
+  signal inv_a      : std_logic;                            -- '1' : reverse subtraction (src_a inverted)
   signal cin        : std_logic;
   signal sum        : unsigned(W downto 0);                 -- bit W : carry out
   signal lt_u       : std_logic;                            -- unsigned src_a < src_b
@@ -247,9 +253,10 @@ begin
   --------------------------------------------------------------------
   -- One slice : the adder, the shifter and the logic operations
   --------------------------------------------------------------------
-  sub  <= '0' when op_i = ALU_ADD else '1';
-  cin  <= sub when first = '1' else cout_r;
-  sum  <= unsigned('0' & a) + unsigned('0' & (b xor sub)) + cin;
+  inv_a <= '1' when RSUB and op_i = ALU_RSUB else '0';
+  sub   <= '0' when op_i = ALU_ADD or inv_a = '1' else '1';
+  cin   <= (sub or inv_a) when first = '1' else cout_r;
+  sum   <= unsigned('0' & (a xor inv_a)) + unsigned('0' & (b xor sub)) + cin;
 
   -- No carry out of the subtraction : borrow, unsigned less-than
   lt_u <= not sum(W);
@@ -281,7 +288,8 @@ begin
 
     case op_i is
       when ALU_ADD |
-           ALU_SUB    => res    <= std_logic_vector(sum(W-1 downto 0));
+           ALU_SUB  |
+           ALU_RSUB   => res    <= std_logic_vector(sum(W-1 downto 0));
       when ALU_SLT    => res(0) <= lt_s;
       when ALU_SLTU   => res(0) <= lt_u;
       when ALU_SLL    => res    <= reverse_bits(shifted(W-1 downto 0));

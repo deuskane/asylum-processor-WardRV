@@ -23,6 +23,7 @@
 --                               Zicsr and the privileged instructions
 -- 2026-12-20  1.5      mrosiere is_illegal : the multiplications with Zmmul
 -- 2026-12-20  1.6      mrosiere is_illegal : the divisions with M
+-- 2026-12-20  1.7      mrosiere ALU_SRC_A_MULDIV : source A from WardRV_fsm_muldiv
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -39,6 +40,7 @@ package WardRV_decode_pkg is
   constant ALU_SRC_A_RS1     : std_logic_vector(1 downto 0):= "00";
   constant ALU_SRC_A_PC      : std_logic_vector(1 downto 0):= "01";
   constant ALU_SRC_A_IMM_CSR : std_logic_vector(1 downto 0):= "10";
+  constant ALU_SRC_A_MULDIV  : std_logic_vector(1 downto 0):= "11"; -- acc of WardRV_fsm_muldiv (selected by the FSM, not by the decoder)
 
   -- ALU Source B Selection
   subtype alu_src_b_sel_t is std_logic_vector(1 downto 0);
