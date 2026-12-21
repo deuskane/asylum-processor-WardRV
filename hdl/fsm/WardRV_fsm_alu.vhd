@@ -50,6 +50,9 @@
 -- 2026-12-21  1.10     mrosiere Result multiplexer in two stages : the operations
 --                               that are not a sum (res_other, attribute keep),
 --                               then the sum, which arrives last
+-- 2026-12-21  1.14     mrosiere cmp_signed_i : carry_o is the signed comparison
+--                               (most significant bits of the operands inverted
+--                               in front of the adder) ; sign_o removed
 -- 2026-12-21  1.13     mrosiere src_shift_i : the operand of a shift, a
 --                               register (not behind the multiplexer of
 --                               source A)
@@ -92,6 +95,7 @@ entity WardRV_fsm_alu is
     -- Operation
     run_i      : in  std_logic;                                 -- '1' : computing (slice counter back to 0 after done_o), '0' : idle
     op_i       : in  alu_op_t;                                  -- Operation
+    cmp_signed_i : in  std_logic;                               -- '1' : carry_o is the signed comparison (the most significant bits of the operands are inverted in front of the adder : src_a < src_b signed = unsigned with these bits inverted)
     sub_i      : in  std_logic;                                 -- '1' : subtraction (src_b inverted) : every operation but ALU_ADD and ALU_RSUB (not decoded from op_i : before the adder)
     src_a_i    : in  std_logic_vector(31 downto 0);             -- Operand A (a shift of several passes : the result of the previous pass)
     src_b_i    : in  std_logic_vector(31 downto 0);             -- Operand B (a shift : the amount in src_b_i(4:0))
@@ -105,8 +109,7 @@ entity WardRV_fsm_alu is
     -- Flags of the whole operation, valid with done_o
     equal_o    : out std_logic;                                 -- src_a = src_b (BEQ / BNE)
     sum_low_o  : out std_logic_vector(1 downto 0);              -- Bits 1..0 of the sum (of the slice), before the result multiplexer
-    sign_o     : out std_logic;                                 -- signed   (src_a < src_b), every op but ALU_ADD
-    carry_o    : out std_logic                                  -- unsigned (src_a < src_b) (borrow), every op but ALU_ADD
+    carry_o    : out std_logic                                  -- src_a < src_b (borrow) : unsigned, or signed with cmp_signed_i ; every op but ALU_ADD
   );
 end entity WardRV_fsm_alu;
 
@@ -161,8 +164,9 @@ architecture behavioural of WardRV_fsm_alu is
   signal inv_a      : std_logic;                            -- '1' : reverse subtraction (src_a inverted)
   signal cin        : std_logic;
   signal sum        : unsigned(W downto 0);                 -- bit W : carry out
-  signal lt_u       : std_logic;                            -- unsigned src_a < src_b
-  signal lt_s       : std_logic;                            -- signed   src_a < src_b
+  signal a_add      : std_logic_vector(W-1 downto 0);       -- Operands of the adder
+  signal b_add      : std_logic_vector(W-1 downto 0);
+  signal lt_u       : std_logic;                            -- src_a < src_b (unsigned, or signed with cmp_signed_i)
   -- One shifter for SLL, SRL and SRA
   signal fill       : std_logic;                            -- Bit shifted in : src_a(31) for SRA, else '0'
   signal link       : std_logic_vector(L-1 downto 0);       -- Bits shifted in
@@ -290,13 +294,23 @@ begin
   inv_a <= '1' when RSUB and op_i = ALU_RSUB else '0';
   sub   <= sub_i;
   cin   <= (sub or inv_a) when first = '1' else cout_r;
-  sum   <= unsigned('0' & (a xor inv_a)) + unsigned('0' & (b xor sub)) + cin;
+  -- Operands of the adder. A signed comparison is the unsigned one with the
+  -- most significant bits of both operands inverted (last slice) : the sum
+  -- keeps its bits (the two inversions cancel), only the carry changes, so
+  -- one flag (carry_o) gives both comparisons, right after the carry.
+  process(all)
+  begin
+    a_add      <= a xor inv_a;
+    b_add      <= b xor sub;
+    if cmp_signed_i = '1' and last = '1' then
+      a_add(W-1) <= not (a(W-1) xor inv_a);
+      b_add(W-1) <= not (b(W-1) xor sub);
+    end if;
+  end process;
+  sum   <= unsigned('0' & a_add) + unsigned('0' & b_add) + cin;
 
   -- No carry out of the subtraction : borrow, unsigned less-than
   lt_u <= not sum(W);
-  -- Signed less-than : the sign of src_a when the signs differ (the
-  -- difference may overflow), else the sign of the difference
-  lt_s <= a(W-1) when a(W-1) /= b(W-1) else sum(W-1);
 
   -- One shifter, an arithmetic right shift of link & a :
   -- * SRL / SRA : link holds the bits of the slice above ; above src_a(31),
@@ -346,7 +360,6 @@ begin
   end process;
   done_o  <= last and not busy;
   equal_o  <= equal_all;
-  sign_o  <= lt_s;
   carry_o <= lt_u;
 
 end architecture behavioural;

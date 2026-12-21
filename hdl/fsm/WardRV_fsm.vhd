@@ -158,6 +158,10 @@
 -- 2026-12-21  1.32     mrosiere S_CSR : a CSR instruction or MRET reads its CSR
 --                               in a cycle of its own, from the registered
 --                               decoder (was when the instruction arrives)
+-- 2026-12-21  1.38     mrosiere One comparison flag from the ALU (alu_carry :
+--                               signed when the decoder asks for it,
+--                               cmp_signed_i) : a branch or SLT / SLTU is
+--                               decided right after the carry
 -- 2026-12-21  1.37     mrosiere C : pc + 2 without the adder (same word : bit 1
 --                               set ; next word : pc + 4 with bit 1 cleared) :
 --                               the ALU always adds 4, the flag of the
@@ -358,7 +362,6 @@ architecture behavioural of WardRV_fsm is
   signal alu_done                   : std_logic;  -- Last cycle of the operation
   signal alu_carry                  : std_logic;
   signal alu_equal                   : std_logic;
-  signal alu_sign                   : std_logic;
 
   -- Multiplication / division (ZMMUL, M, WardRV_fsm_muldiv) : in S_EXECUTE,
   -- with the ALU
@@ -911,6 +914,7 @@ begin
     run_i      => alu_run,
     op_i       => alu_op,
     sub_i      => alu_sub,
+    cmp_signed_i => dec_branch_use_flag_sign,
     src_a_i    => alu_src_a,
     src_shift_i=> alu_res_r,
     src_b_i    => alu_src_b,
@@ -919,7 +923,6 @@ begin
     done_o     => alu_done,
     equal_o    => alu_equal,
     sum_low_o  => alu_sum_low,
-    sign_o     => alu_sign,
     carry_o    => alu_carry
   );
 
@@ -1151,11 +1154,11 @@ begin
   -- sequential execution, branches, and jumps.
   --------------------------------------------------------------------
 
-  -- Evaluate if a branch should be taken based on ALU flags (equal, carry, sign)
+  -- Evaluate if a branch should be taken based on ALU flags (equal, carry : the
+  -- comparison, signed or unsigned as the decoder asks, cmp_signed_i)
   -- and the decoded branch condition from the instruction.
-  branch_taken <= '1' when(((alu_equal  and dec_branch_use_flag_equal ) or
-                            (alu_carry and dec_branch_use_flag_carry ) or
-                            (alu_sign  and dec_branch_use_flag_sign  )) = dec_branch_flag_is_set)                
+  branch_taken <= '1' when(((alu_equal and  dec_branch_use_flag_equal) or
+                            (alu_carry and (dec_branch_use_flag_carry or dec_branch_use_flag_sign))) = dec_branch_flag_is_set)
                    else '0';
   -- Next PC Mux: jump target (S_EXECUTE : JAL, JALR, MRET with 0 + mepc), or
   -- the result of S_WRITEBACK : pc + 4 (pc + 2), or the target of a taken
