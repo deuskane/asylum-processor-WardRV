@@ -158,6 +158,10 @@
 -- 2026-12-21  1.32     mrosiere S_CSR : a CSR instruction or MRET reads its CSR
 --                               in a cycle of its own, from the registered
 --                               decoder (was when the instruction arrives)
+-- 2026-12-21  1.37     mrosiere C : pc + 2 without the adder (same word : bit 1
+--                               set ; next word : pc + 4 with bit 1 cleared) :
+--                               the ALU always adds 4, the flag of the
+--                               compressed instruction selects after the adder
 -- 2026-12-21  1.36     mrosiere A branch always goes through S_BRANCH (was a
 --                               taken branch only) : the next state of S_EXECUTE
 --                               does not depend on the carry of the ALU ; one
@@ -240,7 +244,6 @@ end entity WardRV_fsm;
 
 architecture behavioural of WardRV_fsm is
   constant C_IMM_4   : std_logic_vector(31 downto 0) := (2 => '1', others => '0');
-  constant C_IMM_2   : std_logic_vector(31 downto 0) := (1 => '1', others => '0');
   -- Bits of an instruction address : IALIGN = 32 (bits 1..0 = 0), with C
   -- IALIGN = 16 (bit 0 = 0)
   constant PC_MASK   : std_logic_vector(31 downto 0) := mux2(C, x"FFFFFFFE", x"FFFFFFFC");
@@ -302,7 +305,8 @@ architecture behavioural of WardRV_fsm is
   -- instruction that arrives)
   signal inst                       : std_logic_vector(31 downto 0);
   signal inst_compressed            : std_logic; -- C : the instruction is a compressed one (pc + 2)
-  signal pc_step                    : std_logic_vector(31 downto 0); -- 4, or 2 after a compressed instruction
+  signal pc_seq_compressed          : std_logic; -- C : pc + 2 (the instruction is a compressed one)
+  signal pc_seq_same_word           : std_logic; -- C : pc + 2 is in the word of the pc
   signal pc_seq_next_r              : std_logic_vector(31 downto 0); -- ALU_WIDTH = 32 : pc + 4 (pc + 2), computed in S_FETCH_DECODE
   signal fetch_compressed_in        : std_logic;                     -- C : the instruction that arrives is a compressed one
   signal pc_is_seq_next                : std_logic; -- C : the next pc follows the instruction (S_WRITEBACK : pc + 2 / pc + 4)
@@ -874,13 +878,8 @@ begin
                muldiv_src_a  when (ZMMUL or M) and alu_src_a_sel = ALU_SRC_A_MULDIV else
                alu_res_r;  --when alu_src_a_sel = ALU_SRC_A_RS1 : rs1, read in S_FETCH_DECODE
 
-  -- pc + 4 in S_WRITEBACK, pc + 2 after a compressed instruction (C)
-  pc_step   <= C_IMM_2 when C and ((state_is_fetch_decode = '1' and fetch_compressed_in = '1') or
-                                 (state_is_fetch_decode = '0' and inst_compressed     = '1')) else
-               C_IMM_4;
-
   alu_src_b <= dec_imm       when alu_src_b_sel = ALU_SRC_B_IMM   else
-               pc_step       when alu_src_b_sel = ALU_SRC_B_IMM_4 else
+               C_IMM_4       when alu_src_b_sel = ALU_SRC_B_IMM_4 else -- pc + 4
                rs2_r;      --when alu_src_b_sel = ALU_SRC_B_RS2, or ALU_SRC_B_CSR (value of the CSR in rs2_r)
                
   --------------------------------------------------------------------
@@ -1166,11 +1165,21 @@ begin
                   pc_seq_next_r;
   pc_link      <= pc_seq_next_r;
 
-  -- pc + 4 (pc + 2 when the instruction that arrives is a compressed one) by
-  -- the ALU, which computes nothing else then : when the instruction arrives
-  -- (S_FETCH_DECODE), and with ALU_WIDTH = 8 its other slices in S_PC_SEQ.
-  -- The next pc of S_WRITEBACK and the link of JAL / JALR come from this
-  -- register.
+  -- pc + 4 by the ALU, which computes nothing else then : when the
+  -- instruction arrives (S_FETCH_DECODE), and with ALU_WIDTH = 8 its other
+  -- slices in S_PC_SEQ. The next pc of S_WRITEBACK and the link of JAL / JALR
+  -- come from this register.
+  -- C : pc + 2 of a compressed instruction needs no other addition :
+  --   * on a low half  (pc(1) = 0) : the same word, bit 1 set
+  --   * on an upper half (pc(1) = 1) : the next word, pc + 4 with bit 1 cleared
+  -- bit 1 is pc(1) xor compressed in both cases (and for pc + 4). The flag of
+  -- the compressed instruction, known late (it comes from the instruction
+  -- that arrives), selects after the adder, not in front of it.
+  pc_seq_compressed <= '0'                 when not C                       else
+                       fetch_compressed_in when state_is_fetch_decode = '1' else
+                       inst_compressed;
+  pc_seq_same_word  <= pc_seq_compressed and not pc_r(1);
+
   process(clk_i, arst_b_i)
   begin
     if arst_b_i = '0' then
@@ -1179,7 +1188,14 @@ begin
       if inst_ready = '1' or state_is_pc_seq = '1' then
         for i in 0 to NB_SLICES-1 loop
           if alu_slice_en(i) = '1' then
-            pc_seq_next_r(ALU_WIDTH*i+ALU_WIDTH-1 downto ALU_WIDTH*i) <= alu_res;
+            if pc_seq_same_word = '1' then
+              pc_seq_next_r(ALU_WIDTH*i+ALU_WIDTH-1 downto ALU_WIDTH*i) <= pc_r(ALU_WIDTH*i+ALU_WIDTH-1 downto ALU_WIDTH*i);
+            else
+              pc_seq_next_r(ALU_WIDTH*i+ALU_WIDTH-1 downto ALU_WIDTH*i) <= alu_res;
+            end if;
+            if i = 0 then
+              pc_seq_next_r(1) <= pc_r(1) xor pc_seq_compressed;
+            end if;
           end if;
         end loop;
       end if;
