@@ -50,6 +50,9 @@
 -- 2026-12-21  1.10     mrosiere Result multiplexer in two stages : the operations
 --                               that are not a sum (res_other, attribute keep),
 --                               then the sum, which arrives last
+-- 2026-12-21  1.13     mrosiere src_shift_i : the operand of a shift, a
+--                               register (not behind the multiplexer of
+--                               source A)
 -- 2026-12-21  1.12     mrosiere ALU_SLT, ALU_SLTU removed : a comparison is
 --                               ALU_SUB and its flag (sign_o, carry_o), as for a
 --                               branch : the carry does not cross the result
@@ -92,6 +95,7 @@ entity WardRV_fsm_alu is
     sub_i      : in  std_logic;                                 -- '1' : subtraction (src_b inverted) : every operation but ALU_ADD and ALU_RSUB (not decoded from op_i : before the adder)
     src_a_i    : in  std_logic_vector(31 downto 0);             -- Operand A (a shift of several passes : the result of the previous pass)
     src_b_i    : in  std_logic_vector(31 downto 0);             -- Operand B (a shift : the amount in src_b_i(4:0))
+    src_shift_i: in  std_logic_vector(31 downto 0);                 -- Operand of a shift : rs1, then the result of the previous pass (alu_res_r, not behind the multiplexer of source A)
 
     -- Result : one slice per cycle
     res_o      : out std_logic_vector(ALU_WIDTH-1 downto 0);    -- One slice of the result
@@ -140,6 +144,7 @@ architecture behavioural of WardRV_fsm_alu is
   signal last       : std_logic;                            -- Last slice of a pass
   signal a          : std_logic_vector(W-1 downto 0);       -- The slices of src_a_i and src_b_i
   signal b          : std_logic_vector(W-1 downto 0);
+  signal sh         : std_logic_vector(W-1 downto 0);       -- The slice of src_shift_i
   signal cout_r     : std_logic;                            -- Carry of the previous slice
   signal link_out   : std_logic_vector(STEP-1 downto 0);    -- Bits that leave this slice
   signal link_r     : std_logic_vector(STEP-1 downto 0);    -- Bits that left the previous slice
@@ -194,12 +199,14 @@ begin
 
   process(all)
   begin
-    a <= src_a_i(W-1 downto 0);
-    b <= src_b_i(W-1 downto 0);
+    a  <= src_a_i(W-1 downto 0);
+    b  <= src_b_i(W-1 downto 0);
+    sh <= src_shift_i(W-1 downto 0);
     for i in 0 to NB_SLICES-1 loop
       if i = slice_idx then
-        a <= src_a_i(W*i+W-1 downto W*i);
-        b <= src_b_i(W*i+W-1 downto W*i);
+        a  <= src_a_i(W*i+W-1 downto W*i);
+        b  <= src_b_i(W*i+W-1 downto W*i);
+        sh <= src_shift_i(W*i+W-1 downto W*i);
       end if;
     end loop;
   end process;
@@ -299,15 +306,15 @@ begin
   -- * With one slice, link is one bit : the arithmetic shift copies it into
   --   the vacated bits (the sign extension of SRA). With slices, a pass
   --   shifts by STEP = L bits at most : only the bits of link enter.
-  fill       <= a(W-1) when op_i = ALU_SRA else '0';
+  fill       <= sh(W-1) when op_i = ALU_SRA else '0';
   link       <= (others => fill) when first = '1' else link_r(L-1 downto 0);  -- One slice : always the first
   link_in    <= reverse_bits(link) when op_i = ALU_SLL else link;
-  shift_in   <= reverse_bits(a)    when op_i = ALU_SLL else a;
+  shift_in   <= reverse_bits(sh)   when op_i = ALU_SLL else sh;
   shift_word <= link_in & shift_in;
   shifted    <= std_logic_vector(shift_right(signed(shift_word), to_integer(unsigned(shamt))));
 
   -- To the next slice : the bits that leave this slice
-  link_out   <= a(W-1 downto W-STEP) when op_i = ALU_SLL else a(STEP-1 downto 0);
+  link_out   <= sh(W-1 downto W-STEP) when op_i = ALU_SLL else sh(STEP-1 downto 0);
 
   process(all)
   begin

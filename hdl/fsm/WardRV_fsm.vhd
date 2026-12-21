@@ -156,6 +156,9 @@
 -- 2026-12-21  1.32     mrosiere S_CSR : a CSR instruction or MRET reads its CSR
 --                               in a cycle of its own, from the registered
 --                               decoder (was when the instruction arrives)
+-- 2026-12-21  1.35     mrosiere The shifter of the ALU reads alu_res_r (rs1, then
+--                               the result of the previous pass), not the
+--                               source A behind its multiplexer
 -- 2026-12-21  1.34     mrosiere SLT, SLTU, SLTI, SLTIU : the comparison of a
 --                               branch, its result (branch_taken_r) written to
 --                               rd : the carry does not cross the result
@@ -904,6 +907,7 @@ begin
     op_i       => alu_op,
     sub_i      => alu_sub,
     src_a_i    => alu_src_a,
+    src_shift_i=> alu_res_r,
     src_b_i    => alu_src_b,
     res_o      => alu_res,
     slice_en_o => alu_slice_en,
@@ -1387,11 +1391,6 @@ begin
       -- test dbg_pc_we), and in S_DEBUG after an exception in debug mode
       assert dbg_pc_we /= '1' or state_is_reset = '1' or execute_last = '1' or writeback_last = '1' or state_is_trap = '1' or state_r = S_DEBUG
         report "WardRV_fsm : debug mode entry / exit (dbg_pc_we) in an unexpected state"
-        severity failure;
-      -- A shift of several passes reads the result of its previous pass in
-      -- alu_res_r : its source A must be rs1 (alu_res_r)
-      assert not (state_is_execute = '1' and (alu_op = ALU_SLL or alu_op = ALU_SRL or alu_op = ALU_SRA) and alu_src_a_sel /= ALU_SRC_A_RS1)
-        report "WardRV_fsm : a shift must have rs1 (alu_res_r) as source A"
         severity failure;
     end if;
   end process;
