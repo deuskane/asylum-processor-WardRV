@@ -25,6 +25,7 @@
 -- 2026-12-19  1.6      mrosiere csr_valid_o : the address is a CSR of the
 --                               machine mode ; mstatush, mvendorid, marchid,
 --                               mimpid and mconfigptr read 0
+-- 2026-12-20  1.7      mrosiere misa : extension M (generic M)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -39,7 +40,8 @@ use     asylum.WardRV_decode_pkg.all;
 entity WardRV_fsm_csr is
   generic (
     HARTID     : std_logic_vector(31 downto 0) := (others => '0');
-    RV32E      : boolean                       := false
+    RV32E      : boolean                       := false;
+    M          : boolean                       := false   -- misa : M extension
   );
   port (
     clk_i               : in  std_logic;
@@ -78,13 +80,15 @@ architecture behavioural of WardRV_fsm_csr is
 
   -- Register Storage (Machine Mode Subset) : only the implemented bits, the
   -- other bits of each CSR read as 0 and ignore writes
-  --   misa    : read-only, MXL (31:30) = 1 (32 bits), extension I (8) or E (4)
+  --   misa    : read-only, MXL (31:30) = 1 (32 bits), extension I (8) or E (4),
+  --             M (12) with the generic M (Zmmul has no bit)
   --   mstatus : MIE (3), MPIE (7), MPP (12:11) read-only 3 (machine mode only)
   --   mie     : MEIE (11), MTIE (7)
   --   mip     : MEIP (11), MTIP (7), read-only (the inputs meip_i, mtip_i)
   --   mcause  : Interrupt (31) and Exception Code (4:0, WLRL : 0 to 31)
   --   mtval   : read-only zero (no trap writes a non-zero value)
-  constant MISA         : std_logic_vector(31 downto 0) := mux2(RV32E, x"40000010", x"40000100");
+  constant MISA         : std_logic_vector(31 downto 0) := mux2(RV32E, x"40000010", x"40000100") or
+                                                           mux2(M,     x"00001000", x"00000000");
   signal mhartid_r      : std_logic_vector(31 downto 0) := HARTID;
   signal mstatus_mie_r  : std_logic;
   signal mstatus_mpie_r : std_logic;

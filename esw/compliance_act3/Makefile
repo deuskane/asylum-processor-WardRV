@@ -12,12 +12,17 @@
 # RV32E suite (16 registers) : the same targets with BASE=rv32e. Its programs
 # are sparse files (../bin2hex_sparse.py) without .lst : small, and jal-01 (jumps
 # of 1 MB, 15 MB of filler) runs in the testbench
+#
+# M extension suite (generics ZMMUL / M) : the same targets with EXT=m (RV32I
+# base, the multiplications and divisions of rv32i_m/M, benchs_m)
 
 # -----------------------------------------------------------------------------
 # Configuration
 # -----------------------------------------------------------------------------
 # Base of the DUT : rv32i, or rv32e (generic RV32E)
 BASE              ?= rv32i
+# Extension suite instead of the base suite : empty, or m (M extension)
+EXT               ?=
 
 WS_DIR             = riscv-compliance-ws
 
@@ -48,7 +53,14 @@ OBJCOPY      = $(RISCV_PREFIX)objcopy
 OBJDUMP      = $(RISCV_PREFIX)objdump
 
 # Path to the tests source code
-ifeq ($(BASE),rv32e)
+ifeq ($(EXT),m)
+TEST_DIR     = $(ARCH_TEST_DIR)/riscv-test-suite/rv32i_m/M/src
+BUILD_DIR    = build-m
+BENCH_DIR    = benchs_m
+LINK_LD      = $(CONFIG_DIR)/link.ld
+MARCH        = rv32im
+MABI         = ilp32
+else ifeq ($(BASE),rv32e)
 TEST_DIR     = $(ARCH_TEST_DIR)/riscv-test-suite/rv32e_m/E/src
 BUILD_DIR    = build-rv32e
 BENCH_DIR    = benchs_rv32e
@@ -119,6 +131,9 @@ OBJDUMP_FLAGS = -D -S
 SAIL_FLAGS    = --rv32 --config-override $(CONFIG_DIR)/sail_rv32i.json
 ifeq ($(BASE),rv32e)
 SAIL_FLAGS   += --config-override $(CONFIG_DIR)/sail_rv32e.json
+endif
+ifeq ($(EXT),m)
+SAIL_FLAGS   += --config-override $(CONFIG_DIR)/sail_m.json
 endif
 SAIL_FLAGS   += --signature-granularity 4
 

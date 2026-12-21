@@ -12,10 +12,12 @@ lint_ghdl_synth_debug_sba             : Synthesis check of WardRV_wrapper, debug
 lint_ghdl_synth_debug_trig2           : Synthesis check of WardRV_wrapper, debug unit, 2 triggers
 lint_ghdl_synth_default               : Synthesis check of WardRV_wrapper, word address on 32 bits (default generics)
 lint_ghdl_synth_ebreak_exception      : Synthesis check of WardRV_wrapper, EBREAK_EXCEPTION without debug unit
+lint_ghdl_synth_m                     : Synthesis check of WardRV_wrapper, core with the M extension
 lint_ghdl_synth_nozicsr               : Synthesis check of WardRV_wrapper, RV32E core without Zicsr
 lint_ghdl_synth_picosoc               : Synthesis check of WardRV_wrapper, PicoSoC (word address, ROM of 1024 words)
 lint_ghdl_synth_rv32e                 : Synthesis check of WardRV_wrapper, RV32E core with debug unit
 lint_ghdl_synth_shift4                : Synthesis check of WardRV_wrapper, shifts of 4 bits per cycle
+lint_ghdl_synth_zmmul                 : Synthesis check of WardRV_wrapper, core with Zmmul
 sim                                   : default rule to sim (DON'T RUN)
 sim_alu8_act4_i_add_00                : ALU_WIDTH 8 - ACT4 I-add-00 testcase
 sim_alu8_act4_i_auipc_00              : ALU_WIDTH 8 - ACT4 I-auipc-00 testcase
@@ -44,9 +46,27 @@ sim_alu8_bench_dhrystone              : ALU_WIDTH 8 - Benchmark Dhrystone 2.1, 1
 sim_alu8_ecall                        : ALU_WIDTH 8 - Environment call exception (esw/ecall)
 sim_alu8_illegal                      : ALU_WIDTH 8 - Illegal instruction exception (esw/illegal)
 sim_alu8_irq                          : ALU_WIDTH 8 - Interrupt (esw/irq)
+sim_alu8_m                            : ALU_WIDTH 8 - M extension (esw/m)
+sim_alu8_m_act3m_div_01               : ALU_WIDTH 8 - M - ACT3 div-01 testcase
+sim_alu8_m_act3m_divu_01              : ALU_WIDTH 8 - M - ACT3 divu-01 testcase
+sim_alu8_m_act3m_mul_01               : ALU_WIDTH 8 - M - ACT3 mul-01 testcase
+sim_alu8_m_act3m_mulh_01              : ALU_WIDTH 8 - M - ACT3 mulh-01 testcase
+sim_alu8_m_act3m_mulhsu_01            : ALU_WIDTH 8 - M - ACT3 mulhsu-01 testcase
+sim_alu8_m_act3m_mulhu_01             : ALU_WIDTH 8 - M - ACT3 mulhu-01 testcase
+sim_alu8_m_act3m_rem_01               : ALU_WIDTH 8 - M - ACT3 rem-01 testcase
+sim_alu8_m_act3m_remu_01              : ALU_WIDTH 8 - M - ACT3 remu-01 testcase
+sim_alu8_m_bench_coremark             : ALU_WIDTH 8 - M - Benchmark CoreMark, 1 iteration, program for RV32IM (esw/bench)
+sim_alu8_m_bench_dhrystone            : ALU_WIDTH 8 - M - Benchmark Dhrystone 2.1, 100 runs, program for RV32IM (esw/bench)
 sim_alu8_misalign                     : ALU_WIDTH 8 - Misaligned address exceptions (esw/misalign)
 sim_alu8_mtip                         : ALU_WIDTH 8 - Timer interrupt (esw/mtip)
 sim_alu8_shift1_basic                 : ALU_WIDTH 8, SHIFT_STEP 1 - Basic testcase
+sim_alu8_zmmul                        : ALU_WIDTH 8 - Zmmul (esw/zmmul)
+sim_alu8_zmmul_act3m_mul_01           : ALU_WIDTH 8 - Zmmul - ACT3 mul-01 testcase
+sim_alu8_zmmul_act3m_mulh_01          : ALU_WIDTH 8 - Zmmul - ACT3 mulh-01 testcase
+sim_alu8_zmmul_act3m_mulhsu_01        : ALU_WIDTH 8 - Zmmul - ACT3 mulhsu-01 testcase
+sim_alu8_zmmul_act3m_mulhu_01         : ALU_WIDTH 8 - Zmmul - ACT3 mulhu-01 testcase
+sim_alu8_zmmul_bench_coremark         : ALU_WIDTH 8 - ZMMUL - Benchmark CoreMark, 1 iteration, program for RV32I + Zmmul (esw/bench)
+sim_alu8_zmmul_bench_dhrystone        : ALU_WIDTH 8 - ZMMUL - Benchmark Dhrystone 2.1, 100 runs, program for RV32I + Zmmul (esw/bench)
 sim_basic                             : Basic testcase
 sim_bench_coremark                    : Benchmark CoreMark, 1 iteration - cycles, instructions, CoreMark/MHz, CRC checked (esw/bench)
 sim_bench_dhrystone                   : Benchmark Dhrystone 2.1, 100 runs - cycles, instructions, DMIPS/MHz, final values checked (esw/bench)
@@ -265,6 +285,17 @@ sim_dbg_system_trigger_store          : Debug - System - store trigger (cause 2,
 sim_ecall                             : Environment call - ECALL with mstatus.MIE 1 / 0 traps (mcause 11, mepc = address of the ecall), return after it (esw/ecall)
 sim_illegal                           : Illegal instruction - other extensions, reserved funct3 / funct7, CSR that does not exist, write of a read-only CSR, DRET out of debug mode trap (mcause 2) ; FENCE, WFI, CSRs read 0 do not (esw/illegal)
 sim_irq                               : Interrupt - meip_i pending during the CSR instruction that clears / sets mstatus.MIE or mie.MEIE (esw/irq)
+sim_m                                 : M extension - DIV, DIVU, REM, REMU (signs, division by zero, overflow, divisor -2^31, rd = rs1 = rs2, rd = x0), after a multiplication ; misa.M = 1 (esw/m)
+sim_m_act3m_div_01                    : M - ACT3 div-01 testcase
+sim_m_act3m_divu_01                   : M - ACT3 divu-01 testcase
+sim_m_act3m_mul_01                    : M - ACT3 mul-01 testcase
+sim_m_act3m_mulh_01                   : M - ACT3 mulh-01 testcase
+sim_m_act3m_mulhsu_01                 : M - ACT3 mulhsu-01 testcase
+sim_m_act3m_mulhu_01                  : M - ACT3 mulhu-01 testcase
+sim_m_act3m_rem_01                    : M - ACT3 rem-01 testcase
+sim_m_act3m_remu_01                   : M - ACT3 remu-01 testcase
+sim_m_bench_coremark                  : M - Benchmark CoreMark, 1 iteration, program for RV32IM (esw/bench)
+sim_m_bench_dhrystone                 : M - Benchmark Dhrystone 2.1, 100 runs, program for RV32IM (esw/bench)
 sim_misalign                          : Misaligned addresses - LH / LW (mcause 4), SH / SW (mcause 6), JALR / JAL / taken branch target (mcause 0) trap, no register nor memory written ; aligned accesses and not taken branch do not (esw/misalign)
 sim_mtip                              : Timer interrupt - mtip_i masked by mie.MTIE, trap when MTIE is set (mcause 0x80000007), external interrupt first when both are pending (esw/mtip)
 sim_nozicsr_csr                       : Without Zicsr - CSR instructions, MRET and ECALL are NOPs, no interrupt (esw/nozicsr)
@@ -279,12 +310,24 @@ sim_shift1_act4_i_srai_00             : SHIFT_STEP 1 - ACT4 I-srai-00 testcase
 sim_shift1_act4_i_srl_00              : SHIFT_STEP 1 - ACT4 I-srl-00 testcase
 sim_shift1_act4_i_srli_00             : SHIFT_STEP 1 - ACT4 I-srli-00 testcase
 sim_shift1_basic                      : SHIFT_STEP 1 - Basic testcase
+sim_zmmul                             : Zmmul - MUL, MULH, MULHSU, MULHU (limit values, rd = rs1 = rs2, rd = x0, dependent products) ; DIV, DIVU, REM, REMU illegal ; misa.M = 0 (esw/zmmul)
+sim_zmmul_act3m_mul_01                : Zmmul - ACT3 mul-01 testcase
+sim_zmmul_act3m_mulh_01               : Zmmul - ACT3 mulh-01 testcase
+sim_zmmul_act3m_mulhsu_01             : Zmmul - ACT3 mulhsu-01 testcase
+sim_zmmul_act3m_mulhu_01              : Zmmul - ACT3 mulhu-01 testcase
+sim_zmmul_bench_coremark              : ZMMUL - Benchmark CoreMark, 1 iteration, program for RV32I + Zmmul (esw/bench)
+sim_zmmul_bench_dhrystone             : ZMMUL - Benchmark Dhrystone 2.1, 100 runs, program for RV32I + Zmmul (esw/bench)
+syn_alu8                              : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits (reference of syn_alu8_zmmul / syn_alu8_m)
+syn_alu8_m                            : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits and the M extension
+syn_alu8_zmmul                        : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits and Zmmul
 syn_debug                             : Synthesis (Artix-7, sky130) of WardRV_wrapper, debug unit (generics of lint_ghdl_synth_debug)
 syn_debug_max                         : Synthesis (Artix-7, sky130) of WardRV_wrapper, debug unit, maximum configuration (generics of lint_ghdl_synth_debug_max)
 syn_default                           : Synthesis (Artix-7, sky130) of WardRV_wrapper, core without debug unit (default generics)
+syn_m                                 : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with the M extension (multi-cycle multiplier and divider)
 syn_nozicsr                           : Synthesis (Artix-7, sky130) of WardRV_wrapper, core without Zicsr
 syn_rv32e                             : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without debug unit
 syn_rv32e_nozicsr                     : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr
 syn_rv32e_nozicsr_alu8                : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr, ALU of 8 bits (smallest core)
 syn_rv32e_nozicsr_shift1              : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr, shifts of one bit per cycle
+syn_zmmul                             : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with Zmmul (multi-cycle multiplier)
 

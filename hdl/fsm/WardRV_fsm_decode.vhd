@@ -24,6 +24,10 @@
 -- 2026-12-19  1.6      mrosiere Decode ECALL (environment call exception, with
 --                               Zicsr ; a NOP without)
 -- 2026-12-19  1.7      mrosiere illegal_o (is_illegal of WardRV_decode_pkg)
+-- 2026-12-20  1.8      mrosiere Generic ZMMUL : MUL, MULH, MULHSU, MULHU
+--                               (muldiv_o, muldiv_op_o)
+-- 2026-12-20  1.9      mrosiere Generic M : DIV, DIVU, REM, REMU (and the
+--                               multiplications)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -38,7 +42,9 @@ use     asylum.WardRV_fsm_alu_pkg.all;
 
 entity WardRV_fsm_decode is
   generic (
-    ZICSR                    : boolean := true -- CSR instructions (else NOPs)
+    ZICSR                    : boolean := true;  -- CSR instructions (else NOPs)
+    ZMMUL                    : boolean := false; -- Multiplications (else illegal)
+    M                        : boolean := false  -- Multiplications and divisions (else illegal)
   );
   port (
     inst_i                   : in  std_logic_vector(31 downto 0);
@@ -64,6 +70,9 @@ entity WardRV_fsm_decode is
     alu_op_o                 : out alu_op_t;
     alu_src_a_sel_o          : out alu_src_a_sel_t; -- 0: RS1, 1: PC
     alu_src_b_sel_o          : out alu_src_b_sel_t; -- ALU_SRC_B_* : RS2, IMM (imm_o), IMM_4, CSR
+    -- Multiplication (WardRV_fsm_muldiv)
+    muldiv_o                 : out std_logic; -- MUL, MULH, MULHSU, MULHU, DIV, DIVU, REM, REMU
+    muldiv_op_o              : out std_logic_vector(2 downto 0); -- funct3 : F3_MUL ...
     -- Memory Control       
     mem_req_o                : out std_logic;
     mem_we_o                 : out std_logic;
@@ -135,7 +144,10 @@ begin
   rs1_re_o   <= reads_rs1(inst_i, ZICSR);
 
   -- Illegal instruction : one definition (WardRV_decode_pkg)
-  illegal_o  <= is_illegal(inst_i);
+  illegal_o  <= is_illegal(inst_i, ZMMUL, M);
+
+  -- Operation of WardRV_fsm_muldiv
+  muldiv_op_o <= inst_i(14 downto 12);
 
   process(all)
   begin
@@ -166,6 +178,7 @@ begin
     inst_is_ecall_o          <= '0';
     inst_is_ebreak_o         <= '0';
     inst_is_dret_o           <= '0';
+    muldiv_o                 <= '0';
     case opcode is
       when OPC_LUI =>
         rd_we_o         <= '1'; 
@@ -310,43 +323,59 @@ begin
       when OPC_OP =>
         rd_we_o  <= '1';
         rs2_re_o <= '1';
-        case funct3 is
-          when F3_ADD => 
-            if funct7(5) = '1' then
-              alu_op_o    <= ALU_SUB;
-              inst_type_o <= I_SUB;
-            else
-              alu_op_o    <= ALU_ADD;
-              inst_type_o <= I_ADD;
-            end if;
-          when F3_SLL =>
-            alu_op_o    <= ALU_SLL;
-            inst_type_o <= I_SLL;
-          when F3_SLT =>
-            alu_op_o    <= ALU_SLT;
-            inst_type_o <= I_SLT;
-          when F3_SLTU=>
-            alu_op_o    <= ALU_SLTU;
-            inst_type_o <= I_SLTU;
-          when F3_XOR =>
-            alu_op_o    <= ALU_XOR;
-            inst_type_o <= I_XOR;
-          when F3_SRL_SRA => 
-            if funct7(5) = '1' then
-              alu_op_o    <= ALU_SRA;
-              inst_type_o <= I_SRA;
-            else
-              alu_op_o    <= ALU_SRL;
-              inst_type_o <= I_SRL;
-            end if;
-          when F3_OR  =>
-            alu_op_o    <= ALU_OR;
-            inst_type_o <= I_OR;
-          when F3_AND =>
-            alu_op_o    <= ALU_AND;
-            inst_type_o <= I_AND;
-          when others => null;
-        end case;
+        if funct7 = F7_MULDIV and (M or (ZMMUL and funct3(2) = '0')) then
+          -- Multiplication / division : WardRV_fsm_muldiv in S_EXECUTE,
+          -- rd <= alu_res_r
+          muldiv_o <= '1';
+          case funct3 is
+            when F3_MUL    => inst_type_o <= I_MUL;
+            when F3_MULH   => inst_type_o <= I_MULH;
+            when F3_MULHSU => inst_type_o <= I_MULHSU;
+            when F3_MULHU  => inst_type_o <= I_MULHU;
+            when F3_DIV    => inst_type_o <= I_DIV;
+            when F3_DIVU   => inst_type_o <= I_DIVU;
+            when F3_REM    => inst_type_o <= I_REM;
+            when others    => inst_type_o <= I_REMU;
+          end case;
+        else
+          case funct3 is
+            when F3_ADD => 
+              if funct7(5) = '1' then
+                alu_op_o    <= ALU_SUB;
+                inst_type_o <= I_SUB;
+              else
+                alu_op_o    <= ALU_ADD;
+                inst_type_o <= I_ADD;
+              end if;
+            when F3_SLL =>
+              alu_op_o    <= ALU_SLL;
+              inst_type_o <= I_SLL;
+            when F3_SLT =>
+              alu_op_o    <= ALU_SLT;
+              inst_type_o <= I_SLT;
+            when F3_SLTU=>
+              alu_op_o    <= ALU_SLTU;
+              inst_type_o <= I_SLTU;
+            when F3_XOR =>
+              alu_op_o    <= ALU_XOR;
+              inst_type_o <= I_XOR;
+            when F3_SRL_SRA => 
+              if funct7(5) = '1' then
+                alu_op_o    <= ALU_SRA;
+                inst_type_o <= I_SRA;
+              else
+                alu_op_o    <= ALU_SRL;
+                inst_type_o <= I_SRL;
+              end if;
+            when F3_OR  =>
+              alu_op_o    <= ALU_OR;
+              inst_type_o <= I_OR;
+            when F3_AND =>
+              alu_op_o    <= ALU_AND;
+              inst_type_o <= I_AND;
+            when others => null;
+          end case;
+        end if;
       when OPC_SYSTEM =>
         -- Without Zicsr : no CSR, no trap. The CSR instructions, MRET and
         -- ECALL are NOPs (EBREAK and DRET only matter with the debug unit,

@@ -12,7 +12,9 @@
 -- (value, load / store address, jump target, comparison of a branch) and the
 -- next pc in S_WRITEBACK, one register file read port gives rs1 in
 -- S_FETCH_DECODE and rs2 in S_EXECUTE. Each instruction goes through
--- S_FETCH_DECODE, S_EXECUTE, S_MEMORY (loads / stores) and S_WRITEBACK ;
+-- S_FETCH_DECODE, S_EXECUTE, S_MEMORY (loads / stores) and S_WRITEBACK ; a
+-- multiplication / division (ZMMUL, M) is computed in S_EXECUTE by
+-- WardRV_fsm_muldiv ;
 -- S_TRAP (interrupt or exception : illegal instruction, misaligned address,
 -- environment call, breakpoint) and S_DEBUG (debug mode entry / exit) are
 -- rare.
@@ -69,6 +71,11 @@
 --                               CSR, DRET out of the debug mode), misaligned
 --                               jump / taken branch target, load, store ; cause
 --                               kept in exc_code_r for S_TRAP
+-- 2026-12-20  1.19     mrosiere Generic ZMMUL : multiplications by
+--                               WardRV_fsm_muldiv in S_EXECUTE (34 cycles,
+--                               the ALU waits)
+-- 2026-12-20  1.20     mrosiere Generic M : divisions by WardRV_fsm_muldiv,
+--                               misa.M
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -90,6 +97,8 @@ entity WardRV_fsm is
     RESET_ADDR           : std_logic_vector(31 downto 0) := (others => '0');       -- pc after reset
     RV32E                : boolean                       := false;                 -- RV32E base (16 registers) instead of RV32I
     ZICSR                : boolean                       := true;                  -- Zicsr : CSRs, interrupt (needed by the debug options)
+    ZMMUL                : boolean                       := false;                 -- Zmmul : MUL, MULH, MULHSU, MULHU (multi-cycle)
+    M                    : boolean                       := false;                 -- M : Zmmul and DIV, DIVU, REM, REMU (multi-cycle)
     ALU_WIDTH            : positive                      := 32;                    -- Bits computed by the ALU per cycle (8 or 32)
     SHIFT_STEP           : positive                      := 32;                    -- Largest shift of a pass of the ALU (1, 2, 4, 8, 16 or 32), limited to ALU_WIDTH
     VERBOSE              : boolean                       := true;                  -- Simulation : one report line per instruction
@@ -197,7 +206,8 @@ architecture behavioural of WardRV_fsm is
   signal alu_res_r                  : std_logic_vector(31 downto 0);
   signal alu_addr                   : std_logic_vector(31 downto 0); -- Load / store address (ALU_ADD), in the last cycle of S_EXECUTE
 
-  signal execute_last               : std_logic; -- Last cycle of S_EXECUTE (alu_done : last slice of the last pass)
+  signal execute_done               : std_logic; -- The operation of S_EXECUTE ends : alu_done, or muldiv_done (multiplication)
+  signal execute_last               : std_logic; -- Last cycle of S_EXECUTE
   signal writeback_last             : std_logic; -- Last cycle of S_WRITEBACK : the effects of the instruction
 
   -- ALU operation and flag signals. These control the ALU's function and capture its status.
@@ -212,6 +222,12 @@ architecture behavioural of WardRV_fsm is
   signal alu_zero                   : std_logic;
   signal alu_is_slt                 : std_logic;
   signal alu_sign                   : std_logic;
+
+  -- Multiplication / division (ZMMUL, M, WardRV_fsm_muldiv) : in S_EXECUTE
+  -- instead of the ALU
+  signal muldiv_run                 : std_logic;
+  signal muldiv_lo                  : std_logic_vector(31 downto 0); -- Next value of alu_res_r
+  signal muldiv_done                : std_logic;
 
   -- Control signals decoded from the current instruction
   signal dec_imm_i                  : std_logic_vector(31 downto 0);
@@ -230,6 +246,8 @@ architecture behavioural of WardRV_fsm is
   signal dec_alu_op                 : alu_op_t;
   signal dec_alu_src_a_sel          : alu_src_a_sel_t;
   signal dec_alu_src_b_sel          : alu_src_b_sel_t;
+  signal dec_muldiv                 : std_logic;
+  signal dec_muldiv_op              : std_logic_vector(2 downto 0);
   signal dec_dmem_req               : std_logic;
   signal dec_dmem_we                : std_logic;
   signal dec_dmem_be                : std_logic_vector(3 downto 0);
@@ -355,7 +373,9 @@ begin
   --------------------------------------------------------------------
   inst_decode : entity asylum.WardRV_fsm_decode
   generic map (
-    ZICSR                    => ZICSR
+    ZICSR                    => ZICSR,
+    ZMMUL                    => ZMMUL,
+    M                        => M
   )
   port map (
     inst_i                   => inst,
@@ -376,6 +396,8 @@ begin
     alu_op_o                 => dec_alu_op,
     alu_src_a_sel_o          => dec_alu_src_a_sel,
     alu_src_b_sel_o          => dec_alu_src_b_sel,
+    muldiv_o                 => dec_muldiv,
+    muldiv_op_o              => dec_muldiv_op,
     mem_req_o                => dec_dmem_req,
     mem_we_o                 => dec_dmem_we,
     mem_be_o                 => dec_dmem_be,
@@ -419,7 +441,8 @@ begin
     csr_inst : entity asylum.WardRV_fsm_csr
     generic map (
       HARTID              => HARTID,
-      RV32E               => RV32E
+      RV32E               => RV32E,
+      M                   => M
     )
     port map (
       clk_i               => clk_i,
@@ -619,9 +642,12 @@ begin
   -- shift of more than SHIFT_STEP bits (one pass of the slices per
   -- SHIFT_STEP bits) ; S_EXECUTE and S_WRITEBACK last until alu_done.
   --------------------------------------------------------------------
-  alu_run        <= state_is_execute or state_is_writeback;  -- The slice counter wraps to 0 after alu_done
+  -- The slice counter wraps to 0 after alu_done ; the ALU waits during a
+  -- multiplication (S_WRITEBACK starts with the first slice)
+  alu_run        <= (state_is_execute and not dec_muldiv) or state_is_writeback;
   alu_is_slt     <= '1' when alu_op = ALU_SLT or alu_op = ALU_SLTU else '0';
-  execute_last   <= state_is_execute   and alu_done;
+  execute_done   <= muldiv_done when dec_muldiv = '1' else alu_done;
+  execute_last   <= state_is_execute   and execute_done;
   writeback_last <= state_is_writeback and alu_done;
 
   inst_alu : entity asylum.WardRV_fsm_alu
@@ -644,6 +670,39 @@ begin
     carry_o    => alu_carry
   );
 
+  --------------------------------------------------------------------
+  -- Multiplication / division (ZMMUL, M) : 34 cycles of S_EXECUTE, rs1 in
+  -- alu_res_r and rs2 on the read port ; alu_res_r is the low word of the
+  -- product (the quotient), it holds the result at the end (written back as
+  -- an ALU result)
+  --------------------------------------------------------------------
+  gen_zmmul : if ZMMUL or M
+  generate
+    muldiv_run <= state_is_execute and dec_muldiv;
+
+    inst_muldiv : entity asylum.WardRV_fsm_muldiv
+    generic map (
+      DIV      => M
+    )
+    port map (
+      clk_i    => clk_i,
+      arst_b_i => arst_b_i,
+      run_i    => muldiv_run,
+      op_i     => dec_muldiv_op,
+      lo_i     => alu_res_r,
+      rs2_i    => rs_val,
+      lo_o     => muldiv_lo,
+      done_o   => muldiv_done
+    );
+  end generate gen_zmmul;
+
+  gen_zmmul_b : if not (ZMMUL or M)
+  generate
+    muldiv_run  <= '0';
+    muldiv_lo   <= (others => '0');
+    muldiv_done <= '0';
+  end generate gen_zmmul_b;
+
   -- alu_res_r holds rs1 from S_FETCH_DECODE to S_EXECUTE (source A of the ALU),
   -- then the ALU result across multiple FSM cycles. For example, a memory
   -- address calculated in S_EXECUTE needs to be held until S_MEMORY, a jump
@@ -662,6 +721,9 @@ begin
         if state_is_fetch_decode = '1'
         then
           alu_res_r <= rs_val;  -- rs1
+        elsif muldiv_run = '1'
+        then
+          alu_res_r <= muldiv_lo;
         elsif NB_SLICES > 1 and alu_is_slt = '1' and alu_done = '1'
         then
           alu_res_r <= (0 => alu_res(0), others => '0');
@@ -884,8 +946,9 @@ begin
         end if;
 
       when S_EXECUTE =>
-          -- Multi-cycle ALU (slices, passes of a shift) : the last cycle decides
-          if alu_done = '0' then
+          -- Multi-cycle ALU (slices, passes of a shift) or multiplication :
+          -- the last cycle decides
+          if execute_done = '0' then
               state_r_next <= S_EXECUTE;
           -- Debug : the instruction is abandoned, trap (breakpoint exception)
           -- or debug mode entry / exit
