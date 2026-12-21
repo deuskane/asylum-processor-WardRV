@@ -35,6 +35,12 @@ package tb_WardRV_pkg is
   constant C_MEIP_ADDR          : std_logic_vector(31 downto 0) := x"80300000"; -- meip_i <= wdata(0) at the next instruction fetch
   constant C_MTIP_ADDR          : std_logic_vector(31 downto 0) := x"80300004"; -- mtip_i <= wdata(0) at the next instruction fetch
 
+  -- BENCH environment (esw/bench) : program at C_FIRMWARE_ADDR, console and
+  -- PASS / FAIL of ACT4, and two counters read by the program
+  constant C_CYCLE_ADDR         : std_logic_vector(31 downto 0) := x"80300008"; -- Clock cycles since the reset
+  constant C_INSTRET_ADDR       : std_logic_vector(31 downto 0) := x"8030000C"; -- Instructions fetched since the reset
+  constant C_BENCH_SIM_TIMEOUT  : time := 200 ms;
+
   -- ACT4 environment (see esw/compliance_act4/config/wardrv : link.ld and rvmodel_macros.h)
   -- Self-checking tests : no signature, the test writes its status at C_ACT4_HALT_ADDR
   constant C_ACT4_FIRMWARE_ADDR : std_logic_vector(31 downto 0) := x"00004000"; -- TEST_BASE
