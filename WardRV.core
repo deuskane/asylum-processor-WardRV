@@ -97,9 +97,14 @@ CAPI=2:
 #                               trigger on an illegal instruction
 # 2026-12-20  1.8.14   mrosiere Exception in debug mode : abstractcs.cmderr 3
 #                               (exception entry of the debug ROM)
+# 2026-12-21  1.8.15   mrosiere fsm : generic C (Zca, compressed instructions
+#                               expanded by the fetch unit, halfword buffer),
+#                               output debug_o (instruction retired) ; ACT3 C
+#                               suite, sim_c, benchmarks rv32ic / rv32imc,
+#                               sim_dbg_openocd_c
 #-----------------------------------------------------------------------------
 
-name        : asylum:processor:WardRV:1.8.14
+name        : asylum:processor:WardRV:1.8.15
 description : WardRV - Academic RISCV processor
 
 #=========================================
