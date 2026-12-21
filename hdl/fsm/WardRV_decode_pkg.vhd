@@ -24,6 +24,8 @@
 -- 2026-12-20  1.5      mrosiere is_illegal : the multiplications with Zmmul
 -- 2026-12-20  1.6      mrosiere is_illegal : the divisions with M
 -- 2026-12-20  1.7      mrosiere ALU_SRC_A_MULDIV : source A from WardRV_fsm_muldiv
+-- 2026-12-20  1.8      mrosiere PC_SEL_XEPC removed (MRET : PC_SEL_JUMP, mepc
+--                               through the ALU)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -54,9 +56,8 @@ package WardRV_decode_pkg is
   --type pc_sel_t is (PC_SEL_NEXT, PC_SEL_BRANCH, PC_SEL_JUMP);
   subtype  pc_sel_t is std_logic_vector(1 downto 0);
   constant PC_SEL_NEXT     : std_logic_vector(1 downto 0) := "00"; -- PC + 4
-  constant PC_SEL_XEPC     : std_logic_vector(1 downto 0) := "01"; -- EPC
   constant PC_SEL_BRANCH   : std_logic_vector(1 downto 0) := "10"; -- Branchements
-  constant PC_SEL_JUMP     : std_logic_vector(1 downto 0) := "11"; -- JAL, JALR
+  constant PC_SEL_JUMP     : std_logic_vector(1 downto 0) := "11"; -- JAL, JALR, MRET (target in alu_res_r)
   
   -- RD Source Selection (for writeback)
   --type rd_src_t is (RD_SRC_ALU, RD_SRC_MEM, RD_SRC_PC_PLUS4);

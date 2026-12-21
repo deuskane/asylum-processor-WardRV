@@ -28,6 +28,8 @@
 --                               (muldiv_o, muldiv_op_o)
 -- 2026-12-20  1.9      mrosiere Generic M : DIV, DIVU, REM, REMU (and the
 --                               multiplications)
+-- 2026-12-20  1.10     mrosiere MRET : 0 + mepc by the ALU (source B CSR),
+--                               then the jump target (PC_SEL_JUMP)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -389,9 +391,11 @@ begin
               case inst_bv(31 downto 20) is
                 when F12_MRET =>
 
+                  -- Target : x0 (rs1 = 0) + mepc in alu_res_r, as a jump
                   csr_re_o        <= '1';
                   csr_addr_o      <= CSR_MEPC;
-                  pc_sel_o        <= PC_SEL_XEPC;
+                  alu_src_b_sel_o <= ALU_SRC_B_CSR;
+                  pc_sel_o        <= PC_SEL_JUMP;
                   inst_is_mret_o  <= '1';
 
                   inst_type_o <= I_MRET;

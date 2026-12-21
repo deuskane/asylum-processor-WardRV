@@ -23,6 +23,8 @@
 --                               '0' by default : same ports as the other CPU)
 -- 2026-12-20  1.6      mrosiere Generic ZMMUL
 -- 2026-12-20  1.7      mrosiere Generic M
+-- 2026-12-20  1.8      mrosiere ics_o : no request in the cycle the instruction
+--                               is accepted (one read per instruction)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -87,11 +89,16 @@ architecture rtl of sbi_WardRV_fsm is
   signal dmem_ini : dmem_ini_t;
   signal dmem_tgt : dmem_tgt_t;
   
+  signal ics      : std_logic;
   signal ics_r    : std_logic;
 begin
 
-  -- Instruction mapping
-  ics_o          <= imem_ini.valid;
+  -- Instruction mapping : the core requests the instruction in the cycle
+  -- before S_FETCH_DECODE and during it ; the memory answers one cycle after
+  -- ics_o. No new request in the cycle the answer is accepted (ics_r and
+  -- cke_i) : one read per instruction
+  ics            <= imem_ini.valid and not (ics_r and cke_i);
+  ics_o          <= ics;
   iaddr_o        <= imem_ini.addr(IADDR_WIDTH-1+IADDR_ALIGN_BITS downto IADDR_ALIGN_BITS);
 
   process(clk_i, arstn_i)
@@ -99,7 +106,7 @@ begin
     if arstn_i = '0' then
       ics_r <= '0';
     elsif rising_edge(clk_i) then
-      ics_r <= imem_ini.valid;
+      ics_r <= ics;
     end if;
   end process;
 

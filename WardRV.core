@@ -90,9 +90,14 @@ CAPI=2:
 # 2026-12-20  1.8.12   mrosiere Generics ZMMUL and M : multiplications and
 #                               divisions by a multi-cycle unit
 #                               (WardRV_fsm_muldiv), ACT3 M suite
+# 2026-12-20  1.8.13   mrosiere Review : interrupt right after MRET, NOP in debug
+#                               mode (no write) ; load data in alu_res_r, MRET
+#                               through the ALU, one instruction read per
+#                               instruction (sbi_WardRV_fsm) ; no load / store
+#                               trigger on an illegal instruction
 #-----------------------------------------------------------------------------
 
-name        : asylum:processor:WardRV:1.8.12
+name        : asylum:processor:WardRV:1.8.13
 description : WardRV - Academic RISCV processor
 
 #=========================================
@@ -182,6 +187,12 @@ filesets:
   #---------------------------------------
     files        :
       - esw/irq/irq_fw.hex                                           : {file_type : user, copyto : irq/irq_fw.hex}
+
+  #---------------------------------------
+  files_sim_irq_mret:
+  #---------------------------------------
+    files        :
+      - esw/irq_mret/irq_mret_fw.hex                                 : {file_type : user, copyto : irq_mret/irq_mret_fw.hex}
 
   #---------------------------------------
   files_sim_ecall:
@@ -304,6 +315,8 @@ filesets:
       - sim/dbg_system/tb_WardRV_debug_registers_pkg.vhd
       - sim/dbg_system/tb_WardRV_debug_cmderr_pkg.vhd
       - sim/dbg_system/tb_WardRV_debug_progbuf_pkg.vhd
+      - sim/dbg_system/tb_WardRV_debug_nop_pkg.vhd
+      - sim/dbg_system/tb_WardRV_debug_trigger_illegal_pkg.vhd
       - sim/dbg_system/tb_WardRV_debug_step_pkg.vhd
       - sim/dbg_system/tb_WardRV_debug_ebreak_pkg.vhd
       - sim/dbg_system/tb_WardRV_debug_trigger_execute_pkg.vhd
@@ -1587,6 +1600,12 @@ targets:
     filesets_append : [files_sim, files_sim_irq]
     parameters      : [FIRMWARE_FILE=irq/irq_fw.hex, ALU_WIDTH=8, VERBOSE=false]
 
+  sim_alu8_irq_mret:
+    << : *sim
+    description     : ALU_WIDTH 8 - Interrupt taken right after MRET (esw/irq_mret)
+    filesets_append : [files_sim, files_sim_irq_mret]
+    parameters      : [FIRMWARE_FILE=irq_mret/irq_mret_fw.hex, ALU_WIDTH=8, VERBOSE=false]
+
   sim_alu8_ecall:
     << : *sim
     description     : ALU_WIDTH 8 - Environment call exception (esw/ecall)
@@ -1778,6 +1797,12 @@ targets:
     description     : Interrupt - meip_i pending during the CSR instruction that clears / sets mstatus.MIE or mie.MEIE (esw/irq)
     filesets_append : [files_sim, files_sim_irq]
     parameters      : [FIRMWARE_FILE=irq/irq_fw.hex, VERBOSE=false]
+
+  sim_irq_mret:
+    << : *sim
+    description     : Interrupt - meip_i pending during MRET with mstatus.MPIE = 1 traps right after it (mepc = its target) (esw/irq_mret)
+    filesets_append : [files_sim, files_sim_irq_mret]
+    parameters      : [FIRMWARE_FILE=irq_mret/irq_mret_fw.hex, VERBOSE=false]
 
   #---------------------------------------
   # Environment call : ECALL raises an exception (mcause 11, mepc = ecall)
@@ -2131,6 +2156,16 @@ targets:
     << : *sim_dbg_system
     description     : Debug - System - EBREAK_EXCEPTION, trigger of M-mode (dmode 0) raises a breakpoint exception
     parameters      : [TESTS_LIST=exc_trigger, EBREAK_EXCEPTION=true]
+
+  sim_dbg_system_nop:
+    << : *sim_dbg_system
+    description     : Debug - System - instruction of the program buffer that would raise an exception (illegal, CSR that does not exist, misaligned load / store) is a NOP (no register nor memory write)
+    parameters      : [TESTS_LIST=nop]
+
+  sim_dbg_system_trigger_illegal:
+    << : *sim_dbg_system
+    description     : Debug - System - load trigger at the address of an illegal ld (RV32) does not fire, illegal instruction exception (mcause 2, mepc = the ld)
+    parameters      : [TESTS_LIST=trigger_illegal]
 
   #---------------------------------------
   # OpenOCD + GDB co-simulation : one target per configuration of the debug
