@@ -156,6 +156,10 @@
 -- 2026-12-21  1.32     mrosiere S_CSR : a CSR instruction or MRET reads its CSR
 --                               in a cycle of its own, from the registered
 --                               decoder (was when the instruction arrives)
+-- 2026-12-21  1.33     mrosiere ALU controls straight from the registers of the
+--                               decoder, which hold the controls of the cycle
+--                               (pc + 4, instruction, target of a branch) : no
+--                               multiplexer by the state in front of the adder
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -369,6 +373,10 @@ architecture behavioural of WardRV_fsm is
   signal dec_alu_op                 : alu_op_t;
   signal dec_alu_src_a_sel          : alu_src_a_sel_t;
   signal dec_alu_src_b_sel          : alu_src_b_sel_t;
+  signal dec_alu_sub                : std_logic; -- The ALU subtracts
+  signal dec_alu_pc_seq             : std_logic; -- The decoder loads the ALU controls of pc + 4
+  signal dec_alu_branch             : std_logic; -- The decoder loads the ALU controls of the target of a branch
+  signal alu_sub                    : std_logic;
   signal dec_muldiv                 : std_logic;
   signal dec_muldiv_op              : std_logic_vector(2 downto 0);
   signal dec_dmem_req               : std_logic;
@@ -551,6 +559,9 @@ begin
     alu_op_o                 => dec_alu_op,
     alu_src_a_sel_o          => dec_alu_src_a_sel,
     alu_src_b_sel_o          => dec_alu_src_b_sel,
+    alu_sub_o                => dec_alu_sub,
+    alu_pc_seq_i             => dec_alu_pc_seq,
+    alu_branch_i             => dec_alu_branch,
     muldiv_o                 => dec_muldiv,
     muldiv_op_o              => dec_muldiv_op,
     mem_req_o                => dec_dmem_req,
@@ -802,45 +813,32 @@ begin
   -- branch comparison, and general arithmetic/logic operations).
   process(all)
   begin
-    -- Default : ALU sources and operation of the instruction (S_EXECUTE,
-    -- S_MEMORY ...)
+    -- ALU sources and operation : the registers of the decoder hold the
+    -- controls of the cycle (pc + 4 in S_FETCH_DECODE, the operation of the
+    -- instruction in S_EXECUTE, the target of a branch in S_BRANCH)
     alu_op        <= dec_alu_op;
     alu_src_a_sel <= dec_alu_src_a_sel;
     alu_src_b_sel <= dec_alu_src_b_sel;
+    alu_sub       <= dec_alu_sub;
 
-    case state_r is
-      -- Writeback : ALU computes the next pc, every result of the instruction
-      -- is already in alu_res_r. PC + 4 (also the link address of JAL /
-      -- JALR), or pc + immediate for a taken branch (no link to write)
-      -- pc + 4 (pc + 2) in pc_seq_next_r : when the instruction arrives, then
-      -- the other slices in S_PC_SEQ (ALU_WIDTH = 8)
-      when S_FETCH_DECODE | S_PC_SEQ =>
-        alu_op        <= ALU_ADD;
-        alu_src_a_sel <= ALU_SRC_A_PC;
-        alu_src_b_sel <= ALU_SRC_B_IMM_4;
+    -- ALU_WIDTH = 8 : the other slices of pc + 4 in S_PC_SEQ, after the
+    -- arrival of the instruction (the registers hold its controls)
+    if NB_SLICES > 1 and state_is_pc_seq = '1'
+    then
+      alu_op        <= ALU_ADD;
+      alu_src_a_sel <= ALU_SRC_A_PC;
+      alu_src_b_sel <= ALU_SRC_B_IMM_4;
+      alu_sub       <= '0';
 
-      -- Taken branch : target pc + immediate in alu_res_r
-      when S_BRANCH =>
-        alu_op        <= ALU_ADD;
-        alu_src_a_sel <= ALU_SRC_A_PC;
-        alu_src_b_sel <= ALU_SRC_B_IMM;
-
-      -- Execute of a branch : ALU is used as a comparator (RS1 - RS2), the
-      -- target (pc + immediate) is computed in S_WRITEBACK. For a branch the
-      -- decoder gives the operation of S_WRITEBACK (the default) : S_EXECUTE
-      -- replaces it. A multiplication / division : WardRV_fsm_muldiv drives
-      -- the ALU (source B 0 : the immediate of an R-type instruction).
-      when S_EXECUTE =>
-        if dec_muldiv = '1'
-        then
-          alu_op        <= muldiv_alu_op;
-          alu_src_a_sel <= ALU_SRC_A_RS1 when muldiv_alu_a_lo  = '1' else ALU_SRC_A_MULDIV;
-          alu_src_b_sel <= ALU_SRC_B_RS2 when muldiv_alu_b_rs2 = '1' else ALU_SRC_B_IMM;
-        end if;
-
-      when others =>
-        null;
-    end case;
+    -- A multiplication / division : WardRV_fsm_muldiv drives the ALU in
+    -- S_EXECUTE (source B 0 : the immediate of an R-type instruction)
+    elsif (ZMMUL or M) and state_is_execute = '1' and dec_muldiv = '1'
+    then
+      alu_op        <= muldiv_alu_op;
+      alu_src_a_sel <= ALU_SRC_A_RS1 when muldiv_alu_a_lo  = '1' else ALU_SRC_A_MULDIV;
+      alu_src_b_sel <= ALU_SRC_B_RS2 when muldiv_alu_b_rs2 = '1' else ALU_SRC_B_IMM;
+      alu_sub       <= '0' when muldiv_alu_op = ALU_ADD or muldiv_alu_op = ALU_RSUB else '1';
+    end if;
   end process;
 
   --------------------------------------------------------------------
@@ -851,6 +849,12 @@ begin
   -- read and overwritten in the same cycle, each slice is read once. A shift
   -- of several passes reads its own result in alu_res_r (source A).
   --------------------------------------------------------------------
+  -- The decoder loads the ALU controls of pc + 4 in the cycle before
+  -- S_FETCH_DECODE (the one of the instruction request), the ones of the
+  -- target at the end of S_EXECUTE of a branch
+  dec_alu_pc_seq <= imem_valid and not state_is_fetch_decode;
+  dec_alu_branch <= execute_last and dec_is_branch;
+
   alu_src_a <= pc_r          when alu_src_a_sel = ALU_SRC_A_PC    else 
                dec_imm_csr   when alu_src_a_sel = ALU_SRC_A_IMM_CSR else
                muldiv_src_a  when (ZMMUL or M) and alu_src_a_sel = ALU_SRC_A_MULDIV else
@@ -894,6 +898,7 @@ begin
     arst_b_i   => arst_b_i,
     run_i      => alu_run,
     op_i       => alu_op,
+    sub_i      => alu_sub,
     src_a_i    => alu_src_a,
     src_b_i    => alu_src_b,
     res_o      => alu_res,

@@ -43,6 +43,10 @@
 -- 2026-12-21  1.12     mrosiere csr_access_in_o (the instruction that arrives
 --                               reads or writes a CSR : the FSM reads it in
 --                               S_CSR) replaces csr_addr_in_o, csr_read_in_o
+-- 2026-12-21  1.13     mrosiere The ALU control registers hold the controls of
+--                               the cycle : pc + 4 (alu_pc_seq_i), the
+--                               instruction (load_i), the target of a branch
+--                               (alu_branch_i) ; alu_sub_o
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -88,6 +92,9 @@ entity WardRV_fsm_decode is
     alu_op_o                 : out alu_op_t;
     alu_src_a_sel_o          : out alu_src_a_sel_t; -- 0: RS1, 1: PC
     alu_src_b_sel_o          : out alu_src_b_sel_t; -- ALU_SRC_B_* : RS2, IMM (imm_o), IMM_4, CSR
+    alu_sub_o                : out std_logic;       -- The ALU subtracts (every operation but ALU_ADD)
+    alu_pc_seq_i             : in  std_logic;       -- The ALU controls become the ones of pc + 4 (the cycle before S_FETCH_DECODE)
+    alu_branch_i             : in  std_logic;       -- The ALU controls become the ones of the target of a branch (end of its S_EXECUTE)
     -- Multiplication (WardRV_fsm_muldiv)
     muldiv_o                 : out std_logic; -- MUL, MULH, MULHSU, MULHU, DIV, DIVU, REM, REMU
     muldiv_op_o              : out std_logic_vector(2 downto 0); -- funct3 : F3_MUL ...
@@ -572,6 +579,7 @@ begin
       alu_op_o                 <= ALU_ADD;
       alu_src_a_sel_o          <= (others => '0');
       alu_src_b_sel_o          <= (others => '0');
+      alu_sub_o                <= '0';
       muldiv_o                 <= '0';
       muldiv_op_o              <= (others => '0');
       mem_req_o                <= '0';
@@ -609,9 +617,6 @@ begin
         rd_we_o                  <= rd_we_c;
         rs1_re_o                 <= rs1_re_c;
         rs2_re_o                 <= rs2_re_c;
-        alu_op_o                 <= alu_op_c;
-        alu_src_a_sel_o          <= alu_src_a_sel_c;
-        alu_src_b_sel_o          <= alu_src_b_sel_c;
         muldiv_o                 <= muldiv_c;
         muldiv_op_o              <= muldiv_op_c;
         mem_req_o                <= mem_req_c;
@@ -633,6 +638,33 @@ begin
         inst_is_dret_o           <= inst_is_dret_c;
         illegal_o                <= illegal_c;
         inst_type_o              <= inst_type_c;
+      end if;
+
+      -- ALU controls : the ones of the cycle, straight from these registers
+      -- to the ALU (no multiplexer by the state in front of the adder).
+      -- pc + 4 in S_FETCH_DECODE (loaded the cycle before), then the
+      -- operation of the instruction (S_EXECUTE), then the target of a
+      -- branch, pc + immediate (S_BRANCH : loaded at the end of S_EXECUTE of
+      -- every branch, taken or not : it does not wait for the comparison).
+      if load_i = '1' then
+        alu_op_o                 <= alu_op_c;
+        alu_src_a_sel_o          <= alu_src_a_sel_c;
+        alu_src_b_sel_o          <= alu_src_b_sel_c;
+        if alu_op_c = ALU_ADD then
+          alu_sub_o              <= '0';
+        else
+          alu_sub_o              <= '1';
+        end if;
+      elsif alu_branch_i = '1' then
+        alu_op_o                 <= ALU_ADD;
+        alu_src_a_sel_o          <= ALU_SRC_A_PC;
+        alu_src_b_sel_o          <= ALU_SRC_B_IMM;
+        alu_sub_o                <= '0';
+      elsif alu_pc_seq_i = '1' then
+        alu_op_o                 <= ALU_ADD;
+        alu_src_a_sel_o          <= ALU_SRC_A_PC;
+        alu_src_b_sel_o          <= ALU_SRC_B_IMM_4;
+        alu_sub_o                <= '0';
       end if;
     end if;
   end process;

@@ -50,6 +50,9 @@
 -- 2026-12-21  1.10     mrosiere Result multiplexer in two stages : the operations
 --                               that are not a sum (res_other, attribute keep),
 --                               then the sum, which arrives last
+-- 2026-12-21  1.11     mrosiere sub_i : the subtraction is an input (a register
+--                               of the decoder), not decoded from op_i before
+--                               the adder
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
@@ -82,6 +85,7 @@ entity WardRV_fsm_alu is
     -- Operation
     run_i      : in  std_logic;                                 -- '1' : computing (slice counter back to 0 after done_o), '0' : idle
     op_i       : in  alu_op_t;                                  -- Operation
+    sub_i      : in  std_logic;                                 -- '1' : subtraction (src_b inverted) : every operation but ALU_ADD and ALU_RSUB (not decoded from op_i : before the adder)
     src_a_i    : in  std_logic_vector(31 downto 0);             -- Operand A (a shift of several passes : the result of the previous pass)
     src_b_i    : in  std_logic_vector(31 downto 0);             -- Operand B (a shift : the amount in src_b_i(4:0))
 
@@ -273,7 +277,7 @@ begin
   -- One slice : the adder, the shifter and the logic operations
   --------------------------------------------------------------------
   inv_a <= '1' when RSUB and op_i = ALU_RSUB else '0';
-  sub   <= '0' when op_i = ALU_ADD or inv_a = '1' else '1';
+  sub   <= sub_i;
   cin   <= (sub or inv_a) when first = '1' else cout_r;
   sum   <= unsigned('0' & (a xor inv_a)) + unsigned('0' & (b xor sub)) + cin;
 
