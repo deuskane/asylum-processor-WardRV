@@ -147,6 +147,10 @@
 --                               ALU_WIDTH = 32 : misaligned address / target
 --                               from bits 1..0 of the sum (alu_sum_low), not of
 --                               the result of the ALU
+-- 2026-12-21  1.31     mrosiere alu_res_r : the values that do not come from the
+--                               ALU selected apart (alu_res_r_other, attribute
+--                               keep), then the result of the ALU, which arrives
+--                               last
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -303,6 +307,10 @@ architecture behavioural of WardRV_fsm is
   -- Intermediate register for ALU result to be used across FSM cycles.
   signal alu_res_r_we               : std_logic;
   signal alu_res_r                  : std_logic_vector(31 downto 0);
+  signal alu_res_r_other            : std_logic_vector(31 downto 0); -- Value of alu_res_r that is not the result of the ALU
+  signal alu_res_r_other_sel        : std_logic;
+  attribute keep                    : boolean;
+  attribute keep of alu_res_r_other : signal is true;
   signal alu_addr                   : std_logic_vector(31 downto 0); -- Load / store address (ALU_ADD), in the last cycle of S_EXECUTE
   signal alu_sum_low                : std_logic_vector(1 downto 0);  -- Bits 1..0 of the sum (slice 0 with ALU_WIDTH = 32)
   signal addr_lo                    : std_logic_vector(1 downto 0);  -- Bits 1..0 of a load / store address, of a jump target
@@ -949,6 +957,14 @@ begin
   -- A multiplication / division : kept during a step (written shifted at its
   -- end), written by the ALU in its setup and result phases. A load : the
   -- data, at the end of S_MEMORY (the address is no longer needed).
+  -- The values that do not come from the ALU are known early in the cycle :
+  -- they are selected apart (alu_res_r_other, attribute keep : the synthesis
+  -- does not merge it with the logic around it), the result of the ALU,
+  -- which arrives last, crosses one multiplexer.
+  alu_res_r_other     <= rs_val     when state_is_fetch_decode = '1' else  -- rs1
+                         dmem_rdata when state_is_memory       = '1' else  -- Data of a load
+                         muldiv_lo;                                        -- Multiplication / division
+  alu_res_r_other_sel <= state_is_fetch_decode or state_is_memory or (muldiv_run and muldiv_lo_we);
   alu_res_r_we <= inst_ready or (state_is_execute and not (muldiv_run and muldiv_lo_keep)) or
                   state_is_branch or -- Target of a taken branch
                   (state_is_memory and dmem_ready and not dec_dmem_we);
@@ -978,15 +994,9 @@ begin
     then
       if (alu_res_r_we = '1')
       then
-        if state_is_fetch_decode = '1'
+        if alu_res_r_other_sel = '1'
         then
-          alu_res_r <= rs_val;  -- rs1
-        elsif state_is_memory = '1'
-        then
-          alu_res_r <= dmem_rdata;
-        elsif muldiv_run = '1' and muldiv_lo_we = '1'
-        then
-          alu_res_r <= muldiv_lo;
+          alu_res_r <= alu_res_r_other;
         elsif NB_SLICES > 1 and alu_is_slt = '1' and alu_done = '1'
         then
           alu_res_r <= (0 => alu_res(0), others => '0');

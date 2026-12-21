@@ -42,11 +42,14 @@
 -- 2026-12-19  1.7      mrosiere be_o renamed slice_en_o ; comments (run_i,
 --                               link, shifter)
 -- 2026-12-20  1.8      mrosiere Generic RSUB : ALU_RSUB (src_b - src_a)
--- 2026-12-21  1.9      mrosiere equal_o (was equal_o) : src_a = src_b, from a xor
+-- 2026-12-21  1.9      mrosiere equal_o (was zero_o) : src_a = src_b, from a xor
 --                               b (the XOR of the logic operations) instead of
 --                               the result : it does not wait for the sum
 --                               sum_low_o : bits 1..0 of the sum, before the
 --                               result multiplexer (misaligned address)
+-- 2026-12-21  1.10     mrosiere Result multiplexer in two stages : the operations
+--                               that are not a sum (res_other, attribute keep),
+--                               then the sum, which arrives last
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
@@ -155,6 +158,13 @@ architecture behavioural of WardRV_fsm_alu is
   signal shift_word : std_logic_vector(L+W-1 downto 0);     -- link above src_a
   signal shifted    : std_logic_vector(L+W-1 downto 0);
   signal res        : std_logic_vector(W-1 downto 0);
+  signal res_other  : std_logic_vector(W-1 downto 0);       -- Result of the operations that are not a sum
+  signal is_sum     : std_logic;                            -- '1' : the result is the sum
+
+  -- The synthesis keeps res_other as it is written (it does not merge it
+  -- with the logic around it) : the sum crosses one multiplexer
+  attribute keep              : boolean;
+  attribute keep of res_other : signal is true;
 begin
 
   assert ALU_WIDTH = 8 or ALU_WIDTH = 32
@@ -293,23 +303,26 @@ begin
 
   process(all)
   begin
-    res <= (others => '0');
+    res_other <= (others => '0');
 
     case op_i is
       when ALU_ADD |
            ALU_SUB  |
-           ALU_RSUB   => res    <= std_logic_vector(sum(W-1 downto 0));
-      when ALU_SLT    => res(0) <= lt_s;
-      when ALU_SLTU   => res(0) <= lt_u;
-      when ALU_SLL    => res    <= reverse_bits(shifted(W-1 downto 0));
-      when ALU_XOR    => res    <= a xor b;
+           ALU_RSUB   => null;  -- The sum : res
+      when ALU_SLT    => res_other(0) <= lt_s;
+      when ALU_SLTU   => res_other(0) <= lt_u;
+      when ALU_SLL    => res_other    <= reverse_bits(shifted(W-1 downto 0));
+      when ALU_XOR    => res_other    <= a xor b;
       when ALU_SRL |
-           ALU_SRA    => res    <= shifted(W-1 downto 0);
-      when ALU_OR     => res    <= a or  b;
-      when ALU_AND    => res    <= a and b;
-      when ALU_CLR    => res    <= b and not a;
+           ALU_SRA    => res_other    <= shifted(W-1 downto 0);
+      when ALU_OR     => res_other    <= a or  b;
+      when ALU_AND    => res_other    <= a and b;
+      when ALU_CLR    => res_other    <= b and not a;
     end case;
   end process;
+
+  is_sum   <= '1' when op_i = ALU_ADD or op_i = ALU_SUB or op_i = ALU_RSUB else '0';
+  res      <= std_logic_vector(sum(W-1 downto 0)) when is_sum = '1' else res_other;
 
   res_o    <= res;
   sum_low_o <= std_logic_vector(sum(1 downto 0));
