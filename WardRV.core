@@ -2464,6 +2464,14 @@ targets:
     hooks           :
       pre_build     : [fw_build_rv32e]
 
+  sim_dbg_openocd_c:
+    << : *dbg_openocd
+    description     : Debug - OpenOCD + GDB - C extension and firmware rv32ic (c.ebreak breakpoints, dpc and steps on halfwords), program buffer 2, SBA, 2 triggers
+    parameters      : [C=true, PROGBUF_SIZE=2, SBA_ENABLE=true, NB_TRIGGERS=2]
+    # Added after the hooks of dbg_openocd : builds the firmware again
+    hooks           :
+      pre_build     : [fw_build_c]
+
   sim_dbg_openocd_alu8:
     << : *dbg_openocd
     description     : Debug - OpenOCD + GDB - ALU of 8 bits, program buffer 2, SBA, 2 triggers
@@ -3989,6 +3997,9 @@ scripts :
 
   fw_build_rv32e :
     cmd : [make, -B, -C, openocd/fw, BASE=rv32e, ABI=ilp32e]
+
+  fw_build_c :
+    cmd : [make, -B, -C, openocd/fw, BASE=rv32ic]
 
   cosim_start :
     cmd : [bash, rbb/cosim.sh, start, openocd/wardrv.cfg, openocd/scenario.py]

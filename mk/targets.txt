@@ -318,6 +318,7 @@ sim_dbg_jtag_reset                    : Debug - JTAG - after reset, IDCODE selec
 sim_dbg_jtag_slow_dmi                 : Debug - JTAG DTM - DMI reads and writes through the CDC (clk 40x slower than TCK, busy retries, requests in the end of the handshake)
 sim_dbg_jtag_tap                      : Debug - JTAG TAP - Test-Logic-Reset (TRST*, TMS), Capture-IR, IDCODE, BYPASS
 sim_dbg_openocd_alu8                  : Debug - OpenOCD + GDB - ALU of 8 bits, program buffer 2, SBA, 2 triggers
+sim_dbg_openocd_c                     : Debug - OpenOCD + GDB - C extension and firmware rv32ic (c.ebreak breakpoints, dpc and steps on halfwords), program buffer 2, SBA, 2 triggers
 sim_dbg_openocd_pb0_sba0_tr0          : Debug - OpenOCD + GDB - program buffer 0, no SBA, 0 triggers
 sim_dbg_openocd_pb0_sba0_tr2          : Debug - OpenOCD + GDB - program buffer 0, no SBA, 2 triggers
 sim_dbg_openocd_pb0_sba1_tr0          : Debug - OpenOCD + GDB - program buffer 0, SBA, 0 triggers
