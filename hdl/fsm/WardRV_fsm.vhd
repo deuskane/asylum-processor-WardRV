@@ -156,6 +156,11 @@
 -- 2026-12-21  1.32     mrosiere S_CSR : a CSR instruction or MRET reads its CSR
 --                               in a cycle of its own, from the registered
 --                               decoder (was when the instruction arrives)
+-- 2026-12-21  1.34     mrosiere SLT, SLTU, SLTI, SLTIU : the comparison of a
+--                               branch, its result (branch_taken_r) written to
+--                               rd : the carry does not cross the result
+--                               multiplexer of the ALU, no special case with
+--                               ALU_WIDTH = 8
 -- 2026-12-21  1.33     mrosiere ALU controls straight from the registers of the
 --                               decoder, which hold the controls of the cycle
 --                               (pc + 4, instruction, target of a branch) : no
@@ -340,7 +345,6 @@ architecture behavioural of WardRV_fsm is
   signal alu_done                   : std_logic;  -- Last cycle of the operation
   signal alu_carry                  : std_logic;
   signal alu_equal                   : std_logic;
-  signal alu_is_slt                 : std_logic;
   signal alu_sign                   : std_logic;
 
   -- Multiplication / division (ZMMUL, M, WardRV_fsm_muldiv) : in S_EXECUTE,
@@ -773,8 +777,9 @@ begin
   -- selects between the ALU result or the load data (alu_res_r), the CSR or
   -- the link address (PC+4).
   regfile_rd_wdata <= pc_link      when dec_rd_src = RD_SRC_PC_PLUS4 else -- PC + 4 (link of JAL / JALR)
+                      (0 => branch_taken_r, others => '0') when dec_rd_src = RD_SRC_CMP else -- SLT, SLTU : result of the comparison
                       rs2_r        when dec_rd_src = RD_SRC_CSR      else -- Value of the CSR (read in S_FETCH_DECODE)
-                      alu_res_r; --when dec_rd_src = RD_SRC_ALU or RD_SRC_MEM (written at the end of S_MEMORY)
+                      alu_res_r; --when dec_rd_src = RD_SRC_ALU (result of the ALU, or data of a load written at the end of S_MEMORY)
                       
   -- rs1 and rs2 are read before S_EXECUTE, which starts from registers (the
   -- read of the register file and the ALU in the same cycle were the
@@ -880,7 +885,6 @@ begin
   -- slice per cycle) for pc + 4 : when the instruction arrives and in S_PC_SEQ
   alu_run        <= state_is_execute or state_is_branch or state_is_pc_seq or inst_ready when NB_SLICES > 1 else
                     state_is_execute or state_is_branch;
-  alu_is_slt     <= '1' when alu_op = ALU_SLT or alu_op = ALU_SLTU else '0';
   execute_done   <= muldiv_done when dec_muldiv = '1' else alu_done;
   execute_last   <= state_is_execute   and execute_done;
   -- S_WRITEBACK : one cycle (it does not use the ALU). No effect of an
@@ -1009,9 +1013,6 @@ begin
         if alu_res_r_other_sel = '1'
         then
           alu_res_r <= alu_res_r_other;
-        elsif NB_SLICES > 1 and alu_is_slt = '1' and alu_done = '1'
-        then
-          alu_res_r <= (0 => alu_res(0), others => '0');
         else
           for i in 0 to NB_SLICES-1 loop
             if alu_slice_en(i) = '1' then
@@ -1179,7 +1180,11 @@ begin
   pc_r_next    <= dbg_pc when dbg_pc_we = '1' else
                   pc_next;
 
-  branch_taken_r_we <= execute_last and dec_is_branch; -- The comparison of a branch is done in S_EXECUTE (rs1 in alu_res_r, rs2 on the read port)
+  -- The comparison is done in S_EXECUTE (rs1 in alu_res_r, rs2 in rs2_r or the
+  -- immediate), its result is kept in branch_taken_r : a branch is taken, or
+  -- the value of SLT / SLTU / SLTI / SLTIU (the comparison of BLT / BLTU),
+  -- written to rd in S_WRITEBACK
+  branch_taken_r_we <= execute_last when dec_is_branch = '1' or dec_rd_src = RD_SRC_CMP else '0';
   pc_r_we           <= writeback_last or state_is_trap or dbg_pc_we; -- We update the PC at the end of the WRITEBACK stage, so it's ready for the next instruction.
 
 

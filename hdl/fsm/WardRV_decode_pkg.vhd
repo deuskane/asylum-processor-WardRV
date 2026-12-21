@@ -66,8 +66,8 @@ package WardRV_decode_pkg is
   -- RD Source Selection (for writeback)
   --type rd_src_t is (RD_SRC_ALU, RD_SRC_MEM, RD_SRC_PC_PLUS4);
   subtype  rd_src_t is std_logic_vector(1 downto 0);
-  constant RD_SRC_ALU      : std_logic_vector(1 downto 0) := "00"; -- ALU result
-  constant RD_SRC_MEM      : std_logic_vector(1 downto 0) := "01"; -- Load instructions
+  constant RD_SRC_ALU      : std_logic_vector(1 downto 0) := "00"; -- ALU result, data of a load (alu_res_r)
+  constant RD_SRC_CMP      : std_logic_vector(1 downto 0) := "01"; -- Result of the comparison (SLT, SLTU, SLTI, SLTIU)
   constant RD_SRC_PC_PLUS4 : std_logic_vector(1 downto 0) := "10"; -- JAL, JALR
   constant RD_SRC_CSR      : std_logic_vector(1 downto 0) := "11"; -- CSR instructions
 

@@ -50,6 +50,10 @@
 -- 2026-12-21  1.10     mrosiere Result multiplexer in two stages : the operations
 --                               that are not a sum (res_other, attribute keep),
 --                               then the sum, which arrives last
+-- 2026-12-21  1.12     mrosiere ALU_SLT, ALU_SLTU removed : a comparison is
+--                               ALU_SUB and its flag (sign_o, carry_o), as for a
+--                               branch : the carry does not cross the result
+--                               multiplexer
 -- 2026-12-21  1.11     mrosiere sub_i : the subtraction is an input (a register
 --                               of the decoder), not decoded from op_i before
 --                               the adder
@@ -60,7 +64,7 @@ use     ieee.std_logic_1164.all;
 package WardRV_fsm_alu_pkg is
   -- ALU_CLR  : bit clear, res = src_b and not src_a (CSRRC / CSRRCI)
   -- ALU_RSUB : reverse subtraction, res = src_b - src_a (generic RSUB)
-  type alu_op_t is (ALU_ADD, ALU_SUB,ALU_SLL, ALU_SLT, ALU_SLTU, ALU_XOR, ALU_SRL, ALU_SRA, ALU_OR, ALU_AND, ALU_CLR, ALU_RSUB);
+  type alu_op_t is (ALU_ADD, ALU_SUB,ALU_SLL, ALU_XOR, ALU_SRL, ALU_SRA, ALU_OR, ALU_AND, ALU_CLR, ALU_RSUB);
 end package WardRV_fsm_alu_pkg;
 
 library ieee;
@@ -313,8 +317,6 @@ begin
       when ALU_ADD |
            ALU_SUB  |
            ALU_RSUB   => null;  -- The sum : res
-      when ALU_SLT    => res_other(0) <= lt_s;
-      when ALU_SLTU   => res_other(0) <= lt_u;
       when ALU_SLL    => res_other    <= reverse_bits(shifted(W-1 downto 0));
       when ALU_XOR    => res_other    <= a xor b;
       when ALU_SRL |

@@ -43,6 +43,9 @@
 -- 2026-12-21  1.12     mrosiere csr_access_in_o (the instruction that arrives
 --                               reads or writes a CSR : the FSM reads it in
 --                               S_CSR) replaces csr_addr_in_o, csr_read_in_o
+-- 2026-12-21  1.14     mrosiere SLT, SLTU, SLTI, SLTIU : the comparison of BLT /
+--                               BLTU (ALU_SUB, flag), its result written to rd
+--                               (RD_SRC_CMP) ; a load : RD_SRC_ALU
 -- 2026-12-21  1.13     mrosiere The ALU control registers hold the controls of
 --                               the cycle : pc + 4 (alu_pc_seq_i), the
 --                               instruction (load_i), the target of a branch
@@ -309,7 +312,7 @@ begin
         end case;
       when OPC_LOAD =>
         rd_we_c         <= '1'; 
-        rd_src_c        <= RD_SRC_MEM;
+        rd_src_c        <= RD_SRC_ALU;
         alu_src_b_sel_c <= ALU_SRC_B_IMM;
         imm_c           <= imm_i;
         mem_req_c       <= '1';
@@ -361,10 +364,18 @@ begin
             alu_op_c    <= ALU_ADD;
             inst_type_c <= I_ADDI;
           when F3_SLT  =>
-            alu_op_c    <= ALU_SLT;
+            -- The comparison of a branch (rs1 - rs2 / immediate, flag of BLT) : its
+            -- result is written to rd
+            alu_op_c    <= ALU_SUB;
+            rd_src_c    <= RD_SRC_CMP;
+            branch_use_flag_sign_c <= '1';
+            branch_flag_is_set_c   <= '1';
             inst_type_c <= I_SLTI;
           when F3_SLTU =>
-            alu_op_c    <= ALU_SLTU;
+            alu_op_c    <= ALU_SUB;
+            rd_src_c    <= RD_SRC_CMP;
+            branch_use_flag_carry_c <= '1';
+            branch_flag_is_set_c   <= '1';
             inst_type_c <= I_SLTIU;
           when F3_XOR  =>
             alu_op_c    <= ALU_XOR;
@@ -419,10 +430,16 @@ begin
               alu_op_c    <= ALU_SLL;
               inst_type_c <= I_SLL;
             when F3_SLT =>
-              alu_op_c    <= ALU_SLT;
+              alu_op_c    <= ALU_SUB;
+              rd_src_c    <= RD_SRC_CMP;
+              branch_use_flag_sign_c <= '1';
+              branch_flag_is_set_c   <= '1';
               inst_type_c <= I_SLT;
             when F3_SLTU=>
-              alu_op_c    <= ALU_SLTU;
+              alu_op_c    <= ALU_SUB;
+              rd_src_c    <= RD_SRC_CMP;
+              branch_use_flag_carry_c <= '1';
+              branch_flag_is_set_c   <= '1';
               inst_type_c <= I_SLTU;
             when F3_XOR =>
               alu_op_c    <= ALU_XOR;
