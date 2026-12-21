@@ -8,18 +8,31 @@
 -- Description: 
 -- This module implements the main control logic for the WardRV processor.
 -- It uses a multi-cycle Finite State Machine (FSM) to minimize area : one
--- ALU (WardRV_fsm_alu) computes the result of the instruction in S_EXECUTE
--- (value, load / store address, jump target, comparison of a branch) and the
--- next pc in S_WRITEBACK, from registers : rs1 (alu_res_r) and rs2 (rs2_r)
--- are read when the instruction arrives (S_FETCH_DECODE, two register file
--- read ports), or rs2 in S_RS2 (RF_READ_PORTS = 1). Each instruction goes
--- through S_FETCH_DECODE, (S_RS2), S_EXECUTE, S_MEMORY (loads / stores) and
--- S_WRITEBACK ; a
--- multiplication / division (ZMMUL, M) is computed in S_EXECUTE by
--- WardRV_fsm_muldiv, one bit per ALU operation ;
--- S_TRAP (interrupt or exception : illegal instruction, misaligned address,
--- environment call, breakpoint) and S_DEBUG (debug mode entry / exit) are
--- rare.
+-- ALU (WardRV_fsm_alu), used in every state from registers. With ALU_WIDTH =
+-- 32 :
+--   S_FETCH_DECODE : the instruction arrives, it is decoded (registered
+--                    decoder), rs1 (alu_res_r) and rs2 (rs2_r, or the value
+--                    of its CSR) are read ; the ALU computes pc + 4 (pc + 2)
+--                    in pc_seq_next_r
+--   S_PC_SEQ       : ALU_WIDTH = 8 : the other slices of pc + 4 (the ALU
+--                    computes one slice per cycle, the first one when the
+--                    instruction arrives) ; with one read port, rs2 is read
+--                    there
+--   S_RS2          : RF_READ_PORTS = 1 (ALU_WIDTH = 32) : rs2 is read in rs2_r
+--   S_EXECUTE      : the ALU computes the result (value, load / store
+--                    address, jump target, comparison of a branch) ; a
+--                    multiplication / division (ZMMUL, M) is computed by
+--                    WardRV_fsm_muldiv, one bit per ALU operation
+--   S_BRANCH       : taken branch : the ALU computes the target
+--   S_MEMORY       : loads / stores
+--   S_WRITEBACK    : one cycle, without the ALU : register file, next pc
+--                    and request of the next instruction, from registers
+--   S_TRAP (interrupt or exception : illegal instruction, misaligned
+--   address, environment call, breakpoint) and S_DEBUG (debug mode entry /
+--   exit) are rare.
+-- With ALU_WIDTH = 8 the ALU needs one cycle per slice : S_EXECUTE and
+-- S_BRANCH last four cycles, pc + 4 takes the arrival of the instruction and
+-- S_PC_SEQ (three cycles).
 -- Copyright (c) 2026
 -------------------------------------------------------------------------------
 -- Revisions  :
@@ -32,8 +45,8 @@
 -- 2026-11-20  1.4      mrosiere trap_mtval removed (mtval read-only zero)
 -- 2026-11-20  1.5      mrosiere ALU source B : one immediate from the decoder
 -- 2026-12-17  1.6      mrosiere Generics RV32E, ZICSR
--- 2026-12-18  1.7      mrosiere pc_seq_r removed : the ALU computes pc + 4 in
---                               S_WRITEBACK (was S_FETCH, kept in pc_seq_r)
+-- 2026-12-18  1.7      mrosiere pc_is_seq_r removed : the ALU computes pc + 4 in
+--                               S_WRITEBACK (was S_FETCH, kept in pc_is_seq_r)
 -- 2026-12-18  1.8      mrosiere Register file with one read port : rs1 read in
 --                               S_DECODE into alu_res_r ; branch : comparison in
 --                               S_EXECUTE, target in S_BRANCH_DECISION
@@ -112,9 +125,25 @@
 --                               S_EXECUTE starts from registers ; decoder with
 --                               registered outputs (the instruction that arrives
 --                               is decoded in S_FETCH_DECODE) ; CSR read in
---                               S_FETCH_DECODE (csr_rdata_r, csr_valid_r) ;
+--                               S_FETCH_DECODE (value in rs2_r : a CSR
+--                               instruction does not read rs2, csr_valid_r) ;
 --                               branch equality from the operand registers
 --                               (ALU_WIDTH = 32)
+-- 2026-12-21  1.30     mrosiere ALU_WIDTH = 32 : pc + 4 (pc + 2) computed by the
+--                               ALU in S_FETCH_DECODE (pc_seq_next_r), target of
+--                               a taken branch in S_BRANCH : S_WRITEBACK does
+--                               not use the ALU (one cycle) ; branch equality
+--                               from the ALU (equal_o : a xor b) ; the sequence
+--                               flags of C renamed pc_is_seq_next, pc_is_seq_r
+--                               ALU_WIDTH = 8 : pc + 4 slice by slice from the
+--                               arrival of the instruction to S_PC_SEQ (rs2 read
+--                               there with one read port) : S_WRITEBACK does
+--                               not use the ALU with any ALU_WIDTH
+--                               Branch : the decoder gives the operation of
+--                               S_EXECUTE (no override) ; a taken branch to a
+--                               misaligned target traps from S_BRANCH (imm(1))
+--                               ALU_WIDTH = 8, one read port : rs2 read in
+--                               S_PC_SEQ only by the instructions that read it
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -205,8 +234,10 @@ architecture behavioural of WardRV_fsm is
   -- This multi-cycle design explicitly separates these phases into distinct states.
   type state_t is (S_RESET,
                    S_FETCH_DECODE,
+                   S_PC_SEQ,
                    S_RS2,
                    S_EXECUTE,
+                   S_BRANCH,
                    S_MEMORY, 
                    S_WRITEBACK,
                    S_TRAP,
@@ -218,6 +249,8 @@ architecture behavioural of WardRV_fsm is
   signal state_is_reset             : std_logic;
   signal state_is_fetch_decode      : std_logic;
   signal state_is_rs2               : std_logic;
+  signal state_is_branch            : std_logic;
+  signal state_is_pc_seq            : std_logic;
   signal inst_ready                 : std_logic; -- S_FETCH_DECODE, the instruction arrives
   signal state_is_execute           : std_logic;
   signal state_is_memory            : std_logic;
@@ -238,8 +271,10 @@ architecture behavioural of WardRV_fsm is
   signal inst                       : std_logic_vector(31 downto 0);
   signal inst_compressed            : std_logic; -- C : the instruction is a compressed one (pc + 2)
   signal pc_step                    : std_logic_vector(31 downto 0); -- 4, or 2 after a compressed instruction
-  signal pc_seq_next                : std_logic; -- C : the next pc follows the instruction (S_WRITEBACK : pc + 2 / pc + 4)
-  signal pc_seq_r                   : std_logic;
+  signal pc_seq_next_r              : std_logic_vector(31 downto 0); -- ALU_WIDTH = 32 : pc + 4 (pc + 2), computed in S_FETCH_DECODE
+  signal fetch_compressed_in        : std_logic;                     -- C : the instruction that arrives is a compressed one
+  signal pc_is_seq_next                : std_logic; -- C : the next pc follows the instruction (S_WRITEBACK : pc + 2 / pc + 4)
+  signal pc_is_seq_r                   : std_logic;
   signal fetch_seq                  : std_logic; -- C : the instruction requested follows the previous one (in the cycle of the request)
   signal fetch_rs1_re               : std_logic;
   signal fetch_rs1_addr             : std_logic_vector(4 downto 0);
@@ -275,12 +310,12 @@ architecture behavioural of WardRV_fsm is
   signal alu_src_a                  : std_logic_vector(31 downto 0);
   signal alu_src_b                  : std_logic_vector(31 downto 0);
   signal alu_op                     : alu_op_t;
-  signal alu_run                    : std_logic;  -- The ALU computes (S_EXECUTE, S_WRITEBACK)
+  signal alu_run                    : std_logic;  -- The ALU computes over several cycles (slices, passes of a shift)
   signal alu_res                    : slice_t;    -- One slice of the result
   signal alu_slice_en               : std_logic_vector(NB_SLICES-1 downto 0); -- Slice of alu_res (one bit per slice, one-hot)
   signal alu_done                   : std_logic;  -- Last cycle of the operation
   signal alu_carry                  : std_logic;
-  signal alu_zero                   : std_logic;
+  signal alu_equal                   : std_logic;
   signal alu_is_slt                 : std_logic;
   signal alu_sign                   : std_logic;
 
@@ -321,7 +356,7 @@ architecture behavioural of WardRV_fsm is
   signal dec_dmem_be                : std_logic_vector(3 downto 0);
   signal dec_dmem_data_unsigned     : std_logic;
   signal dec_is_branch              : std_logic;
-  signal dec_branch_use_flag_zero   : std_logic;
+  signal dec_branch_use_flag_equal   : std_logic;
   signal dec_branch_use_flag_carry  : std_logic;
   signal dec_branch_use_flag_sign   : std_logic;
   signal dec_branch_flag_is_set     : std_logic;
@@ -331,10 +366,8 @@ architecture behavioural of WardRV_fsm is
   signal dec_csr_addr               : std_logic_vector(11 downto 0);
   signal dec_csr_addr_in            : std_logic_vector(11 downto 0); -- CSR of the instruction that arrives
   signal csr_addr                   : std_logic_vector(11 downto 0); -- CSR units : read in S_FETCH_DECODE, write in S_WRITEBACK
-  signal csr_rdata_r                : std_logic_vector(31 downto 0); -- CSR read in S_FETCH_DECODE
+  signal dec_csr_read_in            : std_logic;                     -- The instruction that arrives uses the value of its CSR
   signal csr_valid_r                : std_logic;                     -- The CSR of the instruction exists (read in S_FETCH_DECODE)
-  signal rs_equal                   : std_logic;                     -- rs1 (alu_res_r) = rs2 (rs2_r)
-  signal branch_zero                : std_logic;                     -- Branch : rs1 = rs2
   signal dec_inst_type              : inst_type_t;
   signal dec_inst_is_mret           : std_logic;
   signal dec_inst_is_ecall          : std_logic;
@@ -364,6 +397,7 @@ architecture behavioural of WardRV_fsm is
   signal exc_illegal                : std_logic;
   signal exc_ecall                  : std_logic;
   signal exc_inst_misaligned        : std_logic;
+  signal exc_branch_misaligned      : std_logic; -- S_EXECUTE : taken branch to a misaligned target (debug mode ; else trap from S_BRANCH)
   signal exc_load_misaligned        : std_logic;
   signal exc_store_misaligned       : std_logic;
   signal exc_any                    : std_logic; -- S_EXECUTE : exception condition of the instruction
@@ -383,10 +417,10 @@ architecture behavioural of WardRV_fsm is
   signal rs_addr                    : std_logic_vector(4 downto 0);
   signal rs_val                     : std_logic_vector(31 downto 0); -- rs1 in S_FETCH_DECODE, rs2 in S_RS2 (one read port)
   signal rs2_val                    : std_logic_vector(31 downto 0); -- Read port 2 : rs2 in S_FETCH_DECODE (two read ports)
-  signal rs2_r                      : std_logic_vector(31 downto 0); -- rs2 of the instruction (source B of the ALU, store data)
+  signal rs2_r                      : std_logic_vector(31 downto 0); -- rs2 of the instruction (source B of the ALU, store data), or the value of its CSR
   -- synthesis translate_off
   signal rs1_report_r               : std_logic_vector(31 downto 0); -- Simulation trace only
-  signal pc_report_r                : std_logic_vector(31 downto 0); -- Simulation trace only (pc_r gets pc + 4 slice by slice)
+  signal pc_report_r                : std_logic_vector(31 downto 0); -- Simulation trace only
   signal addr_report_r              : std_logic_vector(31 downto 0); -- Simulation trace only (alu_res_r gets the load data)
   -- synthesis translate_on
   signal regfile_rd_we              : std_logic; -- Combined RF write enable
@@ -394,7 +428,7 @@ architecture behavioural of WardRV_fsm is
 
   -- Next PC of the instruction (without debug)
   signal pc_next                    : std_logic_vector(31 downto 0);
-  signal pc_wb                      : std_logic_vector(31 downto 0); -- Result of S_WRITEBACK (ALU_ADD, last slice) : pc + 4, or the target of a taken branch
+  signal pc_link                    : std_logic_vector(31 downto 0); -- Link of JAL / JALR : pc + 4 (pc + 2)
 
   -- Debug
   signal dbg_debug_mode             : std_logic; -- Hart in debug mode
@@ -427,10 +461,11 @@ begin
     fetch_i      => state_is_fetch_decode,
     pc_i         => pc_r,
     seq_req_i    => fetch_seq,
-    seq_i        => pc_seq_r,
+    seq_i        => pc_is_seq_r,
     imem_ready_o => imem_ready,
     inst_o       => inst,
     compressed_o => inst_compressed,
+    compressed_in_o => fetch_compressed_in,
     rs1_re_o     => fetch_rs1_re,
     rs1_addr_o   => fetch_rs1_addr,
     rs2_re_o     => fetch_rs2_re,
@@ -459,9 +494,9 @@ begin
   -- pc of S_WRITEBACK (pc + 2, pc + 4 : no jump, no taken branch, no debug
   -- mode entry) follows the instruction : on an upper half, it is in the
   -- last word read. A trap or a debug mode entry / exit writes the pc again
-  -- (pc_seq_r <= 0).
-  pc_seq_next <= state_is_writeback and not is_jump and not (dec_is_branch and branch_taken_r) and not dbg_pc_we;
-  fetch_seq   <= pc_seq_next when pc_r_we = '1' else pc_seq_r;
+  -- (pc_is_seq_r <= 0).
+  pc_is_seq_next <= state_is_writeback and not is_jump and not (dec_is_branch and branch_taken_r) and not dbg_pc_we;
+  fetch_seq   <= pc_is_seq_next when pc_r_we = '1' else pc_is_seq_r;
   
   --------------------------------------------------------------------
   -- Decoder Instance
@@ -504,7 +539,7 @@ begin
     mem_be_o                 => dec_dmem_be,
     mem_data_unsigned_o      => dec_dmem_data_unsigned,
     is_branch_o              => dec_is_branch,
-    branch_use_flag_zero_o   => dec_branch_use_flag_zero,
+    branch_use_flag_equal_o   => dec_branch_use_flag_equal,
     branch_use_flag_carry_o  => dec_branch_use_flag_carry,
     branch_use_flag_sign_o   => dec_branch_use_flag_sign,
     branch_flag_is_set_o     => dec_branch_flag_is_set,
@@ -513,6 +548,7 @@ begin
     csr_re_o                 => dec_csr_re,
     csr_addr_o               => dec_csr_addr,
     csr_addr_in_o            => dec_csr_addr_in,
+    csr_read_in_o            => dec_csr_read_in,
     inst_is_mret_o           => dec_inst_is_mret,
     inst_is_ecall_o          => dec_inst_is_ecall,
     inst_is_ebreak_o         => dec_inst_is_ebreak,
@@ -583,18 +619,17 @@ begin
 
   -- The CSR units read the CSR of the instruction that arrives
   -- (S_FETCH_DECODE) and write the CSR of the instruction (S_WRITEBACK) : the
-  -- value read (old value of a CSR instruction, mepc of MRET) and the
-  -- existence of the CSR are kept in registers, S_EXECUTE starts from them.
+  -- value read (old value of a CSR instruction, mepc of MRET) goes to rs2_r
+  -- (these instructions do not read rs2), the existence of the CSR to
+  -- csr_valid_r : S_EXECUTE starts from registers.
   csr_addr              <= dec_csr_addr_in when state_is_fetch_decode = '1' else dec_csr_addr;
 
   process(clk_i, arst_b_i)
   begin
     if arst_b_i = '0' then
-      csr_rdata_r <= (others => '0');
       csr_valid_r <= '0';
     elsif rising_edge(clk_i) then
       if inst_ready = '1' then
-        csr_rdata_r <= csr_rdata;
         csr_valid_r <= csr_valid_core or dbg_csr_valid;
       end if;
     end if;
@@ -630,9 +665,13 @@ begin
   -- its bit 0 only), taken branch (pc + imm : bit 1 of imm). With C every
   -- target is aligned on 2 bytes (IALIGN = 16)
   is_jump              <= '1' when dec_pc_sel = PC_SEL_JUMP else '0';
-  exc_inst_misaligned  <= (is_jump and alu_addr(1)) or
-                          (dec_is_branch and branch_taken and dec_imm(1)) when not C else
-                          '0';
+  exc_inst_misaligned  <= is_jump and alu_addr(1) when not C else '0';
+  -- A taken branch to a misaligned target (imm(1), the pc is aligned) : the
+  -- trap is taken from S_BRANCH (only a taken branch goes there), the
+  -- comparison of S_EXECUTE (end of the sum) does not reach the exceptions.
+  -- In debug mode (no S_BRANCH : exception entry of the ROM from S_EXECUTE)
+  -- the condition of S_EXECUTE.
+  exc_branch_misaligned <= dec_is_branch and branch_taken and dec_imm(1) when not C and ZICSR else '0';
   -- Data address not aligned on the size : halfword (be(1)) on an odd address,
   -- word (be(3)) not on a multiple of 4
   mem_misaligned       <= (dec_dmem_be(1) and alu_addr(0)) or (dec_dmem_be(3) and alu_addr(1));
@@ -643,7 +682,7 @@ begin
                  exc_load_misaligned or exc_store_misaligned) when ZICSR else
                 '0';
   exc        <= exc_any and not dbg_debug_mode;
-  dbg_exc    <= exc_any and     dbg_debug_mode when DEBUG_ENABLE else '0';
+  dbg_exc    <= (exc_any or exc_branch_misaligned) and dbg_debug_mode when DEBUG_ENABLE else '0';
   -- Priority (priv spec 3.1.15) : illegal instruction, then the environment
   -- call or a misaligned target, then a misaligned load / store. A load /
   -- store trigger (debug unit) comes before a misaligned load / store ; an
@@ -665,6 +704,9 @@ begin
       if execute_last = '1' then
         exc_r      <= exc;
         exc_code_r <= exc_code;
+      elsif not C and ZICSR and state_is_branch = '1' and exc_r = '0' and dec_imm(1) = '1' then
+        exc_r      <= '1';                                 -- Taken branch to a misaligned target
+        exc_code_r <= MCAUSE_INST_MISALIGNED(3 downto 0);
       end if;
     end if;
   end process;
@@ -694,8 +736,8 @@ begin
   -- Writeback data multiplexer: 
   -- selects between the ALU result or the load data (alu_res_r), the CSR or
   -- the link address (PC+4).
-  regfile_rd_wdata <= pc_wb        when dec_rd_src = RD_SRC_PC_PLUS4 else -- PC + 4 (S_WRITEBACK of JAL / JALR)
-                      csr_rdata_r  when dec_rd_src = RD_SRC_CSR      else
+  regfile_rd_wdata <= pc_link      when dec_rd_src = RD_SRC_PC_PLUS4 else -- PC + 4 (link of JAL / JALR)
+                      rs2_r        when dec_rd_src = RD_SRC_CSR      else -- Value of the CSR (read in S_FETCH_DECODE)
                       alu_res_r; --when dec_rd_src = RD_SRC_ALU or RD_SRC_MEM (written at the end of S_MEMORY)
                       
   -- rs1 and rs2 are read before S_EXECUTE, which starts from registers (the
@@ -704,7 +746,7 @@ begin
   -- WardRV_fsm_fetch, kept in alu_res_r), rs2 kept in rs2_r (source B of the
   -- ALU, data of a store). Two read ports : rs2 with rs1 ; one read port :
   -- rs2 on port 1 in S_RS2, a cycle more for the instructions that read it.
-  rs_re            <= fetch_rs1_re   when state_is_fetch_decode = '1' else dec_rs2_re and state_is_rs2;
+  rs_re            <= fetch_rs1_re   when state_is_fetch_decode = '1' else dec_rs2_re and (state_is_rs2 or state_is_pc_seq);
   rs_addr          <= fetch_rs1_addr when state_is_fetch_decode = '1' else dec_rs2_addr;
 
   inst_regfile : entity asylum.WardRV_fsm_regfile
@@ -745,15 +787,18 @@ begin
       -- Writeback : ALU computes the next pc, every result of the instruction
       -- is already in alu_res_r. PC + 4 (also the link address of JAL /
       -- JALR), or pc + immediate for a taken branch (no link to write)
-      when S_WRITEBACK =>
-        -- PC + 4, except for a taken branch (the default : ALU_ADD,
-        -- ALU_SRC_A_PC, ALU_SRC_B_IMM)
-        if dec_is_branch = '0' or branch_taken_r = '0'
-        then
-          alu_op        <= ALU_ADD;
-          alu_src_a_sel <= ALU_SRC_A_PC;
-          alu_src_b_sel <= ALU_SRC_B_IMM_4;
-        end if;
+      -- pc + 4 (pc + 2) in pc_seq_next_r : when the instruction arrives, then
+      -- the other slices in S_PC_SEQ (ALU_WIDTH = 8)
+      when S_FETCH_DECODE | S_PC_SEQ =>
+        alu_op        <= ALU_ADD;
+        alu_src_a_sel <= ALU_SRC_A_PC;
+        alu_src_b_sel <= ALU_SRC_B_IMM_4;
+
+      -- Taken branch : target pc + immediate in alu_res_r
+      when S_BRANCH =>
+        alu_op        <= ALU_ADD;
+        alu_src_a_sel <= ALU_SRC_A_PC;
+        alu_src_b_sel <= ALU_SRC_B_IMM;
 
       -- Execute of a branch : ALU is used as a comparator (RS1 - RS2), the
       -- target (pc + immediate) is computed in S_WRITEBACK. For a branch the
@@ -761,12 +806,7 @@ begin
       -- replaces it. A multiplication / division : WardRV_fsm_muldiv drives
       -- the ALU (source B 0 : the immediate of an R-type instruction).
       when S_EXECUTE =>
-        if dec_is_branch = '1'
-        then
-          alu_op        <= ALU_SUB;
-          alu_src_a_sel <= ALU_SRC_A_RS1;
-          alu_src_b_sel <= ALU_SRC_B_RS2;
-        elsif dec_muldiv = '1'
+        if dec_muldiv = '1'
         then
           alu_op        <= muldiv_alu_op;
           alu_src_a_sel <= ALU_SRC_A_RS1 when muldiv_alu_a_lo  = '1' else ALU_SRC_A_MULDIV;
@@ -792,12 +832,13 @@ begin
                alu_res_r;  --when alu_src_a_sel = ALU_SRC_A_RS1 : rs1, read in S_FETCH_DECODE
 
   -- pc + 4 in S_WRITEBACK, pc + 2 after a compressed instruction (C)
-  pc_step   <= C_IMM_2 when C and inst_compressed = '1' else C_IMM_4;
+  pc_step   <= C_IMM_2 when C and ((state_is_fetch_decode = '1' and fetch_compressed_in = '1') or
+                                 (state_is_fetch_decode = '0' and inst_compressed     = '1')) else
+               C_IMM_4;
 
   alu_src_b <= dec_imm       when alu_src_b_sel = ALU_SRC_B_IMM   else
                pc_step       when alu_src_b_sel = ALU_SRC_B_IMM_4 else
-               csr_rdata_r   when alu_src_b_sel = ALU_SRC_B_CSR   else
-               rs2_r;      --when alu_src_b_sel = ALU_SRC_B_RS2
+               rs2_r;      --when alu_src_b_sel = ALU_SRC_B_RS2, or ALU_SRC_B_CSR (value of the CSR in rs2_r)
                
   --------------------------------------------------------------------
   -- ALU : multi-cycle with ALU_WIDTH < 32 (one slice per cycle) or a
@@ -806,11 +847,16 @@ begin
   --------------------------------------------------------------------
   -- The slice counter wraps to 0 after alu_done (S_WRITEBACK starts with
   -- the first slice)
-  alu_run        <= state_is_execute or state_is_writeback;
+  -- The ALU computes in S_EXECUTE, S_BRANCH, and with ALU_WIDTH = 8 (one
+  -- slice per cycle) for pc + 4 : when the instruction arrives and in S_PC_SEQ
+  alu_run        <= state_is_execute or state_is_branch or state_is_pc_seq or inst_ready when NB_SLICES > 1 else
+                    state_is_execute or state_is_branch;
   alu_is_slt     <= '1' when alu_op = ALU_SLT or alu_op = ALU_SLTU else '0';
   execute_done   <= muldiv_done when dec_muldiv = '1' else alu_done;
   execute_last   <= state_is_execute   and execute_done;
-  writeback_last <= state_is_writeback and alu_done and not exc_r; -- No effect of an instruction that raised an exception
+  -- S_WRITEBACK : one cycle (it does not use the ALU). No effect of an
+  -- instruction that raised an exception.
+  writeback_last <= state_is_writeback and not exc_r;
 
   inst_alu : entity asylum.WardRV_fsm_alu
   generic map (
@@ -828,7 +874,7 @@ begin
     res_o      => alu_res,
     slice_en_o => alu_slice_en,
     done_o     => alu_done,
-    zero_o     => alu_zero,
+    equal_o     => alu_equal,
     sign_o     => alu_sign,
     carry_o    => alu_carry
   );
@@ -893,17 +939,21 @@ begin
   -- end), written by the ALU in its setup and result phases. A load : the
   -- data, at the end of S_MEMORY (the address is no longer needed).
   alu_res_r_we <= inst_ready or (state_is_execute and not (muldiv_run and muldiv_lo_keep)) or
+                  state_is_branch or -- Target of a taken branch
                   (state_is_memory and dmem_ready and not dec_dmem_we);
   -- rs2 of the instruction : read when it arrives (two read ports) or in
-  -- S_RS2 (one read port), held until S_MEMORY (data of a store)
+  -- S_RS2 (one read port), held until S_MEMORY (data of a store). A CSR
+  -- instruction or MRET (no rs2) : the value of the CSR, read when it arrives
   process(clk_i, arst_b_i)
   begin
     if arst_b_i = '0' then
       rs2_r <= (others => '0');
     elsif rising_edge(clk_i) then
-      if RF_READ_PORTS = 2 and state_is_fetch_decode = '1' and imem_ready = '1' then
+      if inst_ready = '1' and dec_csr_read_in = '1' then
+        rs2_r <= csr_rdata;
+      elsif RF_READ_PORTS = 2 and inst_ready = '1' then
         rs2_r <= rs2_val;
-      elsif state_is_rs2 = '1' then
+      elsif state_is_rs2 = '1' or (RF_READ_PORTS = 1 and state_is_pc_seq = '1' and dec_rs2_re = '1') then
         rs2_r <= rs_val;
       end if;
     end if;
@@ -1058,15 +1108,9 @@ begin
   -- sequential execution, branches, and jumps.
   --------------------------------------------------------------------
 
-  -- Evaluate if a branch should be taken based on ALU flags (zero, carry, sign)
+  -- Evaluate if a branch should be taken based on ALU flags (equal, carry, sign)
   -- and the decoded branch condition from the instruction.
-  -- Equality of a branch : from the operand registers (rs1 in alu_res_r,
-  -- rs2 in rs2_r), beside the subtraction (the zero flag waits for the whole
-  -- sum) ; with ALU_WIDTH < 32 the slices of alu_res_r change in S_EXECUTE :
-  -- zero flag of the ALU
-  rs_equal     <= '1'      when alu_res_r = rs2_r else '0';
-  branch_zero  <= rs_equal when NB_SLICES = 1     else alu_zero;
-  branch_taken <= '1' when(((branch_zero and dec_branch_use_flag_zero ) or
+  branch_taken <= '1' when(((alu_equal  and dec_branch_use_flag_equal ) or
                             (alu_carry and dec_branch_use_flag_carry ) or
                             (alu_sign  and dec_branch_use_flag_sign  )) = dec_branch_flag_is_set)                
                    else '0';
@@ -1074,13 +1118,29 @@ begin
   -- the result of S_WRITEBACK : pc + 4 (pc + 2), or the target of a taken
   -- branch
   pc_next      <= csr_mtvec                     when trap = '1' else
-                  alu_res_r and PC_MASK         when (dec_pc_sel = PC_SEL_JUMP) else
-                  pc_wb     and PC_MASK;
+                  alu_res_r and PC_MASK         when dec_pc_sel = PC_SEL_JUMP or (dec_is_branch = '1' and branch_taken_r = '1') else
+                  pc_seq_next_r;
+  pc_link      <= pc_seq_next_r;
 
-  -- Result of S_WRITEBACK (ALU_ADD) : the slices of pc_r already written,
-  -- and the last one. During S_WRITEBACK, pc_r holds the low slices of the
-  -- next pc and the high slices of the pc of the instruction.
-  pc_wb        <= with_top(pc_r, alu_res);
+  -- pc + 4 (pc + 2 when the instruction that arrives is a compressed one) by
+  -- the ALU, which computes nothing else then : when the instruction arrives
+  -- (S_FETCH_DECODE), and with ALU_WIDTH = 8 its other slices in S_PC_SEQ.
+  -- The next pc of S_WRITEBACK and the link of JAL / JALR come from this
+  -- register.
+  process(clk_i, arst_b_i)
+  begin
+    if arst_b_i = '0' then
+      pc_seq_next_r <= (others => '0');
+    elsif rising_edge(clk_i) then
+      if inst_ready = '1' or state_is_pc_seq = '1' then
+        for i in 0 to NB_SLICES-1 loop
+          if alu_slice_en(i) = '1' then
+            pc_seq_next_r(ALU_WIDTH*i+ALU_WIDTH-1 downto ALU_WIDTH*i) <= alu_res;
+          end if;
+        end loop;
+      end if;
+    end if;
+  end process;
 
   -- Debug : debug mode entry (0xFFFF_F800) or exit (dpc)
   pc_r_next    <= dbg_pc when dbg_pc_we = '1' else
@@ -1094,7 +1154,7 @@ begin
   begin
     if arst_b_i = '0' then
       pc_r           <= RESET_ADDR;
-      pc_seq_r       <= '0';
+      pc_is_seq_r       <= '0';
       branch_taken_r <= '0';
     elsif rising_edge(clk_i)
     then
@@ -1105,16 +1165,8 @@ begin
 
       if (pc_r_we = '1')
       then
-        pc_r     <= pc_r_next;
-        pc_seq_r <= pc_seq_next;
-      elsif NB_SLICES > 1 and state_is_writeback = '1' and exc_r = '0'
-      then
-        -- ALU_WIDTH < 32 : pc + 4, one slice per cycle of S_WRITEBACK
-        for i in 0 to NB_SLICES-1 loop
-          if alu_slice_en(i) = '1' then
-            pc_r(ALU_WIDTH*i+ALU_WIDTH-1 downto ALU_WIDTH*i) <= alu_res;
-          end if;
-        end loop;
+        pc_r        <= pc_r_next;
+        pc_is_seq_r <= pc_is_seq_next;
       end if;
 
     end if;
@@ -1128,6 +1180,8 @@ begin
   state_is_reset           <= '1' when state_r = S_RESET            else '0';
   state_is_fetch_decode    <= '1' when state_r = S_FETCH_DECODE     else '0';
   state_is_rs2             <= '1' when state_r = S_RS2              else '0';
+  state_is_branch          <= '1' when state_r = S_BRANCH           else '0';
+  state_is_pc_seq          <= '1' when state_r = S_PC_SEQ           else '0';
   state_is_execute         <= '1' when state_r = S_EXECUTE          else '0';
   state_is_memory          <= '1' when state_r = S_MEMORY           else '0';
   state_is_writeback       <= '1' when state_r = S_WRITEBACK        else '0';
@@ -1164,11 +1218,20 @@ begin
       when S_FETCH_DECODE =>
         imem_valid   <= '1';
         if imem_ready = '1' then
-          if RF_READ_PORTS = 1 and fetch_rs2_re = '1' then
+          if NB_SLICES > 1 then
+            state_r_next <= S_PC_SEQ;
+          elsif RF_READ_PORTS = 1 and fetch_rs2_re = '1' then
             state_r_next <= S_RS2;
           else
             state_r_next <= S_EXECUTE;
           end if;
+        end if;
+
+      -- S_PC_SEQ (ALU_WIDTH = 8) : the other slices of pc + 4 ; with one read
+      -- port, rs2 is read in rs2_r
+      when S_PC_SEQ =>
+        if alu_done = '1' then
+          state_r_next <= S_EXECUTE;
         end if;
 
       -- S_RS2 (one read port) : rs2 is read in rs2_r
@@ -1192,7 +1255,9 @@ begin
           elsif dbg_exc = '1' then
               state_r_next <= S_DEBUG;
           -- Fork the execution flow based on instruction requirements
-          -- (a branch : its target is computed in S_WRITEBACK)
+          -- (a taken branch : its target is computed in S_BRANCH)
+          elsif dec_is_branch = '1' and branch_taken = '1' then
+              state_r_next <= S_BRANCH;
           elsif dec_dmem_req = '1' then
               state_r_next <= S_MEMORY;
           else
@@ -1200,6 +1265,13 @@ begin
           end if;
 
       -- S_MEMORY: Request data from memory (load/store). Wait for memory ready.
+      -- S_BRANCH (taken branch) : the ALU computes the target (one cycle per
+      -- slice)
+      when S_BRANCH =>
+        if NB_SLICES = 1 or alu_done = '1' then
+          state_r_next <= S_WRITEBACK;
+        end if;
+
       -- An exception of S_EXECUTE (exc_r) : trap, no access (dmem_kill)
       when S_MEMORY =>
         if exc_r = '1' then
@@ -1213,8 +1285,6 @@ begin
       when S_WRITEBACK =>
         if exc_r = '1' then
           state_r_next <= S_TRAP;
-        elsif alu_done = '0' then
-          state_r_next <= S_WRITEBACK;
         elsif trap_valid = '1' then
           state_r_next <= S_TRAP;
         elsif dbg_pc_we = '1' then   -- Halt / single step after the instruction
@@ -1306,7 +1376,7 @@ begin
         case state_r is
 
           when S_WRITEBACK =>
-            if alu_done = '1' then
+            if exc_r = '0' then
               v_report           := INST_UNKNOWN;
               v_report.pc        := to_bitvector(pc_report_r);
               v_report.inst      := to_bitvector(imem_rdata);

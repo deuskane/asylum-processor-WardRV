@@ -36,7 +36,10 @@
 --                               CSRRWI : source B the immediate 0, not rs2
 --                               (not read : rs2_r holds an older value)
 --                               csr_addr_in_o : CSR of the instruction that
---                               arrives (read in S_FETCH_DECODE)
+--                               arrives (read in S_FETCH_DECODE), csr_read_in_o
+--                               (it uses the value of the CSR)
+--                               Branch : operation of S_EXECUTE (ALU_SUB, rs1,
+--                               rs2), the target is computed in S_BRANCH
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -92,7 +95,7 @@ entity WardRV_fsm_decode is
     mem_data_unsigned_o      : out std_logic; -- 0 for signed (LB, LH), 1 for unsigned (LBU, LHU)
     -- Control Flow
     is_branch_o              : out std_logic;
-    branch_use_flag_zero_o   : out std_logic;
+    branch_use_flag_equal_o   : out std_logic;
     branch_use_flag_carry_o  : out std_logic;
     branch_use_flag_sign_o   : out std_logic;
     branch_flag_is_set_o     : out std_logic;
@@ -103,6 +106,7 @@ entity WardRV_fsm_decode is
     csr_re_o                 : out std_logic;
     csr_addr_o               : out std_logic_vector(11 downto 0);
     csr_addr_in_o            : out std_logic_vector(11 downto 0); -- CSR of the instruction that arrives (not registered : the FSM reads it in S_FETCH_DECODE)
+    csr_read_in_o            : out std_logic;   -- The instruction that arrives uses the value of its CSR (CSR instruction, MRET : mepc)
 
     -- Instruction Metadata (for logging/FSM)
     inst_is_mret_o           : out std_logic;
@@ -154,7 +158,7 @@ architecture behavioural of WardRV_fsm_decode is
   signal mem_be_c                 : std_logic_vector(3 downto 0);
   signal mem_data_unsigned_c      : std_logic;
   signal is_branch_c              : std_logic;
-  signal branch_use_flag_zero_c   : std_logic;
+  signal branch_use_flag_equal_c   : std_logic;
   signal branch_use_flag_carry_c  : std_logic;
   signal branch_use_flag_sign_c   : std_logic;
   signal branch_flag_is_set_c     : std_logic;
@@ -217,7 +221,7 @@ begin
     mem_be_c                 <= (others => '0');
     mem_data_unsigned_c      <= '0';
     is_branch_c              <= '0';
-    branch_use_flag_zero_c   <= '0';
+    branch_use_flag_equal_c   <= '0';
     branch_use_flag_carry_c  <= '0';
     branch_use_flag_sign_c   <= '0';
     branch_flag_is_set_c     <= '0';
@@ -261,21 +265,23 @@ begin
         pc_sel_c        <= PC_SEL_JUMP;
         inst_type_c     <= I_JALR;
       when OPC_BRANCH =>
+        -- S_EXECUTE compares (rs1 - rs2), S_BRANCH computes the target
+        -- (pc + imm_b) of a taken branch
         rs2_re_c        <= '1';
-        alu_src_a_sel_c <= ALU_SRC_A_PC;
-        alu_src_b_sel_c <= ALU_SRC_B_IMM;
+        alu_src_a_sel_c <= ALU_SRC_A_RS1;
+        alu_src_b_sel_c <= ALU_SRC_B_RS2;
         imm_c           <= imm_b;
-        alu_op_c        <= ALU_ADD;
+        alu_op_c        <= ALU_SUB;
         is_branch_c     <= '1';
         pc_sel_c        <= PC_SEL_BRANCH;
         case funct3 is
           when F3_BEQ =>
             inst_type_c            <= I_BEQ;
-            branch_use_flag_zero_c <= '1';
+            branch_use_flag_equal_c <= '1';
             branch_flag_is_set_c   <= '1';
           when F3_BNE =>
             inst_type_c            <= I_BNE;
-            branch_use_flag_zero_c <= '1';
+            branch_use_flag_equal_c <= '1';
           when F3_BLT =>
             inst_type_c            <= I_BLT;
             branch_use_flag_sign_c <= '1';
@@ -543,6 +549,7 @@ begin
   -- done in S_FETCH_DECODE, beside the read of the register file : the ALU of
   -- S_EXECUTE starts from registers (operands, operation, immediate).
   csr_addr_in_o <= csr_addr_c;
+  csr_read_in_o <= '1' when alu_src_b_sel_c = ALU_SRC_B_CSR or rd_src_c = RD_SRC_CSR else '0';
 
   process(clk_i, arst_b_i)
   begin
@@ -571,7 +578,7 @@ begin
       mem_be_o                 <= (others => '0');
       mem_data_unsigned_o      <= '0';
       is_branch_o              <= '0';
-      branch_use_flag_zero_o   <= '0';
+      branch_use_flag_equal_o   <= '0';
       branch_use_flag_carry_o  <= '0';
       branch_use_flag_sign_o   <= '0';
       branch_flag_is_set_o     <= '0';
@@ -611,7 +618,7 @@ begin
         mem_be_o                 <= mem_be_c;
         mem_data_unsigned_o      <= mem_data_unsigned_c;
         is_branch_o              <= is_branch_c;
-        branch_use_flag_zero_o   <= branch_use_flag_zero_c;
+        branch_use_flag_equal_o   <= branch_use_flag_equal_c;
         branch_use_flag_carry_o  <= branch_use_flag_carry_c;
         branch_use_flag_sign_o   <= branch_use_flag_sign_c;
         branch_flag_is_set_o     <= branch_flag_is_set_c;

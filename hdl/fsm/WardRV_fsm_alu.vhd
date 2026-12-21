@@ -8,7 +8,7 @@
 -- Description: Multi-cycle ALU of WardRV_fsm. It computes ALU_WIDTH bits
 -- per cycle (a slice) : an operation takes 32 / ALU_WIDTH cycles, the low
 -- slice first (carry), the high slice first for SRL / SRA (bits shifted in
--- from above). Between two slices the ALU keeps the carry, the zero flag and
+-- from above). Between two slices the ALU keeps the carry, the equality and
 -- the "link" : the bits shifted from one slice into the next (the carry of
 -- a shift). A shift moves SHIFT_STEP bits at most per pass of the slices :
 -- a longer shift makes more passes (the source of the next pass is the
@@ -42,6 +42,9 @@
 -- 2026-12-19  1.7      mrosiere be_o renamed slice_en_o ; comments (run_i,
 --                               link, shifter)
 -- 2026-12-20  1.8      mrosiere Generic RSUB : ALU_RSUB (src_b - src_a)
+-- 2026-12-21  1.9      mrosiere equal_o (was equal_o) : src_a = src_b, from a xor
+--                               b (the XOR of the logic operations) instead of
+--                               the result : it does not wait for the sum
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
@@ -83,7 +86,7 @@ entity WardRV_fsm_alu is
     done_o     : out std_logic;                                 -- Last cycle of the operation (last slice of the last pass)
 
     -- Flags of the whole operation, valid with done_o
-    zero_o     : out std_logic;                                 -- result = 0
+    equal_o    : out std_logic;                                 -- src_a = src_b (BEQ / BNE)
     sign_o     : out std_logic;                                 -- signed   (src_a < src_b), every op but ALU_ADD
     carry_o    : out std_logic                                  -- unsigned (src_a < src_b) (borrow), every op but ALU_ADD
   );
@@ -126,8 +129,8 @@ architecture behavioural of WardRV_fsm_alu is
   signal cout_r     : std_logic;                            -- Carry of the previous slice
   signal link_out   : std_logic_vector(STEP-1 downto 0);    -- Bits that leave this slice
   signal link_r     : std_logic_vector(STEP-1 downto 0);    -- Bits that left the previous slice
-  signal zero_all   : std_logic;                            -- The slices of the result are zero
-  signal zero_r     : std_logic;
+  signal equal_all  : std_logic;                            -- The slices of src_a and src_b are equal
+  signal equal_r    : std_logic;
 
   -- Passes of a shift
   signal is_shift   : std_logic;
@@ -161,7 +164,7 @@ begin
 
   --------------------------------------------------------------------
   -- Slices : one per cycle, the low one first, the high one first for
-  -- SRL / SRA. The carry, the bits shifted out and the zero flag of a
+  -- SRL / SRA. The carry, the bits shifted out and the equality of a
   -- slice are kept for the next one.
   --------------------------------------------------------------------
   slice_idx <= NB_SLICES-1 - slice_r when op_i = ALU_SRL or op_i = ALU_SRA else slice_r;
@@ -180,14 +183,17 @@ begin
     end loop;
   end process;
 
-  zero_all  <= (zero_r or first) when unsigned(res) = 0 else '0';
+  -- Equality of the sources (BEQ / BNE) : from a xor b (also the result of
+  -- ALU_XOR), not from the result of ALU_SUB : the detection does not wait
+  -- for the carry of the sum. With slices, all the slices so far (equal_r).
+  equal_all  <= (equal_r or first) when unsigned(a xor b) = 0 else '0';
 
   gen_slices_1 : if NB_SLICES = 1
   generate
     slice_r <= 0;
     cout_r  <= '0';
     link_r  <= (others => '0');
-    zero_r  <= '1';
+    equal_r  <= '1';
   end generate gen_slices_1;
 
   gen_slices_n : if NB_SLICES > 1
@@ -198,7 +204,7 @@ begin
         slice_r <= 0;
         cout_r  <= '0';
         link_r  <= (others => '0');
-        zero_r  <= '0';
+        equal_r  <= '0';
       elsif rising_edge(clk_i) then
         if run_i = '1' then
           slice_r <= (slice_r + 1) mod NB_SLICES;
@@ -207,7 +213,7 @@ begin
         end if;
         cout_r  <= sum(W);
         link_r  <= link_out;
-        zero_r  <= zero_all;
+        equal_r  <= equal_all;
       end if;
     end process;
   end generate gen_slices_n;
@@ -309,7 +315,7 @@ begin
     slice_en_o(slice_idx) <= '1';
   end process;
   done_o  <= last and not busy;
-  zero_o  <= zero_all;
+  equal_o  <= equal_all;
   sign_o  <= lt_s;
   carry_o <= lt_u;
 

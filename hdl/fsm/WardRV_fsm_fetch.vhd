@@ -43,7 +43,7 @@
 -- 2026-12-21  1.5      mrosiere rs2_re_o, rs2_addr_o : rs2 of the instruction
 --                               that arrives (register file with two read ports)
 --                               inst_in_o : the instruction that arrives (the
---                               decoder registers its decoding)
+--                               decoder registers its decoding), compressed_in_o
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
@@ -75,6 +75,7 @@ entity WardRV_fsm_fetch is
     inst_o          : out std_logic_vector(31 downto 0); -- The instruction (instruction register, 32 bits)
     inst_in_o       : out std_logic_vector(31 downto 0); -- The instruction that arrives (with imem_ready_o, 32 bits)
     compressed_o    : out std_logic;                     -- C : the instruction is a compressed one (2 bytes)
+    compressed_in_o : out std_logic;                     -- C : the instruction that arrives is a compressed one (with imem_ready_o)
     rs1_re_o        : out std_logic;                     -- The instruction that arrives reads rs1
     rs1_addr_o      : out std_logic_vector(4 downto 0);  -- rs1 of the instruction that arrives
     rs2_re_o        : out std_logic;                     -- The instruction that arrives reads rs2
@@ -133,6 +134,7 @@ begin
     inst_we          <= imem_valid_i and imem_tgt_i.ready;
     inst             <= imem_tgt_i.inst;
     compressed_o     <= '0';
+    compressed_in_o  <= '0';
   end generate gen_c_b;
 
   --------------------------------------------------------------------
@@ -213,7 +215,8 @@ begin
       end if;
     end process;
 
-    compressed_o <= compressed_r;
+    compressed_o    <= compressed_r;
+    compressed_in_o <= half_is_c and not second_r;
   end generate gen_c;
 
 end architecture behavioural;
