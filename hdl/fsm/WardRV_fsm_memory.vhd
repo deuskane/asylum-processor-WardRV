@@ -18,6 +18,8 @@
 -- 2026-12-18  1.1      mrosiere Generic BYTE_ACCESS : one byte per request
 -- 2026-12-20  1.2      mrosiere dmem_rdata_o not registered (word access) : the
 --                               FSM writes it in alu_res_r
+-- 2026-12-21  1.3      mrosiere dmem_kill_i : the registered request does not
+--                               go on the bus (exception found with it)
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
@@ -36,6 +38,7 @@ entity WardRV_fsm_memory is
 
     -- Control signals from FSM/Decoder
     dmem_valid_i        : in  std_logic;
+    dmem_kill_i         : in  std_logic;  -- The request registered in the last cycle stays off the bus (exception of the instruction)
     addr_i              : in  std_logic_vector(31 downto 0);
     wdata_i             : in  std_logic_vector(31 downto 0);
     we_i                : in  std_logic;
@@ -97,7 +100,7 @@ begin
     dmem_wdata_aligned  <= std_logic_vector(shift_left(unsigned(wdata_i), to_integer(unsigned(addr_i(1 downto 0))) * 8));
 
     -- SBI Output Assignment
-    dmem_ini_o.valid <= dmem_valid_r      ;
+    dmem_ini_o.valid <= dmem_valid_r and not dmem_kill_i;
     dmem_ini_o.addr  <= addr_i            ;
     dmem_ini_o.wdata <= dmem_wdata_aligned;
     dmem_ini_o.we    <= we_i              ;
@@ -157,7 +160,7 @@ begin
       end if;
     end process;
 
-    dmem_ini_o.valid <= dmem_valid_r;
+    dmem_ini_o.valid <= dmem_valid_r and not dmem_kill_i;
     dmem_ini_o.addr  <= addr_i(31 downto 2) & addr_lo;
     dmem_ini_o.wdata <= wbyte & wbyte & wbyte & wbyte;
     dmem_ini_o.we    <= we_i;
@@ -167,7 +170,7 @@ begin
       dmem_ini_o.be(lane) <= '1';
     end process;
 
-    dmem_ready_o   <= dmem_valid_r and dmem_tgt_i.ready and last;
+    dmem_ready_o   <= dmem_valid_r and not dmem_kill_i and dmem_tgt_i.ready and last;
     -- Load data, used with the ready of the last byte : the bytes before it
     -- (data_r) and the byte arriving, which is byte 0 (LB), 1 (LH) or 3 (LW)
     data(31 downto 24) <= rbyte;

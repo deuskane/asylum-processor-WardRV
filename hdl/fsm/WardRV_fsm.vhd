@@ -98,6 +98,12 @@
 --                               instruction address (IALIGN = 16)
 --                               debug_o : instruction retired, for the counters
 --                               of a testbench
+-- 2026-12-21  1.28     mrosiere Maximum frequency : S_EXECUTE no longer decides
+--                               the trap of an exception (exc_r, taken in
+--                               S_MEMORY or S_WRITEBACK, which write nothing)
+--                               and the data request follows the decoder alone
+--                               (dmem_kill : no request on the bus after an
+--                               exception) ; same cycles without exception
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -203,7 +209,6 @@ architecture behavioural of WardRV_fsm is
   signal state_is_memory            : std_logic;
   signal state_is_writeback         : std_logic;
   signal state_is_trap              : std_logic;
-  signal state_next_is_memory       : std_logic;
 
   -- CPU State
   signal pc_r_next                  : std_logic_vector(31 downto 0);
@@ -234,6 +239,7 @@ architecture behavioural of WardRV_fsm is
 
   -- Internal
   signal dmem_valid                 : std_logic;
+  signal dmem_kill                  : std_logic; -- The request of the last cycle of S_EXECUTE does not go on the bus (exception, debug)
   signal dmem_ready                 : std_logic;
   signal dmem_rdata                 : std_logic_vector(31 downto 0); -- Load data (S_MEMORY, with dmem_ready)
   signal dmem_ini                   : dmem_ini_t;
@@ -546,13 +552,19 @@ begin
   -- Trap
   --------------------------------------------------------------------
   -- Interrupt taken at the end of WRITEBACK (masked in debug mode) : mepc is
-  -- the next pc. The exceptions go to S_TRAP from the last cycle of
-  -- S_EXECUTE (the instruction is abandoned : no register, memory nor CSR
-  -- write ; mepc is its pc) : the breakpoint exception of the debug unit, and
-  -- the exceptions below (with Zicsr only). In debug mode (abstract command,
-  -- program buffer) they do not trap : the instruction is abandoned too, the
-  -- FSM goes to S_DEBUG, where the debug unit sets the pc to the exception
-  -- entry of the ROM, which tells the Debug Module (abstractcs.cmderr = 3).
+  -- the next pc. The exceptions below (with Zicsr only) are found in the
+  -- last cycle of S_EXECUTE and kept in exc_r : the next state (S_MEMORY or
+  -- S_WRITEBACK) goes to S_TRAP in its first cycle, without request on the
+  -- bus (dmem_kill) nor register, CSR or pc write (the instruction is
+  -- abandoned ; mepc is its pc). The exception does not reach the next state
+  -- of S_EXECUTE : it depends on the ALU (misaligned address or target), and
+  -- the ALU, then the next state, then the data request in the same cycle
+  -- were the critical path of the core. The breakpoint exception of the debug
+  -- unit still goes to S_TRAP from S_EXECUTE. In debug mode (abstract
+  -- command, program buffer) the exceptions do not trap : the instruction is
+  -- abandoned, the FSM goes to S_DEBUG from S_EXECUTE, where the debug unit
+  -- sets the pc to the exception entry of the ROM, which tells the Debug
+  -- Module (abstractcs.cmderr = 3).
   trap_valid <= trap_mirq and not dbg_irq_mask;
 
   -- Illegal instruction : not an encoding of WardRV, DRET out of the debug
@@ -739,7 +751,7 @@ begin
   alu_is_slt     <= '1' when alu_op = ALU_SLT or alu_op = ALU_SLTU else '0';
   execute_done   <= muldiv_done when dec_muldiv = '1' else alu_done;
   execute_last   <= state_is_execute   and execute_done;
-  writeback_last <= state_is_writeback and alu_done;
+  writeback_last <= state_is_writeback and alu_done and not exc_r; -- No effect of an instruction that raised an exception
 
   inst_alu : entity asylum.WardRV_fsm_alu
   generic map (
@@ -874,6 +886,7 @@ begin
     arst_b_i            => arst_b_i,
     
     dmem_valid_i        => dmem_valid,
+    dmem_kill_i         => dmem_kill,
     addr_i              => alu_res_r,
     wdata_i             => rs_val,  -- rs2 (S_MEMORY)
     we_i                => dec_dmem_we,
@@ -887,7 +900,14 @@ begin
     dmem_tgt_i          => dmem_tgt
   );
 
-  dmem_valid <= state_next_is_memory;
+  -- Request : from the decoder alone in the last cycle of S_EXECUTE (not
+  -- from the next state, which depends on the exceptions), then until the
+  -- answer in S_MEMORY. WardRV_fsm_memory registers it : in the next cycle,
+  -- dmem_kill keeps it off the bus when the instruction raised an exception
+  -- (exc_r) or the FSM went elsewhere than S_MEMORY (debug)
+  dmem_valid <= (execute_last    and dec_dmem_req) or
+                (state_is_memory and not dmem_ready and not exc_r);
+  dmem_kill  <= not state_is_memory or exc_r;
 
 
   --------------------------------------------------------------------
@@ -1007,7 +1027,7 @@ begin
       then
         pc_r     <= pc_r_next;
         pc_seq_r <= pc_seq_next;
-      elsif NB_SLICES > 1 and state_is_writeback = '1'
+      elsif NB_SLICES > 1 and state_is_writeback = '1' and exc_r = '0'
       then
         -- ALU_WIDTH < 32 : pc + 4, one slice per cycle of S_WRITEBACK
         for i in 0 to NB_SLICES-1 loop
@@ -1032,7 +1052,6 @@ begin
   state_is_writeback       <= '1' when state_r = S_WRITEBACK        else '0';
   state_is_trap            <= '1' when state_r = S_TRAP             else '0';
 
-  state_next_is_memory     <= '1' when state_r_next = S_MEMORY      else '0';
 
   -- State Transition Logic: Defines how the FSM moves from one state to another.
   -- Each state's transition depends on the instruction type and external ready signals.
@@ -1077,10 +1096,9 @@ begin
               state_r_next <= S_TRAP;
           elsif dbg_pc_we = '1' then
               state_r_next <= S_DEBUG;
-          -- Exception of the instruction (illegal, misaligned, ECALL) ; in
-          -- debug mode : exception entry of the ROM (pc written in S_DEBUG)
-          elsif exc = '1' then
-              state_r_next <= S_TRAP;
+          -- Exception of the instruction (illegal, misaligned, ECALL) : kept
+          -- in exc_r, the trap is taken by the next state ; in debug mode :
+          -- exception entry of the ROM (pc written in S_DEBUG)
           elsif dbg_exc = '1' then
               state_r_next <= S_DEBUG;
           -- Fork the execution flow based on instruction requirements
@@ -1092,14 +1110,20 @@ begin
           end if;
 
       -- S_MEMORY: Request data from memory (load/store). Wait for memory ready.
+      -- An exception of S_EXECUTE (exc_r) : trap, no access (dmem_kill)
       when S_MEMORY =>
-        if dmem_ready = '1' then
+        if exc_r = '1' then
+          state_r_next <= S_TRAP;
+        elsif dmem_ready = '1' then
           state_r_next <= S_WRITEBACK;
         end if;
 
       -- S_WRITEBACK: Write result to register file and update PC. Transitions back to S_FETCH_DECODE.
+      -- An exception of S_EXECUTE (exc_r) : trap, no write (writeback_last)
       when S_WRITEBACK =>
-        if alu_done = '0' then
+        if exc_r = '1' then
+          state_r_next <= S_TRAP;
+        elsif alu_done = '0' then
           state_r_next <= S_WRITEBACK;
         elsif trap_valid = '1' then
           state_r_next <= S_TRAP;
