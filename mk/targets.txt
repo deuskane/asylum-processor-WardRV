@@ -3,6 +3,7 @@ default                               : Default Target
 lint_ghdl                             : Lint with GHDL (-Wall analysis and elaboration of WardRV_wrapper)
 lint_ghdl_synth_alu8                  : Synthesis check of WardRV_wrapper, ALU of 8 bits
 lint_ghdl_synth_byte_addr             : Synthesis check of WardRV_wrapper, byte address on 32 bits
+lint_ghdl_synth_c                     : Synthesis check of WardRV_wrapper, core with the C extension
 lint_ghdl_synth_debug                 : Synthesis check of WardRV_wrapper, debug unit, abstract commands and program buffer of 2 words, no trigger
 lint_ghdl_synth_debug_full            : Synthesis check of WardRV_wrapper, debug unit, 2 triggers, SBA, EBREAK_EXCEPTION, RESETHALTREQ_ENABLE
 lint_ghdl_synth_debug_large           : Synthesis check of WardRV_wrapper, debug unit, 4 triggers, program buffer of 8 words, 12 data registers
@@ -43,6 +44,37 @@ sim_alu8_act4_i_sw_00                 : ALU_WIDTH 8 - ACT4 I-sw-00 testcase
 sim_alu8_basic                        : ALU_WIDTH 8 - Basic testcase
 sim_alu8_bench_coremark               : ALU_WIDTH 8 - Benchmark CoreMark, 1 iteration (esw/bench)
 sim_alu8_bench_dhrystone              : ALU_WIDTH 8 - Benchmark Dhrystone 2.1, 100 runs (esw/bench)
+sim_alu8_c                            : ALU_WIDTH 8 - C extension (esw/c)
+sim_alu8_c_act3c_cadd_01              : ALU_WIDTH 8 - C - ACT3 cadd-01 testcase
+sim_alu8_c_act3c_caddi16sp_01         : ALU_WIDTH 8 - C - ACT3 caddi16sp-01 testcase
+sim_alu8_c_act3c_caddi4spn_01         : ALU_WIDTH 8 - C - ACT3 caddi4spn-01 testcase
+sim_alu8_c_act3c_caddi_01             : ALU_WIDTH 8 - C - ACT3 caddi-01 testcase
+sim_alu8_c_act3c_cand_01              : ALU_WIDTH 8 - C - ACT3 cand-01 testcase
+sim_alu8_c_act3c_candi_01             : ALU_WIDTH 8 - C - ACT3 candi-01 testcase
+sim_alu8_c_act3c_cbeqz_01             : ALU_WIDTH 8 - C - ACT3 cbeqz-01 testcase
+sim_alu8_c_act3c_cbnez_01             : ALU_WIDTH 8 - C - ACT3 cbnez-01 testcase
+sim_alu8_c_act3c_cj_01                : ALU_WIDTH 8 - C - ACT3 cj-01 testcase
+sim_alu8_c_act3c_cjal_01              : ALU_WIDTH 8 - C - ACT3 cjal-01 testcase
+sim_alu8_c_act3c_cjalr_01             : ALU_WIDTH 8 - C - ACT3 cjalr-01 testcase
+sim_alu8_c_act3c_cjr_01               : ALU_WIDTH 8 - C - ACT3 cjr-01 testcase
+sim_alu8_c_act3c_cli_01               : ALU_WIDTH 8 - C - ACT3 cli-01 testcase
+sim_alu8_c_act3c_clui_01              : ALU_WIDTH 8 - C - ACT3 clui-01 testcase
+sim_alu8_c_act3c_clw_01               : ALU_WIDTH 8 - C - ACT3 clw-01 testcase
+sim_alu8_c_act3c_clwsp_01             : ALU_WIDTH 8 - C - ACT3 clwsp-01 testcase
+sim_alu8_c_act3c_cmv_01               : ALU_WIDTH 8 - C - ACT3 cmv-01 testcase
+sim_alu8_c_act3c_cnop_01              : ALU_WIDTH 8 - C - ACT3 cnop-01 testcase
+sim_alu8_c_act3c_cor_01               : ALU_WIDTH 8 - C - ACT3 cor-01 testcase
+sim_alu8_c_act3c_cslli_01             : ALU_WIDTH 8 - C - ACT3 cslli-01 testcase
+sim_alu8_c_act3c_csrai_01             : ALU_WIDTH 8 - C - ACT3 csrai-01 testcase
+sim_alu8_c_act3c_csrli_01             : ALU_WIDTH 8 - C - ACT3 csrli-01 testcase
+sim_alu8_c_act3c_csub_01              : ALU_WIDTH 8 - C - ACT3 csub-01 testcase
+sim_alu8_c_act3c_csw_01               : ALU_WIDTH 8 - C - ACT3 csw-01 testcase
+sim_alu8_c_act3c_cswsp_01             : ALU_WIDTH 8 - C - ACT3 cswsp-01 testcase
+sim_alu8_c_act3c_cxor_01              : ALU_WIDTH 8 - C - ACT3 cxor-01 testcase
+sim_alu8_c_act3c_misalign1_cjalr_01   : ALU_WIDTH 8 - C - ACT3 misalign1-cjalr-01 testcase
+sim_alu8_c_act3c_misalign1_cjr_01     : ALU_WIDTH 8 - C - ACT3 misalign1-cjr-01 testcase
+sim_alu8_c_bench_coremark             : ALU_WIDTH 8 - C - Benchmark CoreMark, 1 iteration, program for RV32IC (esw/bench)
+sim_alu8_c_bench_dhrystone            : ALU_WIDTH 8 - C - Benchmark Dhrystone 2.1, 100 runs, program for RV32IC (esw/bench)
 sim_alu8_ecall                        : ALU_WIDTH 8 - Environment call exception (esw/ecall)
 sim_alu8_illegal                      : ALU_WIDTH 8 - Illegal instruction exception (esw/illegal)
 sim_alu8_irq                          : ALU_WIDTH 8 - Interrupt (esw/irq)
@@ -58,6 +90,8 @@ sim_alu8_m_act3m_rem_01               : ALU_WIDTH 8 - M - ACT3 rem-01 testcase
 sim_alu8_m_act3m_remu_01              : ALU_WIDTH 8 - M - ACT3 remu-01 testcase
 sim_alu8_m_bench_coremark             : ALU_WIDTH 8 - M - Benchmark CoreMark, 1 iteration, program for RV32IM (esw/bench)
 sim_alu8_m_bench_dhrystone            : ALU_WIDTH 8 - M - Benchmark Dhrystone 2.1, 100 runs, program for RV32IM (esw/bench)
+sim_alu8_m_c_bench_coremark           : ALU_WIDTH 8 - M - C - Benchmark CoreMark, 1 iteration, program for RV32IMC (esw/bench)
+sim_alu8_m_c_bench_dhrystone          : ALU_WIDTH 8 - M - C - Benchmark Dhrystone 2.1, 100 runs, program for RV32IMC (esw/bench)
 sim_alu8_misalign                     : ALU_WIDTH 8 - Misaligned address exceptions (esw/misalign)
 sim_alu8_mtip                         : ALU_WIDTH 8 - Timer interrupt (esw/mtip)
 sim_alu8_shift1_basic                 : ALU_WIDTH 8, SHIFT_STEP 1 - Basic testcase
@@ -72,6 +106,37 @@ sim_basic                             : Basic testcase
 sim_bench_coremark                    : Benchmark CoreMark, 1 iteration - cycles, instructions, CoreMark/MHz, CRC checked (esw/bench)
 sim_bench_dhrystone                   : Benchmark Dhrystone 2.1, 100 runs - cycles, instructions, DMIPS/MHz, final values checked (esw/bench)
 sim_bridge_imem2sbi                   : Bridge - imem2sbi fetching from sbi_ram (asynchronous and synchronous read)
+sim_c                                 : C extension - fetch cases (32-bit instructions across two words, jumps / branches / mret to an upper half, links pc + 2, ecall and interrupt on a halfword, reserved encodings illegal), misa.C, mepc(1) (esw/c)
+sim_c_act3c_cadd_01                   : C - ACT3 cadd-01 testcase
+sim_c_act3c_caddi16sp_01              : C - ACT3 caddi16sp-01 testcase
+sim_c_act3c_caddi4spn_01              : C - ACT3 caddi4spn-01 testcase
+sim_c_act3c_caddi_01                  : C - ACT3 caddi-01 testcase
+sim_c_act3c_cand_01                   : C - ACT3 cand-01 testcase
+sim_c_act3c_candi_01                  : C - ACT3 candi-01 testcase
+sim_c_act3c_cbeqz_01                  : C - ACT3 cbeqz-01 testcase
+sim_c_act3c_cbnez_01                  : C - ACT3 cbnez-01 testcase
+sim_c_act3c_cj_01                     : C - ACT3 cj-01 testcase
+sim_c_act3c_cjal_01                   : C - ACT3 cjal-01 testcase
+sim_c_act3c_cjalr_01                  : C - ACT3 cjalr-01 testcase
+sim_c_act3c_cjr_01                    : C - ACT3 cjr-01 testcase
+sim_c_act3c_cli_01                    : C - ACT3 cli-01 testcase
+sim_c_act3c_clui_01                   : C - ACT3 clui-01 testcase
+sim_c_act3c_clw_01                    : C - ACT3 clw-01 testcase
+sim_c_act3c_clwsp_01                  : C - ACT3 clwsp-01 testcase
+sim_c_act3c_cmv_01                    : C - ACT3 cmv-01 testcase
+sim_c_act3c_cnop_01                   : C - ACT3 cnop-01 testcase
+sim_c_act3c_cor_01                    : C - ACT3 cor-01 testcase
+sim_c_act3c_cslli_01                  : C - ACT3 cslli-01 testcase
+sim_c_act3c_csrai_01                  : C - ACT3 csrai-01 testcase
+sim_c_act3c_csrli_01                  : C - ACT3 csrli-01 testcase
+sim_c_act3c_csub_01                   : C - ACT3 csub-01 testcase
+sim_c_act3c_csw_01                    : C - ACT3 csw-01 testcase
+sim_c_act3c_cswsp_01                  : C - ACT3 cswsp-01 testcase
+sim_c_act3c_cxor_01                   : C - ACT3 cxor-01 testcase
+sim_c_act3c_misalign1_cjalr_01        : C - ACT3 misalign1-cjalr-01 testcase
+sim_c_act3c_misalign1_cjr_01          : C - ACT3 misalign1-cjr-01 testcase
+sim_c_bench_coremark                  : C - Benchmark CoreMark, 1 iteration, program for RV32IC (esw/bench)
+sim_c_bench_dhrystone                 : C - Benchmark Dhrystone 2.1, 100 runs, program for RV32IC (esw/bench)
 sim_compliance_act3_add_01            : ACT3 add-01 testcase
 sim_compliance_act3_addi_01           : ACT3 addi-01 testcase
 sim_compliance_act3_and_01            : ACT3 and-01 testcase
@@ -253,6 +318,7 @@ sim_dbg_jtag_reset                    : Debug - JTAG - after reset, IDCODE selec
 sim_dbg_jtag_slow_dmi                 : Debug - JTAG DTM - DMI reads and writes through the CDC (clk 40x slower than TCK, busy retries, requests in the end of the handshake)
 sim_dbg_jtag_tap                      : Debug - JTAG TAP - Test-Logic-Reset (TRST*, TMS), Capture-IR, IDCODE, BYPASS
 sim_dbg_openocd_alu8                  : Debug - OpenOCD + GDB - ALU of 8 bits, program buffer 2, SBA, 2 triggers
+sim_dbg_openocd_c                     : Debug - OpenOCD + GDB - C extension and firmware rv32ic (c.ebreak breakpoints, dpc and steps on halfwords), program buffer 2, SBA, 2 triggers
 sim_dbg_openocd_pb0_sba0_tr0          : Debug - OpenOCD + GDB - program buffer 0, no SBA, 0 triggers
 sim_dbg_openocd_pb0_sba0_tr2          : Debug - OpenOCD + GDB - program buffer 0, no SBA, 2 triggers
 sim_dbg_openocd_pb0_sba1_tr0          : Debug - OpenOCD + GDB - program buffer 0, SBA, 0 triggers
@@ -269,9 +335,9 @@ sim_dbg_system_alu8_registers         : Debug - System - ALU of 8 bits, GPR / CS
 sim_dbg_system_alu8_step              : Debug - System - ALU of 8 bits, dcsr.step (cause 4, dpc of each instruction)
 sim_dbg_system_cmderr                 : Debug - System - register that does not exist, command while running
 sim_dbg_system_ebreak                 : Debug - System - ebreak with dcsr.ebreakm (cause 1), NOP without
-sim_dbg_system_exception              : Debug - System - exception in debug mode (illegal instruction, CSR that does not exist, misaligned load / store, in the program buffer or an abstract command) ends the command with cmderr 3, no register nor memory write, s0 kept
 sim_dbg_system_exc_ebreak             : Debug - System - EBREAK_EXCEPTION, ebreak without dcsr.ebreakm traps (mcause 3), with it enters debug mode
 sim_dbg_system_exc_trigger            : Debug - System - EBREAK_EXCEPTION, trigger of M-mode (dmode 0) raises a breakpoint exception
+sim_dbg_system_exception              : Debug - System - exception in debug mode (illegal instruction, CSR that does not exist, misaligned load / store, in the program buffer or an abstract command) ends the command with cmderr 3, no register nor memory write, s0 kept
 sim_dbg_system_halt_resume            : Debug - System - haltreq (cause 3, dpc), resume
 sim_dbg_system_interrupt              : Debug - System - interrupt masked in debug mode, step without / with dcsr.stepie
 sim_dbg_system_progbuf                : Debug - System - memory read / write through the program buffer
@@ -302,6 +368,8 @@ sim_m_act3m_rem_01                    : M - ACT3 rem-01 testcase
 sim_m_act3m_remu_01                   : M - ACT3 remu-01 testcase
 sim_m_bench_coremark                  : M - Benchmark CoreMark, 1 iteration, program for RV32IM (esw/bench)
 sim_m_bench_dhrystone                 : M - Benchmark Dhrystone 2.1, 100 runs, program for RV32IM (esw/bench)
+sim_m_c_bench_coremark                : M - C - Benchmark CoreMark, 1 iteration, program for RV32IMC (esw/bench)
+sim_m_c_bench_dhrystone               : M - C - Benchmark Dhrystone 2.1, 100 runs, program for RV32IMC (esw/bench)
 sim_misalign                          : Misaligned addresses - LH / LW (mcause 4), SH / SW (mcause 6), JALR / JAL / taken branch target (mcause 0) trap, no register nor memory written ; aligned accesses and not taken branch do not (esw/misalign)
 sim_mtip                              : Timer interrupt - mtip_i masked by mie.MTIE, trap when MTIE is set (mcause 0x80000007), external interrupt first when both are pending (esw/mtip)
 sim_nozicsr_csr                       : Without Zicsr - CSR instructions, MRET and ECALL are NOPs, no interrupt (esw/nozicsr)
@@ -323,9 +391,11 @@ sim_zmmul_act3m_mulhsu_01             : Zmmul - ACT3 mulhsu-01 testcase
 sim_zmmul_act3m_mulhu_01              : Zmmul - ACT3 mulhu-01 testcase
 sim_zmmul_bench_coremark              : ZMMUL - Benchmark CoreMark, 1 iteration, program for RV32I + Zmmul (esw/bench)
 sim_zmmul_bench_dhrystone             : ZMMUL - Benchmark Dhrystone 2.1, 100 runs, program for RV32I + Zmmul (esw/bench)
-syn_alu8                              : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits (reference of syn_alu8_zmmul / syn_alu8_m)
+syn_alu8                              : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits (reference of syn_alu8_zmmul / syn_alu8_m / syn_alu8_c)
+syn_alu8_c                            : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits and the C extension
 syn_alu8_m                            : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits and the M extension
 syn_alu8_zmmul                        : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits and Zmmul
+syn_c                                 : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with the C extension (compressed instructions)
 syn_debug                             : Synthesis (Artix-7, sky130) of WardRV_wrapper, debug unit (generics of lint_ghdl_synth_debug)
 syn_debug_max                         : Synthesis (Artix-7, sky130) of WardRV_wrapper, debug unit, maximum configuration (generics of lint_ghdl_synth_debug_max)
 syn_default                           : Synthesis (Artix-7, sky130) of WardRV_wrapper, core without debug unit (default generics)

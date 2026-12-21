@@ -17,6 +17,8 @@
 --                               (asylum-debug-jtag)
 -- 2026-11-23  1.3      mrosiere vote : majority of three buses (TMR)
 -- 2026-12-19  1.4      mrosiere Component of WardRV_iss removed (ISS removed)
+-- 2026-12-21  1.5      mrosiere wardrv_debug_t : information of the core for a
+--                               testbench (debug_o of WardRV_fsm)
 -------------------------------------------------------------------------------
 
 library IEEE;
@@ -51,6 +53,14 @@ package WardRV_pkg is
     rdata        : std_logic_vector(32-1 downto 0);
     err          : std_logic;
   end record dmem_tgt_t;
+
+  -- Information of the core for a testbench : performance counters, trace
+  -- (debug_o of WardRV_fsm ; no logic when it is not connected)
+  type wardrv_debug_t is record
+    instret      : std_logic;                       -- '1' in the last cycle of an instruction retired (S_WRITEBACK, out of the debug mode ; not an instruction abandoned by an exception)
+    inst         : std_logic_vector(32-1 downto 0); -- Its instruction (32 bits : a compressed instruction expanded)
+    compressed   : std_logic;                       -- It is a compressed instruction (C)
+  end record wardrv_debug_t;
 
   -- Majority vote of three copies of a bus (TMR : three CPUs in lockstep) :
   -- each bit of each field takes the value of at least two copies

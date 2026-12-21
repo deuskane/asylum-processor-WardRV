@@ -25,6 +25,8 @@
 -- 2026-12-20  1.7      mrosiere Generic M
 -- 2026-12-20  1.8      mrosiere ics_o : no request in the cycle the instruction
 --                               is accepted (one read per instruction)
+-- 2026-12-21  1.9      mrosiere Generic C (two reads for a 32-bit instruction
+--                               across two words, none from the buffer)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -45,6 +47,7 @@ entity sbi_WardRV_fsm is
      ZICSR             : boolean := true;  -- Zicsr : CSRs, interrupt (needed by the debug options)
      ZMMUL             : boolean := false; -- Zmmul : MUL, MULH, MULHSU, MULHU (multi-cycle)
      M                 : boolean := false; -- M : Zmmul and DIV, DIVU, REM, REMU (multi-cycle)
+     C                 : boolean := false; -- C (Zca) : compressed instructions (16 bits)
      ALU_WIDTH         : positive := 32;   -- Bits computed by the ALU per cycle (8 or 32)
      SHIFT_STEP        : positive := 32;   -- Bits shifted per cycle (1, 2, 4, 8, 16 or 32 : one cycle), limited to ALU_WIDTH
      IADDR_WIDTH       : natural := 32;
@@ -123,6 +126,7 @@ begin
       ZICSR                => ZICSR,
       ZMMUL                => ZMMUL,
       M                    => M,
+      C                    => C,
       ALU_WIDTH            => ALU_WIDTH,
       SHIFT_STEP           => SHIFT_STEP,
       DEBUG_ENABLE         => DEBUG_ENABLE,

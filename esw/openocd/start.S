@@ -15,6 +15,8 @@
 // Revisions  :
 // Date        Version  Author   Description
 // 2026-11-17  1.0      mrosiere Created
+// 2026-12-21  1.1      mrosiere step_test : 32-bit instructions with C (the
+//                               scenario checks pc + 4)
 //-----------------------------------------------------------------------------
 
     .section .text.init
@@ -36,6 +38,8 @@ _start:
     .global step_test
     .type   step_test, @function
 step_test:
+    .option push
+    .option norvc                 // 32-bit instructions, also for rv32ic
     addi  t0, zero, 1           // step_test + 0  : t0 = 1
     addi  t0, t0, 2             // step_test + 4  : t0 = 3
     addi  t0, t0, 3             // step_test + 8  : t0 = 6
@@ -46,4 +50,5 @@ step_test_target:
     addi  t0, t0, 4             // step_test + 20 : t0 = 10
     mv    a0, t0                // step_test + 24 : a0 = 10
     ret                         // step_test + 28
+    .option pop
     .size step_test, . - step_test

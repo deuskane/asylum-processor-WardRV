@@ -26,6 +26,8 @@
 -- 2026-12-20  1.7      mrosiere ALU_SRC_A_MULDIV : source A from WardRV_fsm_muldiv
 -- 2026-12-20  1.8      mrosiere PC_SEL_XEPC removed (MRET : PC_SEL_JUMP, mepc
 --                               through the ALU)
+-- 2026-12-21  1.9      mrosiere Function expand_c : the 32-bit instruction of a
+--                               compressed instruction (C : Zca)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -81,6 +83,15 @@ package WardRV_decode_pkg is
   -- / funct7, FENCE.I (Zifencei). The address of a CSR is checked by the CSR
   -- units, DRET outside the debug mode by the FSM.
   function is_illegal(inst : std_logic_vector(31 downto 0); zmmul : boolean; m : boolean) return std_logic;
+
+  -- C (Zca) : the 32-bit instruction of a compressed instruction (16 bits,
+  -- bits 1..0 /= 11), as in the table 'RVC instruction set listings' of the
+  -- unprivileged spec. A reserved encoding (the word 0, C.ADDI4SPN /
+  -- C.ADDI16SP / C.LUI with an immediate 0, C.LWSP rd = x0, C.JR rs1 = x0, a
+  -- shift with shamt(5) = 1) or an instruction of an other extension (F, D,
+  -- Zcb, RV64) gives the word 0 : an illegal instruction. The hints (rd = x0)
+  -- are legal : they write x0.
+  function expand_c(c : std_logic_vector(15 downto 0)) return std_logic_vector;
 
 end package;
 
@@ -150,6 +161,138 @@ package body WardRV_decode_pkg is
       return '0';
     end if;
     return '1';
+  end function;
+
+  function expand_c(c : std_logic_vector(15 downto 0)) return std_logic_vector is
+    constant i      : bit_vector(15 downto 0) := to_bitvector(c);
+    constant quad   : bit_vector( 1 downto 0) := i( 1 downto  0);
+    constant funct3 : bit_vector( 2 downto 0) := i(15 downto 13);
+    constant X0     : bit_vector( 4 downto 0) := "00000";
+    constant X1     : bit_vector( 4 downto 0) := "00001";           -- ra
+    constant X2     : bit_vector( 4 downto 0) := "00010";           -- sp
+    constant ILLEGAL: bit_vector(31 downto 0) := (others => '0');
+    -- Registers : rd / rs1 (bits 11..7), rs2 (bits 6..2), rd' / rs1' (bits
+    -- 9..7) and rd' / rs2' (bits 4..2) are x8 to x15
+    constant rd     : bit_vector( 4 downto 0) := i(11 downto 7);
+    constant rs2    : bit_vector( 4 downto 0) := i( 6 downto 2);
+    constant rs1p   : bit_vector( 4 downto 0) := "01" & i(9 downto 7);
+    constant rs2p   : bit_vector( 4 downto 0) := "01" & i(4 downto 2);
+    -- Immediates (12 bits, sign extended or zero extended)
+    constant imm6   : bit_vector(11 downto 0) := bit_vector'(11 downto 5 => i(12)) & i(6 downto 2);                   -- C.ADDI, C.LI, C.ANDI : imm[5|4:0]
+    constant shamt  : bit_vector(11 downto 0) := "0000000" & i(6 downto 2);                                -- shamt[4:0] (shamt[5] = i(12) is reserved)
+    constant uimm_w : bit_vector(11 downto 0) := "00000" & i(5) & i(12 downto 10) & i(6) & "00";           -- C.LW, C.SW : uimm[6|5:3|2]
+    constant uimm_lsp: bit_vector(11 downto 0):= "0000" & i(3 downto 2) & i(12) & i(6 downto 4) & "00";    -- C.LWSP : uimm[7:6|5|4:2]
+    constant uimm_ssp: bit_vector(11 downto 0):= "0000" & i(8 downto 7) & i(12 downto 9) & "00";           -- C.SWSP : uimm[7:6|5:2]
+    constant uimm_4spn:bit_vector(11 downto 0):= "00" & i(10 downto 7) & i(12 downto 11) & i(5) & i(6) & "00"; -- C.ADDI4SPN : nzuimm[9:6|5:4|3|2]
+    constant imm_16sp: bit_vector(11 downto 0):= bit_vector'(11 downto 9 => i(12)) & i(4 downto 3) & i(5) & i(2) & i(6) & "0000"; -- C.ADDI16SP : nzimm[9|8:7|6|5|4]
+    -- C.J, C.JAL : offset[11|10|9:8|7|6|5|4|3:1], as bits 31..12 of a JAL
+    constant imm_j  : bit_vector(19 downto 0) := i(12) & i(8) & i(10 downto 9) & i(6) & i(7) & i(2) & i(11) & i(5 downto 3) &
+                                                 i(12) & bit_vector'(7 downto 0 => i(12));
+    -- C.BEQZ, C.BNEZ : offset[8|7:6|5|4:3|2:1], as bits 31..25 and 11..7 of a branch
+    constant imm_b_hi : bit_vector(6 downto 0) := bit_vector'(6 downto 3 => i(12)) & i(6 downto 5) & i(2);
+    constant imm_b_lo : bit_vector(4 downto 0) := i(11 downto 10) & i(4 downto 3) & i(12);
+
+    -- The formats of the 32-bit instructions (d : rd, s1 : rs1, s2 : rs2)
+    function i_type(imm : bit_vector(11 downto 0); s1 : bit_vector(4 downto 0); f3 : bit_vector(2 downto 0);
+                    d   : bit_vector( 4 downto 0); opc : bit_vector(6 downto 0)) return bit_vector is
+    begin
+      return imm & s1 & f3 & d & opc;
+    end function;
+    function s_type(imm : bit_vector(11 downto 0); s2 : bit_vector(4 downto 0); s1 : bit_vector(4 downto 0);
+                    f3  : bit_vector( 2 downto 0)) return bit_vector is
+    begin
+      return imm(11 downto 5) & s2 & s1 & f3 & imm(4 downto 0) & OPC_STORE;
+    end function;
+    function r_type(f7  : bit_vector( 6 downto 0); s2 : bit_vector(4 downto 0); s1 : bit_vector(4 downto 0);
+                    f3  : bit_vector( 2 downto 0); d  : bit_vector(4 downto 0)) return bit_vector is
+    begin
+      return f7 & s2 & s1 & f3 & d & OPC_OP;
+    end function;
+
+    variable r      : bit_vector(31 downto 0);
+  begin
+    r := ILLEGAL;
+    case quad is
+      -- Quadrant 0 : C.ADDI4SPN, C.LW, C.SW
+      when OPC_C0 =>
+        case funct3 is
+          when "000" =>                                                         -- C.ADDI4SPN : addi rd', sp, nzuimm
+            if uimm_4spn /= x"000" then
+              r := i_type(uimm_4spn, X2, F3_ADD, rs2p, OPC_OP_IMM);
+            end if;
+          when "010" => r := i_type(uimm_w, rs1p, F3_LW, rs2p, OPC_LOAD);       -- C.LW : lw rd', uimm(rs1')
+          when "110" => r := s_type(uimm_w, rs2p, rs1p, F3_SW);                 -- C.SW : sw rs2', uimm(rs1')
+          when others => null;                                                  -- C.FLD, C.FLW, C.FSD, C.FSW, Zcb
+        end case;
+
+      -- Quadrant 1 : immediates, jumps, branches, arithmetic on rd'
+      when OPC_C1 =>
+        case funct3 is
+          when "000" => r := i_type(imm6, rd, F3_ADD, rd, OPC_OP_IMM);          -- C.ADDI (C.NOP) : addi rd, rd, imm
+          when "001" | "101" =>                                                 -- C.JAL : jal ra, offset ; C.J : jal x0, offset
+            r := imm_j & (X1 and bit_vector'(4 downto 0 => not i(15))) & OPC_JAL;
+          when "010" => r := i_type(imm6, X0, F3_ADD, rd, OPC_OP_IMM);          -- C.LI : addi rd, x0, imm
+          when "011" =>
+            if rd = X2 then                                                     -- C.ADDI16SP : addi sp, sp, nzimm
+              if imm_16sp /= x"000" then
+                r := i_type(imm_16sp, X2, F3_ADD, X2, OPC_OP_IMM);
+              end if;
+            elsif imm6 /= x"000" then                                           -- C.LUI : lui rd, nzimm
+              r := bit_vector'(19 downto 5 => i(12)) & i(6 downto 2) & rd & OPC_LUI;
+            end if;
+          when "100" =>
+            case i(11 downto 10) is
+              when "00" | "01" =>                                               -- C.SRLI, C.SRAI : srli / srai rd', rd', shamt
+                if i(12) = '0' then
+                  r := i_type(shamt or bit_vector'('0' & i(10) & "0000000000"), rs1p, F3_SRL_SRA, rs1p, OPC_OP_IMM);
+                end if;
+              when "10" => r := i_type(imm6, rs1p, F3_AND, rs1p, OPC_OP_IMM);   -- C.ANDI : andi rd', rd', imm
+              when others =>                                                    -- C.SUB, C.XOR, C.OR, C.AND : op rd', rd', rs2'
+                if i(12) = '0' then
+                  case i(6 downto 5) is
+                    when "00"   => r := r_type(F7_ALT,     rs2p, rs1p, F3_ADD_SUB, rs1p);
+                    when "01"   => r := r_type(F7_DEFAULT, rs2p, rs1p, F3_XOR,     rs1p);
+                    when "10"   => r := r_type(F7_DEFAULT, rs2p, rs1p, F3_OR,      rs1p);
+                    when others => r := r_type(F7_DEFAULT, rs2p, rs1p, F3_AND,     rs1p);
+                  end case;
+                end if;                                                         -- C.SUBW, C.ADDW (RV64), Zcb
+            end case;
+          when others =>                                                        -- C.BEQZ, C.BNEZ : beq / bne rs1', x0, offset
+            r := imm_b_hi & X0 & rs1p & "00" & i(13) & imm_b_lo & OPC_BRANCH;
+        end case;
+
+      -- Quadrant 2 : C.SLLI, stack pointer loads / stores, register moves,
+      -- indirect jumps, C.EBREAK
+      when OPC_C2 =>
+        case funct3 is
+          when "000" =>                                                         -- C.SLLI : slli rd, rd, shamt
+            if i(12) = '0' then
+              r := i_type(shamt, rd, F3_SLL, rd, OPC_OP_IMM);
+            end if;
+          when "010" =>                                                         -- C.LWSP : lw rd, uimm(sp)
+            if rd /= X0 then
+              r := i_type(uimm_lsp, X2, F3_LW, rd, OPC_LOAD);
+            end if;
+          when "100" =>
+            if rs2 /= X0 then
+              if i(12) = '0' then
+                r := r_type(F7_DEFAULT, rs2, X0, F3_ADD, rd);                   -- C.MV : add rd, x0, rs2
+              else
+                r := r_type(F7_DEFAULT, rs2, rd, F3_ADD, rd);                   -- C.ADD : add rd, rd, rs2
+              end if;
+            elsif rd /= X0 then                                                 -- C.JR : jalr x0, 0(rs1) ; C.JALR : jalr ra, 0(rs1)
+              r := i_type(x"000", rd, "000", X1 and bit_vector'(4 downto 0 => i(12)), OPC_JALR);
+            elsif i(12) = '1' then                                              -- C.EBREAK
+              r := i_type(F12_EBREAK, X0, F3_PRIV, X0, OPC_SYSTEM);
+            end if;
+          when "110" => r := s_type(uimm_ssp, rs2, X2, F3_SW);                  -- C.SWSP : sw rs2, uimm(sp)
+          when others => null;                                                  -- C.FLDSP, C.FLWSP, C.FSDSP, C.FSWSP
+        end case;
+
+      when others =>                                                            -- 32-bit instruction : not compressed
+        null;
+    end case;
+    return to_stdlogicvector(r);
   end function;
 
 end package body;

@@ -26,6 +26,7 @@
 -- Date        Version  Author   Description
 -- 2026-11-17  1.0      mrosiere Created
 -- 2026-11-24  1.1      mrosiere JTAG pins driven by rbb_jtag of the co-simulation
+-- 2026-12-21  1.2      mrosiere Generic C (cosim.cfg : C)
 --                               kit asylum:verification:openocd
 -------------------------------------------------------------------------------
 
@@ -49,6 +50,7 @@ use     work.tb_WardRV_pkg.all;
 entity tb_WardRV_openocd is
   generic (
     RV32E                   : boolean  := false
+   ;C                       : boolean  := false
    ;ALU_WIDTH               : positive := 32
    ;PROGBUF_SIZE            : natural  := 2
    ;DATA_COUNT              : positive := 2
@@ -105,6 +107,7 @@ begin  -- architecture sim
     (HARTID              => C_HARTID
     ,RESET_ADDR          => C_FIRMWARE_ADDR
     ,RV32E               => RV32E
+    ,C                   => C
     ,ALU_WIDTH           => ALU_WIDTH
     ,VERBOSE             => VERBOSE
     ,DEBUG_ENABLE        => true
@@ -222,12 +225,13 @@ begin  -- architecture sim
 
     file_open(f_cfg, "cosim.cfg", write_mode);
     write(v_line, "RV32E="        & integer'image(boolean'pos(RV32E)));         writeline(f_cfg, v_line);
+    write(v_line, "C="            & integer'image(boolean'pos(C)));             writeline(f_cfg, v_line);
     write(v_line, "PROGBUF_SIZE=" & integer'image(PROGBUF_SIZE));               writeline(f_cfg, v_line);
     write(v_line, "DATA_COUNT="   & integer'image(DATA_COUNT));                 writeline(f_cfg, v_line);
     write(v_line, "SBA_ENABLE="   & integer'image(boolean'pos(SBA_ENABLE)));    writeline(f_cfg, v_line);
     write(v_line, "NB_TRIGGERS="  & integer'image(NB_TRIGGERS));                writeline(f_cfg, v_line);
     file_close(f_cfg);
-    log(ID_LOG_HDR, "Co-simulation : RV32E " & boolean'image(RV32E) & ", PROGBUF_SIZE " & integer'image(PROGBUF_SIZE) &
+    log(ID_LOG_HDR, "Co-simulation : RV32E " & boolean'image(RV32E) & ", C " & boolean'image(C) & ", PROGBUF_SIZE " & integer'image(PROGBUF_SIZE) &
         ", DATA_COUNT " & integer'image(DATA_COUNT) & ", SBA_ENABLE " & boolean'image(SBA_ENABLE) &
         ", NB_TRIGGERS " & integer'image(NB_TRIGGERS) & ", AARPOSTINCREMENT_ENABLE " & boolean'image(AARPOSTINCREMENT_ENABLE) &
         ", TRIGGER_RANGE_ENABLE " & boolean'image(TRIGGER_RANGE_ENABLE), C_SCOPE);

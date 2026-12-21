@@ -97,9 +97,14 @@ CAPI=2:
 #                               trigger on an illegal instruction
 # 2026-12-20  1.8.14   mrosiere Exception in debug mode : abstractcs.cmderr 3
 #                               (exception entry of the debug ROM)
+# 2026-12-21  1.8.15   mrosiere fsm : generic C (Zca, compressed instructions
+#                               expanded by the fetch unit, halfword buffer),
+#                               output debug_o (instruction retired) ; ACT3 C
+#                               suite, sim_c, benchmarks rv32ic / rv32imc,
+#                               sim_dbg_openocd_c
 #-----------------------------------------------------------------------------
 
-name        : asylum:processor:WardRV:1.8.14
+name        : asylum:processor:WardRV:1.8.15
 description : WardRV - Academic RISCV processor
 
 #=========================================
@@ -239,6 +244,30 @@ filesets:
       - esw/bench/coremark/coremark_m_fw.hex                           : {file_type : user, copyto : bench/coremark_m_fw.hex}
 
   #---------------------------------------
+  files_sim_bench_dhrystone_c:
+  #---------------------------------------
+    files        :
+      - esw/bench/dhrystone/dhrystone_c_fw.hex                          : {file_type : user, copyto : bench/dhrystone_c_fw.hex}
+
+  #---------------------------------------
+  files_sim_bench_coremark_c:
+  #---------------------------------------
+    files        :
+      - esw/bench/coremark/coremark_c_fw.hex                          : {file_type : user, copyto : bench/coremark_c_fw.hex}
+
+  #---------------------------------------
+  files_sim_bench_dhrystone_mc:
+  #---------------------------------------
+    files        :
+      - esw/bench/dhrystone/dhrystone_mc_fw.hex                         : {file_type : user, copyto : bench/dhrystone_mc_fw.hex}
+
+  #---------------------------------------
+  files_sim_bench_coremark_mc:
+  #---------------------------------------
+    files        :
+      - esw/bench/coremark/coremark_mc_fw.hex                         : {file_type : user, copyto : bench/coremark_mc_fw.hex}
+
+  #---------------------------------------
   files_sim_illegal:
   #---------------------------------------
     files        :
@@ -255,6 +284,12 @@ filesets:
   #---------------------------------------
     files        :
       - esw/m/m_fw.hex                                               : {file_type : user, copyto : m/m_fw.hex}
+
+  #---------------------------------------
+  files_sim_c:
+  #---------------------------------------
+    files        :
+      - esw/c/c_fw.hex                                               : {file_type : user, copyto : c/c_fw.hex}
 
   #---------------------------------------
   files_sim_misalign:
@@ -634,6 +669,146 @@ filesets:
     files:
       - esw/compliance_act3/benchs_m/remu-01.hex       : {file_type : user, copyto : act3_m/remu-01.hex}
       - esw/compliance_act3/benchs_m/remu-01.signature : {file_type : user, copyto : act3_m/remu-01.signature}
+
+  files_act3c_cadd_01:
+    files:
+      - esw/compliance_act3/benchs_c/cadd-01.hex       : {file_type : user, copyto : act3_c/cadd-01.hex}
+      - esw/compliance_act3/benchs_c/cadd-01.signature : {file_type : user, copyto : act3_c/cadd-01.signature}
+
+  files_act3c_caddi_01:
+    files:
+      - esw/compliance_act3/benchs_c/caddi-01.hex       : {file_type : user, copyto : act3_c/caddi-01.hex}
+      - esw/compliance_act3/benchs_c/caddi-01.signature : {file_type : user, copyto : act3_c/caddi-01.signature}
+
+  files_act3c_caddi16sp_01:
+    files:
+      - esw/compliance_act3/benchs_c/caddi16sp-01.hex       : {file_type : user, copyto : act3_c/caddi16sp-01.hex}
+      - esw/compliance_act3/benchs_c/caddi16sp-01.signature : {file_type : user, copyto : act3_c/caddi16sp-01.signature}
+
+  files_act3c_caddi4spn_01:
+    files:
+      - esw/compliance_act3/benchs_c/caddi4spn-01.hex       : {file_type : user, copyto : act3_c/caddi4spn-01.hex}
+      - esw/compliance_act3/benchs_c/caddi4spn-01.signature : {file_type : user, copyto : act3_c/caddi4spn-01.signature}
+
+  files_act3c_cand_01:
+    files:
+      - esw/compliance_act3/benchs_c/cand-01.hex       : {file_type : user, copyto : act3_c/cand-01.hex}
+      - esw/compliance_act3/benchs_c/cand-01.signature : {file_type : user, copyto : act3_c/cand-01.signature}
+
+  files_act3c_candi_01:
+    files:
+      - esw/compliance_act3/benchs_c/candi-01.hex       : {file_type : user, copyto : act3_c/candi-01.hex}
+      - esw/compliance_act3/benchs_c/candi-01.signature : {file_type : user, copyto : act3_c/candi-01.signature}
+
+  files_act3c_cbeqz_01:
+    files:
+      - esw/compliance_act3/benchs_c/cbeqz-01.hex       : {file_type : user, copyto : act3_c/cbeqz-01.hex}
+      - esw/compliance_act3/benchs_c/cbeqz-01.signature : {file_type : user, copyto : act3_c/cbeqz-01.signature}
+
+  files_act3c_cbnez_01:
+    files:
+      - esw/compliance_act3/benchs_c/cbnez-01.hex       : {file_type : user, copyto : act3_c/cbnez-01.hex}
+      - esw/compliance_act3/benchs_c/cbnez-01.signature : {file_type : user, copyto : act3_c/cbnez-01.signature}
+
+  files_act3c_cj_01:
+    files:
+      - esw/compliance_act3/benchs_c/cj-01.hex       : {file_type : user, copyto : act3_c/cj-01.hex}
+      - esw/compliance_act3/benchs_c/cj-01.signature : {file_type : user, copyto : act3_c/cj-01.signature}
+
+  files_act3c_cjal_01:
+    files:
+      - esw/compliance_act3/benchs_c/cjal-01.hex       : {file_type : user, copyto : act3_c/cjal-01.hex}
+      - esw/compliance_act3/benchs_c/cjal-01.signature : {file_type : user, copyto : act3_c/cjal-01.signature}
+
+  files_act3c_cjalr_01:
+    files:
+      - esw/compliance_act3/benchs_c/cjalr-01.hex       : {file_type : user, copyto : act3_c/cjalr-01.hex}
+      - esw/compliance_act3/benchs_c/cjalr-01.signature : {file_type : user, copyto : act3_c/cjalr-01.signature}
+
+  files_act3c_cjr_01:
+    files:
+      - esw/compliance_act3/benchs_c/cjr-01.hex       : {file_type : user, copyto : act3_c/cjr-01.hex}
+      - esw/compliance_act3/benchs_c/cjr-01.signature : {file_type : user, copyto : act3_c/cjr-01.signature}
+
+  files_act3c_cli_01:
+    files:
+      - esw/compliance_act3/benchs_c/cli-01.hex       : {file_type : user, copyto : act3_c/cli-01.hex}
+      - esw/compliance_act3/benchs_c/cli-01.signature : {file_type : user, copyto : act3_c/cli-01.signature}
+
+  files_act3c_clui_01:
+    files:
+      - esw/compliance_act3/benchs_c/clui-01.hex       : {file_type : user, copyto : act3_c/clui-01.hex}
+      - esw/compliance_act3/benchs_c/clui-01.signature : {file_type : user, copyto : act3_c/clui-01.signature}
+
+  files_act3c_clw_01:
+    files:
+      - esw/compliance_act3/benchs_c/clw-01.hex       : {file_type : user, copyto : act3_c/clw-01.hex}
+      - esw/compliance_act3/benchs_c/clw-01.signature : {file_type : user, copyto : act3_c/clw-01.signature}
+
+  files_act3c_clwsp_01:
+    files:
+      - esw/compliance_act3/benchs_c/clwsp-01.hex       : {file_type : user, copyto : act3_c/clwsp-01.hex}
+      - esw/compliance_act3/benchs_c/clwsp-01.signature : {file_type : user, copyto : act3_c/clwsp-01.signature}
+
+  files_act3c_cmv_01:
+    files:
+      - esw/compliance_act3/benchs_c/cmv-01.hex       : {file_type : user, copyto : act3_c/cmv-01.hex}
+      - esw/compliance_act3/benchs_c/cmv-01.signature : {file_type : user, copyto : act3_c/cmv-01.signature}
+
+  files_act3c_cnop_01:
+    files:
+      - esw/compliance_act3/benchs_c/cnop-01.hex       : {file_type : user, copyto : act3_c/cnop-01.hex}
+      - esw/compliance_act3/benchs_c/cnop-01.signature : {file_type : user, copyto : act3_c/cnop-01.signature}
+
+  files_act3c_cor_01:
+    files:
+      - esw/compliance_act3/benchs_c/cor-01.hex       : {file_type : user, copyto : act3_c/cor-01.hex}
+      - esw/compliance_act3/benchs_c/cor-01.signature : {file_type : user, copyto : act3_c/cor-01.signature}
+
+  files_act3c_cslli_01:
+    files:
+      - esw/compliance_act3/benchs_c/cslli-01.hex       : {file_type : user, copyto : act3_c/cslli-01.hex}
+      - esw/compliance_act3/benchs_c/cslli-01.signature : {file_type : user, copyto : act3_c/cslli-01.signature}
+
+  files_act3c_csrai_01:
+    files:
+      - esw/compliance_act3/benchs_c/csrai-01.hex       : {file_type : user, copyto : act3_c/csrai-01.hex}
+      - esw/compliance_act3/benchs_c/csrai-01.signature : {file_type : user, copyto : act3_c/csrai-01.signature}
+
+  files_act3c_csrli_01:
+    files:
+      - esw/compliance_act3/benchs_c/csrli-01.hex       : {file_type : user, copyto : act3_c/csrli-01.hex}
+      - esw/compliance_act3/benchs_c/csrli-01.signature : {file_type : user, copyto : act3_c/csrli-01.signature}
+
+  files_act3c_csub_01:
+    files:
+      - esw/compliance_act3/benchs_c/csub-01.hex       : {file_type : user, copyto : act3_c/csub-01.hex}
+      - esw/compliance_act3/benchs_c/csub-01.signature : {file_type : user, copyto : act3_c/csub-01.signature}
+
+  files_act3c_csw_01:
+    files:
+      - esw/compliance_act3/benchs_c/csw-01.hex       : {file_type : user, copyto : act3_c/csw-01.hex}
+      - esw/compliance_act3/benchs_c/csw-01.signature : {file_type : user, copyto : act3_c/csw-01.signature}
+
+  files_act3c_cswsp_01:
+    files:
+      - esw/compliance_act3/benchs_c/cswsp-01.hex       : {file_type : user, copyto : act3_c/cswsp-01.hex}
+      - esw/compliance_act3/benchs_c/cswsp-01.signature : {file_type : user, copyto : act3_c/cswsp-01.signature}
+
+  files_act3c_cxor_01:
+    files:
+      - esw/compliance_act3/benchs_c/cxor-01.hex       : {file_type : user, copyto : act3_c/cxor-01.hex}
+      - esw/compliance_act3/benchs_c/cxor-01.signature : {file_type : user, copyto : act3_c/cxor-01.signature}
+
+  files_act3c_misalign1_cjalr_01:
+    files:
+      - esw/compliance_act3/benchs_c/misalign1-cjalr-01.hex       : {file_type : user, copyto : act3_c/misalign1-cjalr-01.hex}
+      - esw/compliance_act3/benchs_c/misalign1-cjalr-01.signature : {file_type : user, copyto : act3_c/misalign1-cjalr-01.signature}
+
+  files_act3c_misalign1_cjr_01:
+    files:
+      - esw/compliance_act3/benchs_c/misalign1-cjr-01.hex       : {file_type : user, copyto : act3_c/misalign1-cjr-01.hex}
+      - esw/compliance_act3/benchs_c/misalign1-cjr-01.signature : {file_type : user, copyto : act3_c/misalign1-cjr-01.signature}
 
   files_act3e_add_01:
     files:
@@ -1288,6 +1463,14 @@ targets:
       - M=true
 
   #---------------------------------------
+  lint_ghdl_synth_c :
+  #---------------------------------------
+    << : *lint_ghdl_synth
+    description     : Synthesis check of WardRV_wrapper, core with the C extension
+    parameters      :
+      - C=true
+
+  #---------------------------------------
   lint_ghdl_synth_shift4 :
   #---------------------------------------
     << : *lint_ghdl_synth
@@ -1413,10 +1596,18 @@ targets:
       - M=true
 
   #---------------------------------------
+  syn_c :
+  #---------------------------------------
+    << : *syn
+    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with the C extension (compressed instructions)
+    parameters      :
+      - C=true
+
+  #---------------------------------------
   syn_alu8 :
   #---------------------------------------
     << : *syn
-    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits (reference of syn_alu8_zmmul / syn_alu8_m)
+    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits (reference of syn_alu8_zmmul / syn_alu8_m / syn_alu8_c)
     parameters      :
       - ALU_WIDTH=8
 
@@ -1437,6 +1628,15 @@ targets:
     parameters      :
       - ALU_WIDTH=8
       - M=true
+
+  #---------------------------------------
+  syn_alu8_c :
+  #---------------------------------------
+    << : *syn
+    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits and the C extension
+    parameters      :
+      - ALU_WIDTH=8
+      - C=true
 
   #---------------------------------------
   syn_nozicsr :
@@ -1880,6 +2080,54 @@ targets:
     filesets_append : [files_sim, files_sim_bench_coremark_m]
     parameters      : [FIRMWARE_FILE=bench/coremark_m_fw.hex, TEST_ENV=BENCH, M=true, ALU_WIDTH=8, VERBOSE=false]
 
+  sim_c_bench_dhrystone:
+    << : *sim
+    description     : C - Benchmark Dhrystone 2.1, 100 runs, program for RV32IC (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_dhrystone_c]
+    parameters      : [FIRMWARE_FILE=bench/dhrystone_c_fw.hex, TEST_ENV=BENCH, C=true, VERBOSE=false]
+
+  sim_c_bench_coremark:
+    << : *sim
+    description     : C - Benchmark CoreMark, 1 iteration, program for RV32IC (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_coremark_c]
+    parameters      : [FIRMWARE_FILE=bench/coremark_c_fw.hex, TEST_ENV=BENCH, C=true, VERBOSE=false]
+
+  sim_m_c_bench_dhrystone:
+    << : *sim
+    description     : M - C - Benchmark Dhrystone 2.1, 100 runs, program for RV32IMC (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_dhrystone_mc]
+    parameters      : [FIRMWARE_FILE=bench/dhrystone_mc_fw.hex, TEST_ENV=BENCH, M=true, C=true, VERBOSE=false]
+
+  sim_m_c_bench_coremark:
+    << : *sim
+    description     : M - C - Benchmark CoreMark, 1 iteration, program for RV32IMC (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_coremark_mc]
+    parameters      : [FIRMWARE_FILE=bench/coremark_mc_fw.hex, TEST_ENV=BENCH, M=true, C=true, VERBOSE=false]
+
+  sim_alu8_c_bench_dhrystone:
+    << : *sim
+    description     : ALU_WIDTH 8 - C - Benchmark Dhrystone 2.1, 100 runs, program for RV32IC (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_dhrystone_c]
+    parameters      : [FIRMWARE_FILE=bench/dhrystone_c_fw.hex, TEST_ENV=BENCH, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_alu8_c_bench_coremark:
+    << : *sim
+    description     : ALU_WIDTH 8 - C - Benchmark CoreMark, 1 iteration, program for RV32IC (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_coremark_c]
+    parameters      : [FIRMWARE_FILE=bench/coremark_c_fw.hex, TEST_ENV=BENCH, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_alu8_m_c_bench_dhrystone:
+    << : *sim
+    description     : ALU_WIDTH 8 - M - C - Benchmark Dhrystone 2.1, 100 runs, program for RV32IMC (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_dhrystone_mc]
+    parameters      : [FIRMWARE_FILE=bench/dhrystone_mc_fw.hex, TEST_ENV=BENCH, M=true, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_alu8_m_c_bench_coremark:
+    << : *sim
+    description     : ALU_WIDTH 8 - M - C - Benchmark CoreMark, 1 iteration, program for RV32IMC (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_coremark_mc]
+    parameters      : [FIRMWARE_FILE=bench/coremark_mc_fw.hex, TEST_ENV=BENCH, M=true, C=true, ALU_WIDTH=8, VERBOSE=false]
+
   #---------------------------------------
   # Illegal instruction : mcause 2, mepc = the instruction
   #---------------------------------------
@@ -1918,6 +2166,21 @@ targets:
     description     : ALU_WIDTH 8 - M extension (esw/m)
     filesets_append : [files_sim, files_sim_m]
     parameters      : [FIRMWARE_FILE=m/m_fw.hex, M=true, ALU_WIDTH=8, VERBOSE=false]
+
+  #---------------------------------------
+  # C extension : compressed instructions, fetch of WardRV_fsm_fetch
+  #---------------------------------------
+  sim_c:
+    << : *sim
+    description     : C extension - fetch cases (32-bit instructions across two words, jumps / branches / mret to an upper half, links pc + 2, ecall and interrupt on a halfword, reserved encodings illegal), misa.C, mepc(1) (esw/c)
+    filesets_append : [files_sim, files_sim_c]
+    parameters      : [FIRMWARE_FILE=c/c_fw.hex, C=true, VERBOSE=false]
+
+  sim_alu8_c:
+    << : *sim
+    description     : ALU_WIDTH 8 - C extension (esw/c)
+    filesets_append : [files_sim, files_sim_c]
+    parameters      : [FIRMWARE_FILE=c/c_fw.hex, C=true, ALU_WIDTH=8, VERBOSE=false]
 
   #---------------------------------------
   # Misaligned addresses : mcause 0 / 4 / 6, mepc = the instruction
@@ -2205,6 +2468,14 @@ targets:
     # Added after the hooks of dbg_openocd : builds the firmware again
     hooks           :
       pre_build     : [fw_build_rv32e]
+
+  sim_dbg_openocd_c:
+    << : *dbg_openocd
+    description     : Debug - OpenOCD + GDB - C extension and firmware rv32ic (c.ebreak breakpoints, dpc and steps on halfwords), program buffer 2, SBA, 2 triggers
+    parameters      : [C=true, PROGBUF_SIZE=2, SBA_ENABLE=true, NB_TRIGGERS=2]
+    # Added after the hooks of dbg_openocd : builds the firmware again
+    hooks           :
+      pre_build     : [fw_build_c]
 
   sim_dbg_openocd_alu8:
     << : *dbg_openocd
@@ -2636,6 +2907,342 @@ targets:
     filesets_append : [files_sim, files_act3m_remu_01]
     description: ALU_WIDTH 8 - M - ACT3 remu-01 testcase
     parameters: [FIRMWARE_FILE=act3_m/remu-01.hex, GOLDEN_FILE=act3_m/remu-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, M=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_cadd_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cadd_01]
+    description: C - ACT3 cadd-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cadd-01.hex, GOLDEN_FILE=act3_c/cadd-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_cadd_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cadd_01]
+    description: ALU_WIDTH 8 - C - ACT3 cadd-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cadd-01.hex, GOLDEN_FILE=act3_c/cadd-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_caddi_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_caddi_01]
+    description: C - ACT3 caddi-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/caddi-01.hex, GOLDEN_FILE=act3_c/caddi-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_caddi_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_caddi_01]
+    description: ALU_WIDTH 8 - C - ACT3 caddi-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/caddi-01.hex, GOLDEN_FILE=act3_c/caddi-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_caddi16sp_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_caddi16sp_01]
+    description: C - ACT3 caddi16sp-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/caddi16sp-01.hex, GOLDEN_FILE=act3_c/caddi16sp-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_caddi16sp_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_caddi16sp_01]
+    description: ALU_WIDTH 8 - C - ACT3 caddi16sp-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/caddi16sp-01.hex, GOLDEN_FILE=act3_c/caddi16sp-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_caddi4spn_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_caddi4spn_01]
+    description: C - ACT3 caddi4spn-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/caddi4spn-01.hex, GOLDEN_FILE=act3_c/caddi4spn-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_caddi4spn_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_caddi4spn_01]
+    description: ALU_WIDTH 8 - C - ACT3 caddi4spn-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/caddi4spn-01.hex, GOLDEN_FILE=act3_c/caddi4spn-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_cand_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cand_01]
+    description: C - ACT3 cand-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cand-01.hex, GOLDEN_FILE=act3_c/cand-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_cand_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cand_01]
+    description: ALU_WIDTH 8 - C - ACT3 cand-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cand-01.hex, GOLDEN_FILE=act3_c/cand-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_candi_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_candi_01]
+    description: C - ACT3 candi-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/candi-01.hex, GOLDEN_FILE=act3_c/candi-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_candi_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_candi_01]
+    description: ALU_WIDTH 8 - C - ACT3 candi-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/candi-01.hex, GOLDEN_FILE=act3_c/candi-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_cbeqz_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cbeqz_01]
+    description: C - ACT3 cbeqz-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cbeqz-01.hex, GOLDEN_FILE=act3_c/cbeqz-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_cbeqz_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cbeqz_01]
+    description: ALU_WIDTH 8 - C - ACT3 cbeqz-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cbeqz-01.hex, GOLDEN_FILE=act3_c/cbeqz-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_cbnez_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cbnez_01]
+    description: C - ACT3 cbnez-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cbnez-01.hex, GOLDEN_FILE=act3_c/cbnez-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_cbnez_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cbnez_01]
+    description: ALU_WIDTH 8 - C - ACT3 cbnez-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cbnez-01.hex, GOLDEN_FILE=act3_c/cbnez-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_cj_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cj_01]
+    description: C - ACT3 cj-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cj-01.hex, GOLDEN_FILE=act3_c/cj-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_cj_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cj_01]
+    description: ALU_WIDTH 8 - C - ACT3 cj-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cj-01.hex, GOLDEN_FILE=act3_c/cj-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_cjal_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cjal_01]
+    description: C - ACT3 cjal-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cjal-01.hex, GOLDEN_FILE=act3_c/cjal-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_cjal_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cjal_01]
+    description: ALU_WIDTH 8 - C - ACT3 cjal-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cjal-01.hex, GOLDEN_FILE=act3_c/cjal-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_cjalr_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cjalr_01]
+    description: C - ACT3 cjalr-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cjalr-01.hex, GOLDEN_FILE=act3_c/cjalr-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_cjalr_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cjalr_01]
+    description: ALU_WIDTH 8 - C - ACT3 cjalr-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cjalr-01.hex, GOLDEN_FILE=act3_c/cjalr-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_cjr_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cjr_01]
+    description: C - ACT3 cjr-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cjr-01.hex, GOLDEN_FILE=act3_c/cjr-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_cjr_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cjr_01]
+    description: ALU_WIDTH 8 - C - ACT3 cjr-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cjr-01.hex, GOLDEN_FILE=act3_c/cjr-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_cli_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cli_01]
+    description: C - ACT3 cli-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cli-01.hex, GOLDEN_FILE=act3_c/cli-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_cli_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cli_01]
+    description: ALU_WIDTH 8 - C - ACT3 cli-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cli-01.hex, GOLDEN_FILE=act3_c/cli-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_clui_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_clui_01]
+    description: C - ACT3 clui-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/clui-01.hex, GOLDEN_FILE=act3_c/clui-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_clui_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_clui_01]
+    description: ALU_WIDTH 8 - C - ACT3 clui-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/clui-01.hex, GOLDEN_FILE=act3_c/clui-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_clw_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_clw_01]
+    description: C - ACT3 clw-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/clw-01.hex, GOLDEN_FILE=act3_c/clw-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_clw_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_clw_01]
+    description: ALU_WIDTH 8 - C - ACT3 clw-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/clw-01.hex, GOLDEN_FILE=act3_c/clw-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_clwsp_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_clwsp_01]
+    description: C - ACT3 clwsp-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/clwsp-01.hex, GOLDEN_FILE=act3_c/clwsp-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_clwsp_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_clwsp_01]
+    description: ALU_WIDTH 8 - C - ACT3 clwsp-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/clwsp-01.hex, GOLDEN_FILE=act3_c/clwsp-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_cmv_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cmv_01]
+    description: C - ACT3 cmv-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cmv-01.hex, GOLDEN_FILE=act3_c/cmv-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_cmv_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cmv_01]
+    description: ALU_WIDTH 8 - C - ACT3 cmv-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cmv-01.hex, GOLDEN_FILE=act3_c/cmv-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_cnop_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cnop_01]
+    description: C - ACT3 cnop-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cnop-01.hex, GOLDEN_FILE=act3_c/cnop-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_cnop_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cnop_01]
+    description: ALU_WIDTH 8 - C - ACT3 cnop-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cnop-01.hex, GOLDEN_FILE=act3_c/cnop-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_cor_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cor_01]
+    description: C - ACT3 cor-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cor-01.hex, GOLDEN_FILE=act3_c/cor-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_cor_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cor_01]
+    description: ALU_WIDTH 8 - C - ACT3 cor-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cor-01.hex, GOLDEN_FILE=act3_c/cor-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_cslli_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cslli_01]
+    description: C - ACT3 cslli-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cslli-01.hex, GOLDEN_FILE=act3_c/cslli-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_cslli_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cslli_01]
+    description: ALU_WIDTH 8 - C - ACT3 cslli-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cslli-01.hex, GOLDEN_FILE=act3_c/cslli-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_csrai_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_csrai_01]
+    description: C - ACT3 csrai-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/csrai-01.hex, GOLDEN_FILE=act3_c/csrai-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_csrai_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_csrai_01]
+    description: ALU_WIDTH 8 - C - ACT3 csrai-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/csrai-01.hex, GOLDEN_FILE=act3_c/csrai-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_csrli_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_csrli_01]
+    description: C - ACT3 csrli-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/csrli-01.hex, GOLDEN_FILE=act3_c/csrli-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_csrli_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_csrli_01]
+    description: ALU_WIDTH 8 - C - ACT3 csrli-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/csrli-01.hex, GOLDEN_FILE=act3_c/csrli-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_csub_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_csub_01]
+    description: C - ACT3 csub-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/csub-01.hex, GOLDEN_FILE=act3_c/csub-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_csub_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_csub_01]
+    description: ALU_WIDTH 8 - C - ACT3 csub-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/csub-01.hex, GOLDEN_FILE=act3_c/csub-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_csw_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_csw_01]
+    description: C - ACT3 csw-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/csw-01.hex, GOLDEN_FILE=act3_c/csw-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_csw_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_csw_01]
+    description: ALU_WIDTH 8 - C - ACT3 csw-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/csw-01.hex, GOLDEN_FILE=act3_c/csw-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_cswsp_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cswsp_01]
+    description: C - ACT3 cswsp-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cswsp-01.hex, GOLDEN_FILE=act3_c/cswsp-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_cswsp_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cswsp_01]
+    description: ALU_WIDTH 8 - C - ACT3 cswsp-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cswsp-01.hex, GOLDEN_FILE=act3_c/cswsp-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_cxor_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cxor_01]
+    description: C - ACT3 cxor-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cxor-01.hex, GOLDEN_FILE=act3_c/cxor-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_cxor_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_cxor_01]
+    description: ALU_WIDTH 8 - C - ACT3 cxor-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/cxor-01.hex, GOLDEN_FILE=act3_c/cxor-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_misalign1_cjalr_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_misalign1_cjalr_01]
+    description: C - ACT3 misalign1-cjalr-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/misalign1-cjalr-01.hex, GOLDEN_FILE=act3_c/misalign1-cjalr-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_misalign1_cjalr_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_misalign1_cjalr_01]
+    description: ALU_WIDTH 8 - C - ACT3 misalign1-cjalr-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/misalign1-cjalr-01.hex, GOLDEN_FILE=act3_c/misalign1-cjalr-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act3c_misalign1_cjr_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_misalign1_cjr_01]
+    description: C - ACT3 misalign1-cjr-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/misalign1-cjr-01.hex, GOLDEN_FILE=act3_c/misalign1-cjr-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, VERBOSE=false]
+
+  sim_alu8_c_act3c_misalign1_cjr_01:
+    << : *sim
+    filesets_append : [files_sim, files_act3c_misalign1_cjr_01]
+    description: ALU_WIDTH 8 - C - ACT3 misalign1-cjr-01 testcase
+    parameters: [FIRMWARE_FILE=act3_c/misalign1-cjr-01.hex, GOLDEN_FILE=act3_c/misalign1-cjr-01.signature, SIGNATURE_FILE=signature.output, TEST_ENV=ACT3, C=true, ALU_WIDTH=8, VERBOSE=false]
 
   #---------------------------------------
   # Compliance Testcases : ACT4 (riscv-arch-test 4.1.0, self-checking)
@@ -3396,6 +4003,9 @@ scripts :
   fw_build_rv32e :
     cmd : [make, -B, -C, openocd/fw, BASE=rv32e, ABI=ilp32e]
 
+  fw_build_c :
+    cmd : [make, -B, -C, openocd/fw, BASE=rv32ic]
+
   cosim_start :
     cmd : [bash, rbb/cosim.sh, start, openocd/wardrv.cfg, openocd/scenario.py]
 
@@ -3477,6 +4087,12 @@ parameters :
 
   M :
     description : M extension (Zmmul and DIV, DIVU, REM, REMU, multi-cycle), else illegal instructions
+    datatype    : bool
+    default     : false
+    paramtype   : generic
+
+  C :
+    description : C extension (Zca, compressed instructions of 16 bits, expanded by the fetch unit), else illegal instructions
     datatype    : bool
     default     : false
     paramtype   : generic

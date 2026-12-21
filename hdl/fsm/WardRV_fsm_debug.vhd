@@ -45,6 +45,7 @@
 -- 2026-12-20  1.4      mrosiere exc_i : exception in debug mode, pc <= exception
 --                               entry of the ROM in the next cycle (S_DEBUG ;
 --                               instead of a NOP)
+-- 2026-12-21  1.5      mrosiere Generic C : dpc(1) writable (IALIGN = 16)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -52,6 +53,7 @@ use     ieee.std_logic_1164.all;
 use     ieee.numeric_std.all;
 
 library asylum;
+use     asylum.logic_pkg.all;
 use     asylum.RV_pkg.all;
 use     asylum.WardRV_debug_pkg.all;
 
@@ -62,6 +64,7 @@ entity WardRV_fsm_debug is
    ;EBREAK_EXCEPTION     : boolean := false                        -- Breakpoint exception
    ;RESETHALTREQ_ENABLE  : boolean := false                        -- Halt on reset request
    ;TRIGGER_RANGE_ENABLE : boolean := false                        -- Triggers : match >= / < and chain
+   ;C                    : boolean := false                        -- C extension : dpc(1) writable (IALIGN = 16)
   );
   port (
     clk_i               : in  std_logic
@@ -108,6 +111,7 @@ architecture rtl of WardRV_fsm_debug is
   signal   dcsr_step_r       : std_logic;
   signal   dcsr_cause_r      : std_logic_vector(2 downto 0);
   signal   dpc_r             : std_logic_vector(32-1 downto 0);
+  constant DPC_MASK          : std_logic_vector(32-1 downto 0) := mux2(C, x"FFFFFFFE", x"FFFFFFFC"); -- IALIGN = 32, 16 with C
   signal   dscratch0_r       : std_logic_vector(32-1 downto 0);
   signal   exception         : std_logic;
   signal   trap_bkpt_r       : std_logic;
@@ -291,7 +295,7 @@ begin  -- architecture rtl
             dcsr_ebreakm_r <= csr_wdata_i(15);
             dcsr_stepie_r  <= csr_wdata_i(11);
             dcsr_step_r    <= csr_wdata_i(2);
-          when CSR_DPC       => dpc_r       <= csr_wdata_i(32-1 downto 2) & "00";  -- IALIGN = 32
+          when CSR_DPC       => dpc_r       <= csr_wdata_i and DPC_MASK;
           when CSR_DSCRATCH0 => dscratch0_r <= csr_wdata_i;
           when others        => null;
         end case;

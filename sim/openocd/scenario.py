@@ -24,6 +24,8 @@
 # Date        Version  Author   Description
 # 2026-11-17  1.0      mrosiere Created
 # 2026-11-24  1.1      mrosiere Generic helpers moved to gdb_lib.py
+# 2026-12-21  1.2      mrosiere C extension (misa.C ; firmware rv32ic : GDB
+#                               breakpoints c.ebreak, steps on halfwords)
 #-----------------------------------------------------------------------------
 
 import os
@@ -38,6 +40,7 @@ from   gdb_lib import EBREAK, TRIGGER, HALTREQ, STEP, RESETHALTREQ
 
 PROGBUF       = int(os.environ["PROGBUF_SIZE"])
 RV32E         = os.environ["RV32E"] == "1"
+C             = os.environ.get("C", "0") == "1"   # C extension (firmware rv32ic)
 DATA_COUNT    = int(os.environ["DATA_COUNT"])
 SBA           = os.environ["SBA_ENABLE"] == "1"
 TRIGGERS      = int(os.environ["NB_TRIGGERS"])
@@ -77,8 +80,9 @@ def step_registers():
         flush()
         check(u32(f"${reg}") == value, f"{reg} = 0x{value:08X}")
     check(u32("$zero") == 0, "x0 = 0")
-    # misa : RV32I, or RV32E (16 registers : a6 = x16 does not exist for OpenOCD)
-    check(u32("$misa") == (0x40000010 if RV32E else 0x40000100), f"misa : RV32{'E' if RV32E else 'I'}")
+    # misa : RV32I, or RV32E (16 registers : a6 = x16 does not exist for OpenOCD),
+    # C (bit 2)
+    check(u32("$misa") == (0x40000010 if RV32E else 0x40000100) | (0x4 if C else 0), f"misa : RV32{'E' if RV32E else 'I'}{'C' if C else ''}")
     if RV32E:
         # a7 = x17 does not exist : OpenOCD gives 0, not x1 (ra)
         run("set $ra = 0x13579bdf")
@@ -140,12 +144,14 @@ def step_breakpoints():
         wp = gdb.breakpoints()[-1]
         check(wp.type == gdb.BP_HARDWARE_WATCHPOINT, "hardware watchpoint")
         run("continue")
-        if MEMORY:
+        if MEMORY and not C:
             check(wp.hit_count == 1 and u32("$pc") > u32("(unsigned int)&main"), "watch : hit, stop in main")
             check(u32("watched") == 1 + 2 and u32("counter") == 1, "watched = 3 after the iteration 1")
         else:
-            # OpenOCD 0.12 reads the store instruction to find the watchpoint
-            check(cause() == TRIGGER, "watch : the trigger fires, GDB sees a SIGTRAP (no memory access)")
+            # OpenOCD 0.12 reads the store instruction to find the watchpoint :
+            # it needs a memory access, and decodes the 32-bit loads / stores
+            # only (rv32ic : the store of watched is a c.sw)
+            check(cause() == TRIGGER, "watch : the trigger fires, GDB sees a SIGTRAP (no memory access, or a compressed store)")
         wp.delete()
         run("hbreak hb_func")
         hb = gdb.breakpoints()[-1]

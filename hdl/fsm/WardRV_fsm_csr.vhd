@@ -28,6 +28,7 @@
 -- 2026-12-20  1.7      mrosiere misa : extension M (generic M)
 -- 2026-12-20  1.8      mrosiere MRET : an interrupt pending is taken right
 --                               after it when MPIE = 1 (priv spec 3.1.9)
+-- 2026-12-21  1.9      mrosiere Generic C : misa.C, mepc(1) writable (IALIGN = 16)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -43,7 +44,8 @@ entity WardRV_fsm_csr is
   generic (
     HARTID     : std_logic_vector(31 downto 0) := (others => '0');
     RV32E      : boolean                       := false;
-    M          : boolean                       := false   -- misa : M extension
+    M          : boolean                       := false;  -- misa : M extension
+    C          : boolean                       := false   -- misa : C extension ; mepc(1) writable (IALIGN = 16)
   );
   port (
     clk_i               : in  std_logic;
@@ -83,14 +85,17 @@ architecture behavioural of WardRV_fsm_csr is
   -- Register Storage (Machine Mode Subset) : only the implemented bits, the
   -- other bits of each CSR read as 0 and ignore writes
   --   misa    : read-only, MXL (31:30) = 1 (32 bits), extension I (8) or E (4),
-  --             M (12) with the generic M (Zmmul has no bit)
+  --             M (12) with the generic M (Zmmul has no bit), C (2)
   --   mstatus : MIE (3), MPIE (7), MPP (12:11) read-only 3 (machine mode only)
   --   mie     : MEIE (11), MTIE (7)
   --   mip     : MEIP (11), MTIP (7), read-only (the inputs meip_i, mtip_i)
   --   mcause  : Interrupt (31) and Exception Code (4:0, WLRL : 0 to 31)
   --   mtval   : read-only zero (no trap writes a non-zero value)
   constant MISA         : std_logic_vector(31 downto 0) := mux2(RV32E, x"40000010", x"40000100") or
-                                                           mux2(M,     x"00001000", x"00000000");
+                                                           mux2(M,     x"00001000", x"00000000") or
+                                                           mux2(C,     x"00000004", x"00000000");
+  -- mepc : bits 1..0 read-only zero (IALIGN = 32), bit 0 with C
+  constant EPC_MASK     : std_logic_vector(31 downto 0) := mux2(C, x"FFFFFFFE", x"FFFFFFFC");
   signal mhartid_r      : std_logic_vector(31 downto 0) := HARTID;
   signal mstatus_mie_r  : std_logic;
   signal mstatus_mpie_r : std_logic;
@@ -189,7 +194,7 @@ begin
                                mie_mtie_r     <= csr_wdata_i(7);
           when CSR_MTVEC    => mtvec_r        <= csr_wdata_i(31 downto 2) & "00"; -- MODE = 0 (direct only, WARL)
           when CSR_MSCRATCH => mscratch_r     <= csr_wdata_i;
-          when CSR_MEPC     => mepc_r         <= csr_wdata_i(31 downto 2) & "00"; -- IALIGN=32
+          when CSR_MEPC     => mepc_r         <= csr_wdata_i and EPC_MASK;
           when CSR_MCAUSE   => mcause_int_r   <= csr_wdata_i(31);
                                mcause_code_r  <= csr_wdata_i(4 downto 0);
           when others       => null;
