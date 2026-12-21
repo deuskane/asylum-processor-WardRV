@@ -239,6 +239,30 @@ filesets:
       - esw/bench/coremark/coremark_m_fw.hex                           : {file_type : user, copyto : bench/coremark_m_fw.hex}
 
   #---------------------------------------
+  files_sim_bench_dhrystone_c:
+  #---------------------------------------
+    files        :
+      - esw/bench/dhrystone/dhrystone_c_fw.hex                          : {file_type : user, copyto : bench/dhrystone_c_fw.hex}
+
+  #---------------------------------------
+  files_sim_bench_coremark_c:
+  #---------------------------------------
+    files        :
+      - esw/bench/coremark/coremark_c_fw.hex                          : {file_type : user, copyto : bench/coremark_c_fw.hex}
+
+  #---------------------------------------
+  files_sim_bench_dhrystone_mc:
+  #---------------------------------------
+    files        :
+      - esw/bench/dhrystone/dhrystone_mc_fw.hex                         : {file_type : user, copyto : bench/dhrystone_mc_fw.hex}
+
+  #---------------------------------------
+  files_sim_bench_coremark_mc:
+  #---------------------------------------
+    files        :
+      - esw/bench/coremark/coremark_mc_fw.hex                         : {file_type : user, copyto : bench/coremark_mc_fw.hex}
+
+  #---------------------------------------
   files_sim_illegal:
   #---------------------------------------
     files        :
@@ -2050,6 +2074,54 @@ targets:
     description     : ALU_WIDTH 8 - M - Benchmark CoreMark, 1 iteration, program for RV32IM (esw/bench)
     filesets_append : [files_sim, files_sim_bench_coremark_m]
     parameters      : [FIRMWARE_FILE=bench/coremark_m_fw.hex, TEST_ENV=BENCH, M=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_bench_dhrystone:
+    << : *sim
+    description     : C - Benchmark Dhrystone 2.1, 100 runs, program for RV32IC (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_dhrystone_c]
+    parameters      : [FIRMWARE_FILE=bench/dhrystone_c_fw.hex, TEST_ENV=BENCH, C=true, VERBOSE=false]
+
+  sim_c_bench_coremark:
+    << : *sim
+    description     : C - Benchmark CoreMark, 1 iteration, program for RV32IC (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_coremark_c]
+    parameters      : [FIRMWARE_FILE=bench/coremark_c_fw.hex, TEST_ENV=BENCH, C=true, VERBOSE=false]
+
+  sim_m_c_bench_dhrystone:
+    << : *sim
+    description     : M - C - Benchmark Dhrystone 2.1, 100 runs, program for RV32IMC (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_dhrystone_mc]
+    parameters      : [FIRMWARE_FILE=bench/dhrystone_mc_fw.hex, TEST_ENV=BENCH, M=true, C=true, VERBOSE=false]
+
+  sim_m_c_bench_coremark:
+    << : *sim
+    description     : M - C - Benchmark CoreMark, 1 iteration, program for RV32IMC (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_coremark_mc]
+    parameters      : [FIRMWARE_FILE=bench/coremark_mc_fw.hex, TEST_ENV=BENCH, M=true, C=true, VERBOSE=false]
+
+  sim_alu8_c_bench_dhrystone:
+    << : *sim
+    description     : ALU_WIDTH 8 - C - Benchmark Dhrystone 2.1, 100 runs, program for RV32IC (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_dhrystone_c]
+    parameters      : [FIRMWARE_FILE=bench/dhrystone_c_fw.hex, TEST_ENV=BENCH, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_alu8_c_bench_coremark:
+    << : *sim
+    description     : ALU_WIDTH 8 - C - Benchmark CoreMark, 1 iteration, program for RV32IC (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_coremark_c]
+    parameters      : [FIRMWARE_FILE=bench/coremark_c_fw.hex, TEST_ENV=BENCH, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_alu8_m_c_bench_dhrystone:
+    << : *sim
+    description     : ALU_WIDTH 8 - M - C - Benchmark Dhrystone 2.1, 100 runs, program for RV32IMC (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_dhrystone_mc]
+    parameters      : [FIRMWARE_FILE=bench/dhrystone_mc_fw.hex, TEST_ENV=BENCH, M=true, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_alu8_m_c_bench_coremark:
+    << : *sim
+    description     : ALU_WIDTH 8 - M - C - Benchmark CoreMark, 1 iteration, program for RV32IMC (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_coremark_mc]
+    parameters      : [FIRMWARE_FILE=bench/coremark_mc_fw.hex, TEST_ENV=BENCH, M=true, C=true, ALU_WIDTH=8, VERBOSE=false]
 
   #---------------------------------------
   # Illegal instruction : mcause 2, mepc = the instruction

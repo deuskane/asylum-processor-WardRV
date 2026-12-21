@@ -6,6 +6,8 @@
 #   (none) : RV32I + Zicsr          (default generics)
 #   _zmmul : RV32I + Zmmul + Zicsr  (generic ZMMUL)
 #   _m     : RV32IM + Zicsr         (generic M)
+#   _c     : RV32IC + Zicsr         (generic C)
+#   _mc    : RV32IMC + Zicsr        (generics M and C)
 # The outputs are committed : the simulation does not need the toolchain
 # -----------------------------------------------------------------------------
 RISCV_PREFIX ?= riscv64-unknown-elf-
@@ -17,7 +19,9 @@ OBJDUMP      = $(RISCV_PREFIX)objdump
 ARCH         = -march=rv32i_zicsr       -mabi=ilp32
 ARCH_zmmul   = -march=rv32i_zmmul_zicsr -mabi=ilp32
 ARCH_m       = -march=rv32im_zicsr      -mabi=ilp32
-VARIANTS     = _zmmul _m
+ARCH_c       = -march=rv32ic_zicsr      -mabi=ilp32
+ARCH_mc      = -march=rv32imc_zicsr     -mabi=ilp32
+VARIANTS     = _zmmul _m _c _mc
 
 OPT          = -O2
 CFLAGS       = $(OPT)

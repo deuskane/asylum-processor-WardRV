@@ -73,6 +73,8 @@ sim_alu8_c_act3c_cswsp_01             : ALU_WIDTH 8 - C - ACT3 cswsp-01 testcase
 sim_alu8_c_act3c_cxor_01              : ALU_WIDTH 8 - C - ACT3 cxor-01 testcase
 sim_alu8_c_act3c_misalign1_cjalr_01   : ALU_WIDTH 8 - C - ACT3 misalign1-cjalr-01 testcase
 sim_alu8_c_act3c_misalign1_cjr_01     : ALU_WIDTH 8 - C - ACT3 misalign1-cjr-01 testcase
+sim_alu8_c_bench_coremark             : ALU_WIDTH 8 - C - Benchmark CoreMark, 1 iteration, program for RV32IC (esw/bench)
+sim_alu8_c_bench_dhrystone            : ALU_WIDTH 8 - C - Benchmark Dhrystone 2.1, 100 runs, program for RV32IC (esw/bench)
 sim_alu8_ecall                        : ALU_WIDTH 8 - Environment call exception (esw/ecall)
 sim_alu8_illegal                      : ALU_WIDTH 8 - Illegal instruction exception (esw/illegal)
 sim_alu8_irq                          : ALU_WIDTH 8 - Interrupt (esw/irq)
@@ -88,6 +90,8 @@ sim_alu8_m_act3m_rem_01               : ALU_WIDTH 8 - M - ACT3 rem-01 testcase
 sim_alu8_m_act3m_remu_01              : ALU_WIDTH 8 - M - ACT3 remu-01 testcase
 sim_alu8_m_bench_coremark             : ALU_WIDTH 8 - M - Benchmark CoreMark, 1 iteration, program for RV32IM (esw/bench)
 sim_alu8_m_bench_dhrystone            : ALU_WIDTH 8 - M - Benchmark Dhrystone 2.1, 100 runs, program for RV32IM (esw/bench)
+sim_alu8_m_c_bench_coremark           : ALU_WIDTH 8 - M - C - Benchmark CoreMark, 1 iteration, program for RV32IMC (esw/bench)
+sim_alu8_m_c_bench_dhrystone          : ALU_WIDTH 8 - M - C - Benchmark Dhrystone 2.1, 100 runs, program for RV32IMC (esw/bench)
 sim_alu8_misalign                     : ALU_WIDTH 8 - Misaligned address exceptions (esw/misalign)
 sim_alu8_mtip                         : ALU_WIDTH 8 - Timer interrupt (esw/mtip)
 sim_alu8_shift1_basic                 : ALU_WIDTH 8, SHIFT_STEP 1 - Basic testcase
@@ -131,6 +135,8 @@ sim_c_act3c_cswsp_01                  : C - ACT3 cswsp-01 testcase
 sim_c_act3c_cxor_01                   : C - ACT3 cxor-01 testcase
 sim_c_act3c_misalign1_cjalr_01        : C - ACT3 misalign1-cjalr-01 testcase
 sim_c_act3c_misalign1_cjr_01          : C - ACT3 misalign1-cjr-01 testcase
+sim_c_bench_coremark                  : C - Benchmark CoreMark, 1 iteration, program for RV32IC (esw/bench)
+sim_c_bench_dhrystone                 : C - Benchmark Dhrystone 2.1, 100 runs, program for RV32IC (esw/bench)
 sim_compliance_act3_add_01            : ACT3 add-01 testcase
 sim_compliance_act3_addi_01           : ACT3 addi-01 testcase
 sim_compliance_act3_and_01            : ACT3 and-01 testcase
@@ -361,6 +367,8 @@ sim_m_act3m_rem_01                    : M - ACT3 rem-01 testcase
 sim_m_act3m_remu_01                   : M - ACT3 remu-01 testcase
 sim_m_bench_coremark                  : M - Benchmark CoreMark, 1 iteration, program for RV32IM (esw/bench)
 sim_m_bench_dhrystone                 : M - Benchmark Dhrystone 2.1, 100 runs, program for RV32IM (esw/bench)
+sim_m_c_bench_coremark                : M - C - Benchmark CoreMark, 1 iteration, program for RV32IMC (esw/bench)
+sim_m_c_bench_dhrystone               : M - C - Benchmark Dhrystone 2.1, 100 runs, program for RV32IMC (esw/bench)
 sim_misalign                          : Misaligned addresses - LH / LW (mcause 4), SH / SW (mcause 6), JALR / JAL / taken branch target (mcause 0) trap, no register nor memory written ; aligned accesses and not taken branch do not (esw/misalign)
 sim_mtip                              : Timer interrupt - mtip_i masked by mie.MTIE, trap when MTIE is set (mcause 0x80000007), external interrupt first when both are pending (esw/mtip)
 sim_nozicsr_csr                       : Without Zicsr - CSR instructions, MRET and ECALL are NOPs, no interrupt (esw/nozicsr)
