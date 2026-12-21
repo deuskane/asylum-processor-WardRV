@@ -158,6 +158,8 @@
 -- 2026-12-21  1.32     mrosiere S_CSR : a CSR instruction or MRET reads its CSR
 --                               in a cycle of its own, from the registered
 --                               decoder (was when the instruction arrives)
+-- 2026-12-21  1.39     mrosiere ALU controls of pc + 4 loaded from the state
+--                               alone (S_RESET, S_WRITEBACK, S_TRAP, S_DEBUG)
 -- 2026-12-21  1.38     mrosiere One comparison flag from the ALU (alu_carry :
 --                               signed when the decoder asks for it,
 --                               cmp_signed_i) : a branch or SLT / SLTU is
@@ -288,6 +290,7 @@ architecture behavioural of WardRV_fsm is
   signal state_is_fetch_decode      : std_logic;
   signal state_is_rs2               : std_logic;
   signal state_is_csr               : std_logic;
+  signal state_is_debug             : std_logic;
   signal state_is_branch            : std_logic;
   signal state_is_pc_seq            : std_logic;
   signal inst_ready                 : std_logic; -- S_FETCH_DECODE, the instruction arrives
@@ -870,10 +873,11 @@ begin
   -- read and overwritten in the same cycle, each slice is read once. A shift
   -- of several passes reads its own result in alu_res_r (source A).
   --------------------------------------------------------------------
-  -- The decoder loads the ALU controls of pc + 4 in the cycle before
-  -- S_FETCH_DECODE (the one of the instruction request), the ones of the
-  -- target at the end of S_EXECUTE of a branch
-  dec_alu_pc_seq <= imem_valid and not state_is_fetch_decode;
+  -- The decoder loads the ALU controls of pc + 4 in the states that go to
+  -- S_FETCH_DECODE (they do not use the ALU ; from the state alone : it does
+  -- not wait for the trap or the debug request that sends them elsewhere),
+  -- the ones of the target at the end of S_EXECUTE of a branch
+  dec_alu_pc_seq <= state_is_reset or state_is_writeback or state_is_trap or state_is_debug;
   dec_alu_branch <= execute_last and dec_is_branch;
 
   alu_src_a <= pc_r          when alu_src_a_sel = ALU_SRC_A_PC    else 
@@ -1248,6 +1252,7 @@ begin
   state_is_fetch_decode    <= '1' when state_r = S_FETCH_DECODE     else '0';
   state_is_rs2             <= '1' when state_r = S_RS2              else '0';
   state_is_csr             <= '1' when state_r = S_CSR              else '0';
+  state_is_debug           <= '1' when state_r = S_DEBUG            else '0';
   state_is_branch          <= '1' when state_r = S_BRANCH           else '0';
   state_is_pc_seq          <= '1' when state_r = S_PC_SEQ           else '0';
   state_is_execute         <= '1' when state_r = S_EXECUTE          else '0';
