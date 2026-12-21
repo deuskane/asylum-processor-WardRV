@@ -13,6 +13,12 @@
 //              ebreak, or runs the program buffer, which ends with an ebreak :
 //              back to the entry)
 //     RESUME : acknowledge (RESUMING), restore s0, dret
+//   exception entry (offset 0x030, DBG_ROM_EXCEPTION) : an instruction of the
+//   abstract command or of the program buffer raised an exception, the hart
+//   jumped here instead : tell the Debug Module (EXCEPTION, abstractcs.cmderr
+//   = 3, end of the command), wait again. s0 of the program is in dscratch0
+//   (saved at the debug mode entry and by the abstract command) : the entry
+//   does not save s0 again, GO and RESUME restore it.
 //
 // Build : make (RISC-V toolchain) -> debug_rom.hex, debug_rom.lst and
 // hdl/debug/WardRV_dbg_rom_pkg.vhd, all committed
@@ -22,6 +28,7 @@
 .equ RESUMING,    0x104 - 0x800   // W : the hart resumes
 .equ GO,          0x108 - 0x800   // R : 1 = execute the abstract command
 .equ RESUME,      0x10C - 0x800   // R : 1 = resume
+.equ EXCEPTION,   0x110 - 0x800   // W : an exception ended the command
 .equ ABSTRACT,    0x200 - 0x800   //     abstract command program
 
 .section .text
@@ -42,3 +49,8 @@ resume:
     sw    zero, RESUMING(zero)
     csrr  s0, dscratch0
     dret
+
+.org 0x030                        // DBG_ROM_EXCEPTION of WardRV_debug_pkg
+exception:
+    sw    zero, EXCEPTION(zero)
+    j     poll
