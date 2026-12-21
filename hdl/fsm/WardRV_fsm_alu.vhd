@@ -45,6 +45,8 @@
 -- 2026-12-21  1.9      mrosiere equal_o (was equal_o) : src_a = src_b, from a xor
 --                               b (the XOR of the logic operations) instead of
 --                               the result : it does not wait for the sum
+--                               sum_low_o : bits 1..0 of the sum, before the
+--                               result multiplexer (misaligned address)
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
@@ -87,6 +89,7 @@ entity WardRV_fsm_alu is
 
     -- Flags of the whole operation, valid with done_o
     equal_o    : out std_logic;                                 -- src_a = src_b (BEQ / BNE)
+    sum_low_o  : out std_logic_vector(1 downto 0);              -- Bits 1..0 of the sum (of the slice), before the result multiplexer
     sign_o     : out std_logic;                                 -- signed   (src_a < src_b), every op but ALU_ADD
     carry_o    : out std_logic                                  -- unsigned (src_a < src_b) (borrow), every op but ALU_ADD
   );
@@ -308,7 +311,8 @@ begin
     end case;
   end process;
 
-  res_o   <= res;
+  res_o    <= res;
+  sum_low_o <= std_logic_vector(sum(1 downto 0));
   process(all)
   begin
     slice_en_o            <= (others => '0');

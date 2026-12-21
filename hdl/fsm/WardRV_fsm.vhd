@@ -144,6 +144,9 @@
 --                               misaligned target traps from S_BRANCH (imm(1))
 --                               ALU_WIDTH = 8, one read port : rs2 read in
 --                               S_PC_SEQ only by the instructions that read it
+--                               ALU_WIDTH = 32 : misaligned address / target
+--                               from bits 1..0 of the sum (alu_sum_low), not of
+--                               the result of the ALU
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -301,6 +304,8 @@ architecture behavioural of WardRV_fsm is
   signal alu_res_r_we               : std_logic;
   signal alu_res_r                  : std_logic_vector(31 downto 0);
   signal alu_addr                   : std_logic_vector(31 downto 0); -- Load / store address (ALU_ADD), in the last cycle of S_EXECUTE
+  signal alu_sum_low                : std_logic_vector(1 downto 0);  -- Bits 1..0 of the sum (slice 0 with ALU_WIDTH = 32)
+  signal addr_lo                    : std_logic_vector(1 downto 0);  -- Bits 1..0 of a load / store address, of a jump target
 
   signal execute_done               : std_logic; -- The operation of S_EXECUTE ends : alu_done, or muldiv_done (multiplication)
   signal execute_last               : std_logic; -- Last cycle of S_EXECUTE
@@ -665,7 +670,12 @@ begin
   -- its bit 0 only), taken branch (pc + imm : bit 1 of imm). With C every
   -- target is aligned on 2 bytes (IALIGN = 16)
   is_jump              <= '1' when dec_pc_sel = PC_SEL_JUMP else '0';
-  exc_inst_misaligned  <= is_jump and alu_addr(1) when not C else '0';
+  -- Bits 1..0 of the address (load, store) or of the target (jump), always a
+  -- sum : with ALU_WIDTH = 32 from the adder, before the result multiplexer
+  -- of the ALU (they depend on bits 1..0 of the sources only, the exceptions
+  -- do not wait for the result) ; with slices, slice 0 is in alu_res_r.
+  addr_lo              <= alu_sum_low when NB_SLICES = 1 else alu_addr(1 downto 0);
+  exc_inst_misaligned  <= is_jump and addr_lo(1) when not C else '0';
   -- A taken branch to a misaligned target (imm(1), the pc is aligned) : the
   -- trap is taken from S_BRANCH (only a taken branch goes there), the
   -- comparison of S_EXECUTE (end of the sum) does not reach the exceptions.
@@ -674,7 +684,7 @@ begin
   exc_branch_misaligned <= dec_is_branch and branch_taken and dec_imm(1) when not C and ZICSR else '0';
   -- Data address not aligned on the size : halfword (be(1)) on an odd address,
   -- word (be(3)) not on a multiple of 4
-  mem_misaligned       <= (dec_dmem_be(1) and alu_addr(0)) or (dec_dmem_be(3) and alu_addr(1));
+  mem_misaligned       <= (dec_dmem_be(1) and addr_lo(0)) or (dec_dmem_be(3) and addr_lo(1));
   exc_load_misaligned  <= dec_dmem_req and not dec_dmem_we and mem_misaligned;
   exc_store_misaligned <= dec_dmem_req and     dec_dmem_we and mem_misaligned;
 
@@ -874,7 +884,8 @@ begin
     res_o      => alu_res,
     slice_en_o => alu_slice_en,
     done_o     => alu_done,
-    equal_o     => alu_equal,
+    equal_o    => alu_equal,
+    sum_low_o  => alu_sum_low,
     sign_o     => alu_sign,
     carry_o    => alu_carry
   );
