@@ -1,0 +1,8 @@
+// Sail configuration of the C extension suite : added to sail_rv32i.json
+{
+  "extensions": {
+    "Zca": {
+      "supported": true
+    }
+  }
+}

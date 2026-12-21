@@ -45,6 +45,34 @@ sim_alu8_basic                        : ALU_WIDTH 8 - Basic testcase
 sim_alu8_bench_coremark               : ALU_WIDTH 8 - Benchmark CoreMark, 1 iteration (esw/bench)
 sim_alu8_bench_dhrystone              : ALU_WIDTH 8 - Benchmark Dhrystone 2.1, 100 runs (esw/bench)
 sim_alu8_c                            : ALU_WIDTH 8 - C extension (esw/c)
+sim_alu8_c_act3c_cadd_01              : ALU_WIDTH 8 - C - ACT3 cadd-01 testcase
+sim_alu8_c_act3c_caddi16sp_01         : ALU_WIDTH 8 - C - ACT3 caddi16sp-01 testcase
+sim_alu8_c_act3c_caddi4spn_01         : ALU_WIDTH 8 - C - ACT3 caddi4spn-01 testcase
+sim_alu8_c_act3c_caddi_01             : ALU_WIDTH 8 - C - ACT3 caddi-01 testcase
+sim_alu8_c_act3c_cand_01              : ALU_WIDTH 8 - C - ACT3 cand-01 testcase
+sim_alu8_c_act3c_candi_01             : ALU_WIDTH 8 - C - ACT3 candi-01 testcase
+sim_alu8_c_act3c_cbeqz_01             : ALU_WIDTH 8 - C - ACT3 cbeqz-01 testcase
+sim_alu8_c_act3c_cbnez_01             : ALU_WIDTH 8 - C - ACT3 cbnez-01 testcase
+sim_alu8_c_act3c_cj_01                : ALU_WIDTH 8 - C - ACT3 cj-01 testcase
+sim_alu8_c_act3c_cjal_01              : ALU_WIDTH 8 - C - ACT3 cjal-01 testcase
+sim_alu8_c_act3c_cjalr_01             : ALU_WIDTH 8 - C - ACT3 cjalr-01 testcase
+sim_alu8_c_act3c_cjr_01               : ALU_WIDTH 8 - C - ACT3 cjr-01 testcase
+sim_alu8_c_act3c_cli_01               : ALU_WIDTH 8 - C - ACT3 cli-01 testcase
+sim_alu8_c_act3c_clui_01              : ALU_WIDTH 8 - C - ACT3 clui-01 testcase
+sim_alu8_c_act3c_clw_01               : ALU_WIDTH 8 - C - ACT3 clw-01 testcase
+sim_alu8_c_act3c_clwsp_01             : ALU_WIDTH 8 - C - ACT3 clwsp-01 testcase
+sim_alu8_c_act3c_cmv_01               : ALU_WIDTH 8 - C - ACT3 cmv-01 testcase
+sim_alu8_c_act3c_cnop_01              : ALU_WIDTH 8 - C - ACT3 cnop-01 testcase
+sim_alu8_c_act3c_cor_01               : ALU_WIDTH 8 - C - ACT3 cor-01 testcase
+sim_alu8_c_act3c_cslli_01             : ALU_WIDTH 8 - C - ACT3 cslli-01 testcase
+sim_alu8_c_act3c_csrai_01             : ALU_WIDTH 8 - C - ACT3 csrai-01 testcase
+sim_alu8_c_act3c_csrli_01             : ALU_WIDTH 8 - C - ACT3 csrli-01 testcase
+sim_alu8_c_act3c_csub_01              : ALU_WIDTH 8 - C - ACT3 csub-01 testcase
+sim_alu8_c_act3c_csw_01               : ALU_WIDTH 8 - C - ACT3 csw-01 testcase
+sim_alu8_c_act3c_cswsp_01             : ALU_WIDTH 8 - C - ACT3 cswsp-01 testcase
+sim_alu8_c_act3c_cxor_01              : ALU_WIDTH 8 - C - ACT3 cxor-01 testcase
+sim_alu8_c_act3c_misalign1_cjalr_01   : ALU_WIDTH 8 - C - ACT3 misalign1-cjalr-01 testcase
+sim_alu8_c_act3c_misalign1_cjr_01     : ALU_WIDTH 8 - C - ACT3 misalign1-cjr-01 testcase
 sim_alu8_ecall                        : ALU_WIDTH 8 - Environment call exception (esw/ecall)
 sim_alu8_illegal                      : ALU_WIDTH 8 - Illegal instruction exception (esw/illegal)
 sim_alu8_irq                          : ALU_WIDTH 8 - Interrupt (esw/irq)
@@ -75,6 +103,34 @@ sim_bench_coremark                    : Benchmark CoreMark, 1 iteration - cycles
 sim_bench_dhrystone                   : Benchmark Dhrystone 2.1, 100 runs - cycles, instructions, DMIPS/MHz, final values checked (esw/bench)
 sim_bridge_imem2sbi                   : Bridge - imem2sbi fetching from sbi_ram (asynchronous and synchronous read)
 sim_c                                 : C extension - fetch cases (32-bit instructions across two words, jumps / branches / mret to an upper half, links pc + 2, ecall and interrupt on a halfword, reserved encodings illegal), misa.C, mepc(1) (esw/c)
+sim_c_act3c_cadd_01                   : C - ACT3 cadd-01 testcase
+sim_c_act3c_caddi16sp_01              : C - ACT3 caddi16sp-01 testcase
+sim_c_act3c_caddi4spn_01              : C - ACT3 caddi4spn-01 testcase
+sim_c_act3c_caddi_01                  : C - ACT3 caddi-01 testcase
+sim_c_act3c_cand_01                   : C - ACT3 cand-01 testcase
+sim_c_act3c_candi_01                  : C - ACT3 candi-01 testcase
+sim_c_act3c_cbeqz_01                  : C - ACT3 cbeqz-01 testcase
+sim_c_act3c_cbnez_01                  : C - ACT3 cbnez-01 testcase
+sim_c_act3c_cj_01                     : C - ACT3 cj-01 testcase
+sim_c_act3c_cjal_01                   : C - ACT3 cjal-01 testcase
+sim_c_act3c_cjalr_01                  : C - ACT3 cjalr-01 testcase
+sim_c_act3c_cjr_01                    : C - ACT3 cjr-01 testcase
+sim_c_act3c_cli_01                    : C - ACT3 cli-01 testcase
+sim_c_act3c_clui_01                   : C - ACT3 clui-01 testcase
+sim_c_act3c_clw_01                    : C - ACT3 clw-01 testcase
+sim_c_act3c_clwsp_01                  : C - ACT3 clwsp-01 testcase
+sim_c_act3c_cmv_01                    : C - ACT3 cmv-01 testcase
+sim_c_act3c_cnop_01                   : C - ACT3 cnop-01 testcase
+sim_c_act3c_cor_01                    : C - ACT3 cor-01 testcase
+sim_c_act3c_cslli_01                  : C - ACT3 cslli-01 testcase
+sim_c_act3c_csrai_01                  : C - ACT3 csrai-01 testcase
+sim_c_act3c_csrli_01                  : C - ACT3 csrli-01 testcase
+sim_c_act3c_csub_01                   : C - ACT3 csub-01 testcase
+sim_c_act3c_csw_01                    : C - ACT3 csw-01 testcase
+sim_c_act3c_cswsp_01                  : C - ACT3 cswsp-01 testcase
+sim_c_act3c_cxor_01                   : C - ACT3 cxor-01 testcase
+sim_c_act3c_misalign1_cjalr_01        : C - ACT3 misalign1-cjalr-01 testcase
+sim_c_act3c_misalign1_cjr_01          : C - ACT3 misalign1-cjr-01 testcase
 sim_compliance_act3_add_01            : ACT3 add-01 testcase
 sim_compliance_act3_addi_01           : ACT3 addi-01 testcase
 sim_compliance_act3_and_01            : ACT3 and-01 testcase

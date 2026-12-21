@@ -15,13 +15,19 @@
 #
 # M extension suite (generics ZMMUL / M) : the same targets with EXT=m (RV32I
 # base, the multiplications and divisions of rv32i_m/M, benchs_m)
+#
+# C extension suite (generic C) : the same targets with EXT=c (RV32I base, the
+# Zca instructions of rv32i_m/C, benchs_c, sparse program files). Not the Zcb
+# tests, nor cebreak-01 (breakpoint exception, generic EBREAK_EXCEPTION of the
+# core only)
 
 # -----------------------------------------------------------------------------
 # Configuration
 # -----------------------------------------------------------------------------
 # Base of the DUT : rv32i, or rv32e (generic RV32E)
 BASE              ?= rv32i
-# Extension suite instead of the base suite : empty, or m (M extension)
+# Extension suite instead of the base suite : empty, m (M extension) or c (C
+# extension)
 EXT               ?=
 
 WS_DIR             = riscv-compliance-ws
@@ -60,6 +66,17 @@ BENCH_DIR    = benchs_m
 LINK_LD      = $(CONFIG_DIR)/link.ld
 MARCH        = rv32im
 MABI         = ilp32
+else ifeq ($(EXT),c)
+TEST_DIR     = $(ARCH_TEST_DIR)/riscv-test-suite/rv32i_m/C/src
+BUILD_DIR    = build-c
+BENCH_DIR    = benchs_c
+LINK_LD      = $(CONFIG_DIR)/link.ld
+MARCH        = rv32ic
+MABI         = ilp32
+# Zcb (c.lbu, c.lh, c.lhu, c.sb, c.sh, c.mul, c.not, c.sext.*, c.zext.*) and
+# the breakpoint exception
+TEST_EXCLUDE = clbu-01 clh-01 clhu-01 csb-01 csh-01 cmul-01 cnot-01 \
+               csext.b-01 csext.h-01 czext.b-01 czext.h-01 cebreak-01
 else ifeq ($(BASE),rv32e)
 TEST_DIR     = $(ARCH_TEST_DIR)/riscv-test-suite/rv32e_m/E/src
 BUILD_DIR    = build-rv32e
@@ -88,7 +105,7 @@ REF_BUILD_DIR ?= /home/kane/Work/Repo/ip/asylum-processor-WardRV/esw/compliance
 # -----------------------------------------------------------------------------
 # Files
 # -----------------------------------------------------------------------------
-SRCS         = $(wildcard $(TEST_DIR)/*.S)
+SRCS         = $(filter-out $(patsubst %,$(TEST_DIR)/%.S,$(TEST_EXCLUDE)),$(wildcard $(TEST_DIR)/*.S))
 OBJS         = $(patsubst $(TEST_DIR)/%.S, $(BUILD_DIR)/%.o, $(SRCS))
 ELFS         = $(patsubst $(TEST_DIR)/%.S, $(BUILD_DIR)/%.elf, $(SRCS))
 BINS         = $(patsubst $(TEST_DIR)/%.S, $(BUILD_DIR)/%.bin, $(SRCS))
@@ -134,6 +151,9 @@ SAIL_FLAGS   += --config-override $(CONFIG_DIR)/sail_rv32e.json
 endif
 ifeq ($(EXT),m)
 SAIL_FLAGS   += --config-override $(CONFIG_DIR)/sail_m.json
+endif
+ifeq ($(EXT),c)
+SAIL_FLAGS   += --config-override $(CONFIG_DIR)/sail_c.json
 endif
 SAIL_FLAGS   += --signature-granularity 4
 
@@ -196,9 +216,12 @@ $(BUILD_DIR)/%.elf: $(BUILD_DIR)/%.o
 $(BUILD_DIR)/%.bin: $(BUILD_DIR)/%.elf
 	$(OBJCOPY) -O binary $< $@
 
+# Sparse program files (../bin2hex_sparse.py) : the RV32E and C suites
 ifeq ($(BASE),rv32e)
 LSTS         =
+endif
 
+ifneq ($(filter rv32e,$(BASE))$(filter c,$(EXT)),)
 $(BUILD_DIR)/%.hex: $(BUILD_DIR)/%.bin ../bin2hex_sparse.py
 	python3 ../bin2hex_sparse.py $< 0x80000000 > $@
 else
