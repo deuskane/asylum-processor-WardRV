@@ -11,12 +11,20 @@
 #
 # RV32E suite (16 registers) : the same targets with BASE=rv32e. Its programs
 # are sparse files (../bin2hex_sparse.py) without .lst
+#
+# M extension suite (generics ZMMUL / M) : the same targets with EXT=m (tests
+# of M and Zmmul, benchs_m). C extension suite (generic C) : EXT=c (tests of
+# Zca, and of Zicsr : mepc has one bit more with C, benchs_c). Sparse files
+# without .lst, as RV32E
 
 # -----------------------------------------------------------------------------
 # Configuration
 # -----------------------------------------------------------------------------
 # Base of the DUT : rv32i, or rv32e (generic RV32E)
 BASE              ?= rv32i
+
+# Extension of the DUT added to the base rv32i : empty, m or c
+EXT               ?=
 
 WS_DIR             = $(CURDIR)/riscv-compliance-ws
 
@@ -58,6 +66,27 @@ CONFIG_NAME        = wardrv_rv32e
 EXTENSIONS        ?= E
 BUILD_DIR          = build-rv32e
 BENCH_DIR          = benchs_rv32e
+else ifeq ($(EXT),m)
+# Configuration of WardRV with the extension M (rule config) : extensions
+# (name:version) and parameters of UDB, extensions of Sail
+CONFIG_DIR         = $(WORK_DIR)/config_m
+CONFIG_NAME        = wardrv_m
+CONFIG_UDB_EXT     = Zmmul:1.0.0 M:2.0
+CONFIG_UDB_PARAMS  = MUTABLE_MISA_M
+CONFIG_SAIL_EXT    = M Zmmul
+EXTENSIONS        ?= M,Zmmul
+BUILD_DIR          = build-m
+BENCH_DIR          = benchs_m
+else ifeq ($(EXT),c)
+# Configuration of WardRV with the extension C (rule config)
+CONFIG_DIR         = $(WORK_DIR)/config_c
+CONFIG_NAME        = wardrv_c
+CONFIG_UDB_EXT     = Zca:1.0.0 C:2.0
+CONFIG_UDB_PARAMS  = MUTABLE_MISA_C
+CONFIG_SAIL_EXT    = Zca
+EXTENSIONS        ?= Zca,Zicsr
+BUILD_DIR          = build-c
+BENCH_DIR          = benchs_c
 else
 CONFIG_DIR         = $(DUT_CONFIG_DIR)
 CONFIG_NAME        = $(shell sed -n 's/^name: *\([^ #]*\).*/\1/p' $(CONFIG_DIR)/test_config.yaml)
@@ -164,16 +193,36 @@ ACT4 = $(MAKE) -C $(ARCH_TEST_DIR)                                             \
 #   x7 instead of x16). Only the messages of a failed test depend on them.
 FAILURE_CODE = $(ARCH_TEST_DIR)/tests/env/rvtest_failure_code.h
 
+# Configuration of the M and C suites : config/wardrv, with the extensions of
+# CONFIG_UDB_EXT and the parameters of CONFIG_UDB_PARAMS (false) for UDB, and
+# the extensions of CONFIG_SAIL_EXT supported for Sail.
+#
 # The failure report is first restored : the corrections of the RV32E suite
 # stay in the workspace, and the programs of the other suites are built from
 # the file of riscv-arch-test (their failure report uses x16).
 config:
 	git -C $(ARCH_TEST_DIR) checkout tests/env/rvtest_failure_code.h
-ifeq ($(BASE),rv32e)
+ifneq ($(CONFIG_DIR),$(DUT_CONFIG_DIR))
 	rm -rf $(CONFIG_DIR) $(WORK_DIR)/$(CONFIG_NAME)
 	mkdir -p $(WORK_DIR)
 	cp -r $(DUT_CONFIG_DIR) $(CONFIG_DIR)
 	sed -i 's/^name: wardrv$$/name: $(CONFIG_NAME)/' $(CONFIG_DIR)/test_config.yaml
+endif
+ifneq ($(CONFIG_UDB_EXT),)
+	for e in $(CONFIG_UDB_EXT); do                                                     \
+	  sed -i "/name: I,/a\\  - { name: $${e%:*}, version: \"= $${e#*:}\" }" $(CONFIG_DIR)/wardrv.yaml; \
+	  grep -q "name: $${e%:*}," $(CONFIG_DIR)/wardrv.yaml || exit 1;                  \
+	done
+	for p in $(CONFIG_UDB_PARAMS); do                                                  \
+	  sed -i "/^  MISA_CSR_IMPLEMENTED:/a\\  $$p: false" $(CONFIG_DIR)/wardrv.yaml;   \
+	  grep -q "^  $$p: false" $(CONFIG_DIR)/wardrv.yaml || exit 1;                    \
+	done
+	for e in $(CONFIG_SAIL_EXT); do                                                    \
+	  sed -i "/^    \"$$e\": {/{n;s/\"supported\": false/\"supported\": true/}" $(CONFIG_DIR)/sail.json; \
+	  grep -A1 "^    \"$$e\": {" $(CONFIG_DIR)/sail.json | grep -q '"supported": true' || exit 1; \
+	done
+endif
+ifeq ($(BASE),rv32e)
 	sed -i 's/"E": false/"E": true/'                 $(CONFIG_DIR)/sail.json
 	$(call ACT4,E) || true
 	sed -i 's/^I$$/E/' $(WORK_DIR)/$(CONFIG_NAME)/extensions.txt
@@ -198,7 +247,7 @@ $(BUILD_DIR)/%.elf: %.elf
 $(BUILD_DIR)/%.bin: $(BUILD_DIR)/%.elf
 	$(OBJCOPY) -O binary $< $@
 
-ifeq ($(BASE),rv32e)
+ifneq ($(filter rv32e,$(BASE))$(filter m c,$(EXT)),)
 LSTS         =
 
 $(BUILD_DIR)/%.hex: $(BUILD_DIR)/%.bin ../bin2hex_sparse.py
