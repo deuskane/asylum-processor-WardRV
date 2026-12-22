@@ -46,6 +46,9 @@
 --                               entry of the ROM in the next cycle (S_DEBUG ;
 --                               instead of a NOP)
 -- 2026-12-21  1.5      mrosiere Generic C : dpc(1) writable (IALIGN = 16)
+-- 2026-12-22  1.6      mrosiere pc_reenter_o : pc_we_o of S_DEBUG, a register
+--                               (select of the debug pc in the address of the
+--                               instruction request)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -98,6 +101,7 @@ entity WardRV_fsm_debug is
    ;exception_o         : out std_logic                           -- EXECUTE : breakpoint exception
    ;trap_bkpt_o         : out std_logic                           -- TRAP : the trap is a breakpoint
    ;pc_we_o             : out std_logic                           -- pc <= pc_o
+   ;pc_reenter_o        : out std_logic                           -- pc_we_o of S_DEBUG (after an exception in debug mode) : a register
    ;pc_o                : out std_logic_vector(32-1 downto 0)
   );
 end entity WardRV_fsm_debug;
@@ -211,6 +215,7 @@ begin  -- architecture rtl
   end process;
 
   pc_we_o        <= enter or ebreak_reenter or dret or exc_reenter_r;
+  pc_reenter_o   <= exc_reenter_r;
   pc_o           <= dpc_r                                                         when dret          = '1' else
                     std_logic_vector(unsigned(DBG_MEM_BASE) + DBG_ROM_EXCEPTION) when exc_reenter_r = '1' else
                     DBG_MEM_BASE;

@@ -17,6 +17,7 @@
 -- 2026-11-20  1.0      mrosiere Created (split of tb_WardRV_dbg_dm_pkg.vhd)
 -- 2026-12-18  1.1      mrosiere hart_access / hart_write : byte enables (be)
 -- 2026-12-19  1.2      mrosiere hart_access : one wait state
+-- 2026-12-22  1.3      mrosiere hart_access : two wait states
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -149,9 +150,11 @@ package body tb_WardRV_dbg_dm_bfm_pkg is
                         be : std_logic_vector(4-1 downto 0) := "1111") is
   begin
     ini.mem_ini <= (valid => '1', addr => std_logic_vector(unsigned(DBG_MEM_BASE) + offset), wdata => wdata, we => we, be => be);
-    wait until rising_edge(clk);   -- Request
+    wait until rising_edge(clk);   -- Request (address registered)
+    wait until rising_edge(clk);   -- Read
+    check_value(tgt.mem_tgt.ready, '0', ERROR, "Debug memory with two wait states : not ready after one", C_TB_SCOPE);
     wait until rising_edge(clk);   -- Access (ready)
-    check_value(tgt.mem_tgt.ready, '1', ERROR, "Debug memory with one wait state", C_TB_SCOPE);
+    check_value(tgt.mem_tgt.ready, '1', ERROR, "Debug memory with two wait states", C_TB_SCOPE);
     rdata       := tgt.mem_tgt.rdata;
     ini.mem_ini.valid <= '0';
     wait for 1 ns;

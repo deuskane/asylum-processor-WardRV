@@ -512,7 +512,7 @@ Triggers (Sdtrig, type mcontrol6): match on the address of the instruction (exec
 
 Debug Module: `data0..`, `dmcontrol`, `dmstatus`, `hartinfo`, `abstractcs`, `command`, `abstractauto`, `progbuf0..`, `sbcs` / `sbaddress0` / `sbdata0`, `haltsum0`. Access Register commands (`aarsize` 2) of the GPRs (`0x1000-0x101F`) and CSRs (`0x0000-0x0FFF`); `cmderr` 2 for another command type, `aarsize`, `aarpostincrement` without `AARPOSTINCREMENT_ENABLE` or `postexec` without program buffer, 3 for a register that does not exist, 4 if the core is not halted, 1 for an access during a command. The DTM sets a sticky busy status when the debugger scans again before the end of a request (cleared by `dmireset`); the DMI crosses from TCK to `clk` with a 4-phase handshake (`sync2dffrn`).
 
-Debug memory, 2 KB at `0xFFFF_F800`, seen by the core in debug mode only (synchronous: one wait state, the read data is registered, an access takes place in the cycle of `ready`):
+Debug memory, 2 KB at `0xFFFF_F800`, seen by the core in debug mode only (synchronous: two wait states, the address and the read data are registered, an access takes place in the cycle of `ready`):
 
 | Offset | Content | Core access |
 |--------|---------|-------------|

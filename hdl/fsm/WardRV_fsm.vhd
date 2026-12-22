@@ -202,6 +202,11 @@
 -- 2026-12-22  1.43     mrosiere Multiplication / division : the ALU controls of
 --                               each operation come from the registers of the
 --                               decoder (no override in front of the adder)
+-- 2026-12-22  1.44     mrosiere Maximum frequency with the debug unit : the
+--                               address of the instruction request does not
+--                               depend on the debug mode entry decided in the
+--                               cycle (no request then) ; address of the
+--                               triggers from the sum of the ALU
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -367,6 +372,7 @@ architecture behavioural of WardRV_fsm is
   attribute keep                    : boolean;
   attribute keep of alu_res_r_other : signal is true;
   signal alu_addr                   : std_logic_vector(31 downto 0); -- Load / store address (ALU_ADD), in the last cycle of S_EXECUTE
+  signal trig_addr                  : std_logic_vector(31 downto 0); -- The same, from the sum of the ALU (triggers)
   signal alu_sum                    : slice_t;                       -- The sum of the slice, before the result multiplexer of the ALU
   signal alu_sum_low                : std_logic_vector(1 downto 0);  -- Bits 1..0 of the sum (slice 0 with ALU_WIDTH = 32)
   signal addr_lo                    : std_logic_vector(1 downto 0);  -- Bits 1..0 of a load / store address, of a jump target
@@ -512,6 +518,7 @@ architecture behavioural of WardRV_fsm is
   signal dbg_exception              : std_logic; -- EXECUTE : breakpoint exception
   signal dbg_trap_bkpt              : std_logic; -- TRAP    : the trap is a breakpoint
   signal dbg_pc_we                  : std_logic; -- pc <= dbg_pc : debug mode entry / exit
+  signal dbg_pc_reenter             : std_logic; -- dbg_pc_we in S_DEBUG (exception in debug mode) : a register
   signal dbg_pc                     : std_logic_vector(31 downto 0);
   signal dbg_csr_rdata              : std_logic_vector(31 downto 0);
   signal dbg_csr_valid              : std_logic; -- The CSR address is a CSR of the debug unit
@@ -563,7 +570,12 @@ begin
   -- the instruction register in WardRV_fsm_fetch). A debug mode entry / exit
   -- changes the pc and the debug mode at once : the request waits for
   -- S_DEBUG (the debug mode selects the memory).
-  imem_addr  <= pc_r_next when pc_r_we = '1' else pc_r;
+  -- (the address does not depend on the debug mode entry / exit decided in
+  -- this cycle, dbg_pc_we : no request then ; in S_DEBUG after an exception
+  -- in debug mode, dbg_pc_we comes from a register)
+  imem_addr  <= dbg_pc  when DEBUG_ENABLE and dbg_pc_reenter = '1'                    else
+                pc_next when writeback_last = '1' or state_is_trap = '1'              else
+                pc_r;
   imem_rdata <= inst;
   inst_ready <= state_is_fetch_decode and imem_ready;  -- The instruction arrives
 
@@ -1110,6 +1122,9 @@ begin
   -- pc_seq_next_r, comparison of a branch or of SLT / SLTU : branch_taken_r).
 
   alu_addr     <= with_top(alu_res_r, alu_res);
+  -- Load / store address for the triggers : a sum, taken before the result
+  -- multiplexer of the ALU (not behind the shifter)
+  trig_addr    <= with_top(alu_res_r, alu_sum);
 
   --------------------------------------------------------------------
   -- Memory
@@ -1183,7 +1198,7 @@ begin
     exc_i                => dbg_exc,
     mem_req_i            => trig_mem_req,
     mem_we_i             => dec_dmem_we,
-    mem_addr_i           => alu_addr,
+    mem_addr_i           => trig_addr,
     irq_i                => trap_valid,
     csr_addr_i           => csr_addr,
     csr_we_i             => csr_we,
@@ -1196,6 +1211,7 @@ begin
     exception_o          => dbg_exception,
     trap_bkpt_o          => dbg_trap_bkpt,
     pc_we_o              => dbg_pc_we,
+    pc_reenter_o         => dbg_pc_reenter,
     pc_o                 => dbg_pc
   );
 

@@ -26,6 +26,9 @@
 -- 2026-12-19  1.1      mrosiere Instruction answer selected by the memory of
 --                               the request (imem_dbg_r) : no combinational
 --                               loop
+-- 2026-12-22  1.2      mrosiere Write flag of the debug memory : a valid data
+--                               request in its range (its write strobes do not
+--                               depend on the instruction request)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -111,7 +114,7 @@ begin  -- architecture rtl
   dbg_mem_ini_o.valid   <= (core_imem_ini_i.valid and imem_dbg) or (core_dmem_ini_i.valid and dmem_dbg);
   dbg_mem_ini_o.addr    <= core_dmem_ini_i.addr when core_dmem_ini_i.valid = '1' else core_imem_ini_i.addr;
   dbg_mem_ini_o.wdata   <= core_dmem_ini_i.wdata;
-  dbg_mem_ini_o.we      <= core_dmem_ini_i.we and core_dmem_ini_i.valid;  -- A fetch is a read
+  dbg_mem_ini_o.we      <= core_dmem_ini_i.we and core_dmem_ini_i.valid and dmem_dbg;  -- A fetch is a read
   dbg_mem_ini_o.be      <= core_dmem_ini_i.be;
 
 end architecture rtl;
