@@ -74,6 +74,32 @@ sim_alu8_c_act3c_cswsp_01             : ALU_WIDTH 8 - C - ACT3 cswsp-01 testcase
 sim_alu8_c_act3c_cxor_01              : ALU_WIDTH 8 - C - ACT3 cxor-01 testcase
 sim_alu8_c_act3c_misalign1_cjalr_01   : ALU_WIDTH 8 - C - ACT3 misalign1-cjalr-01 testcase
 sim_alu8_c_act3c_misalign1_cjr_01     : ALU_WIDTH 8 - C - ACT3 misalign1-cjr-01 testcase
+sim_alu8_c_act4_zca_cadd_00           : ALU_WIDTH 8 - C - ACT4 Zca-c.add-00 testcase
+sim_alu8_c_act4_zca_caddi16sp_00      : ALU_WIDTH 8 - C - ACT4 Zca-c.addi16sp-00 testcase
+sim_alu8_c_act4_zca_caddi4spn_00      : ALU_WIDTH 8 - C - ACT4 Zca-c.addi4spn-00 testcase
+sim_alu8_c_act4_zca_caddi_00          : ALU_WIDTH 8 - C - ACT4 Zca-c.addi-00 testcase
+sim_alu8_c_act4_zca_cand_00           : ALU_WIDTH 8 - C - ACT4 Zca-c.and-00 testcase
+sim_alu8_c_act4_zca_candi_00          : ALU_WIDTH 8 - C - ACT4 Zca-c.andi-00 testcase
+sim_alu8_c_act4_zca_cbeqz_00          : ALU_WIDTH 8 - C - ACT4 Zca-c.beqz-00 testcase
+sim_alu8_c_act4_zca_cbnez_00          : ALU_WIDTH 8 - C - ACT4 Zca-c.bnez-00 testcase
+sim_alu8_c_act4_zca_cj_00             : ALU_WIDTH 8 - C - ACT4 Zca-c.j-00 testcase
+sim_alu8_c_act4_zca_cjal_00           : ALU_WIDTH 8 - C - ACT4 Zca-c.jal-00 testcase
+sim_alu8_c_act4_zca_cjalr_00          : ALU_WIDTH 8 - C - ACT4 Zca-c.jalr-00 testcase
+sim_alu8_c_act4_zca_cjr_00            : ALU_WIDTH 8 - C - ACT4 Zca-c.jr-00 testcase
+sim_alu8_c_act4_zca_cli_00            : ALU_WIDTH 8 - C - ACT4 Zca-c.li-00 testcase
+sim_alu8_c_act4_zca_clui_00           : ALU_WIDTH 8 - C - ACT4 Zca-c.lui-00 testcase
+sim_alu8_c_act4_zca_clw_00            : ALU_WIDTH 8 - C - ACT4 Zca-c.lw-00 testcase
+sim_alu8_c_act4_zca_clwsp_00          : ALU_WIDTH 8 - C - ACT4 Zca-c.lwsp-00 testcase
+sim_alu8_c_act4_zca_cmv_00            : ALU_WIDTH 8 - C - ACT4 Zca-c.mv-00 testcase
+sim_alu8_c_act4_zca_cnop_00           : ALU_WIDTH 8 - C - ACT4 Zca-c.nop-00 testcase
+sim_alu8_c_act4_zca_cor_00            : ALU_WIDTH 8 - C - ACT4 Zca-c.or-00 testcase
+sim_alu8_c_act4_zca_cslli_00          : ALU_WIDTH 8 - C - ACT4 Zca-c.slli-00 testcase
+sim_alu8_c_act4_zca_csrai_00          : ALU_WIDTH 8 - C - ACT4 Zca-c.srai-00 testcase
+sim_alu8_c_act4_zca_csrli_00          : ALU_WIDTH 8 - C - ACT4 Zca-c.srli-00 testcase
+sim_alu8_c_act4_zca_csub_00           : ALU_WIDTH 8 - C - ACT4 Zca-c.sub-00 testcase
+sim_alu8_c_act4_zca_csw_00            : ALU_WIDTH 8 - C - ACT4 Zca-c.sw-00 testcase
+sim_alu8_c_act4_zca_cswsp_00          : ALU_WIDTH 8 - C - ACT4 Zca-c.swsp-00 testcase
+sim_alu8_c_act4_zca_cxor_00           : ALU_WIDTH 8 - C - ACT4 Zca-c.xor-00 testcase
 sim_alu8_c_bench_coremark             : ALU_WIDTH 8 - C - Benchmark CoreMark, 1 iteration, program for RV32IC (esw/bench)
 sim_alu8_c_bench_dhrystone            : ALU_WIDTH 8 - C - Benchmark Dhrystone 2.1, 100 runs, program for RV32IC (esw/bench)
 sim_alu8_ecall                        : ALU_WIDTH 8 - Environment call exception (esw/ecall)
@@ -89,6 +115,14 @@ sim_alu8_m_act3m_mulhsu_01            : ALU_WIDTH 8 - M - ACT3 mulhsu-01 testcas
 sim_alu8_m_act3m_mulhu_01             : ALU_WIDTH 8 - M - ACT3 mulhu-01 testcase
 sim_alu8_m_act3m_rem_01               : ALU_WIDTH 8 - M - ACT3 rem-01 testcase
 sim_alu8_m_act3m_remu_01              : ALU_WIDTH 8 - M - ACT3 remu-01 testcase
+sim_alu8_m_act4_m_div_00              : ALU_WIDTH 8 - M - ACT4 M-div-00 testcase
+sim_alu8_m_act4_m_divu_00             : ALU_WIDTH 8 - M - ACT4 M-divu-00 testcase
+sim_alu8_m_act4_m_mul_00              : ALU_WIDTH 8 - M - ACT4 M-mul-00 testcase
+sim_alu8_m_act4_m_mulh_00             : ALU_WIDTH 8 - M - ACT4 M-mulh-00 testcase
+sim_alu8_m_act4_m_mulhsu_00           : ALU_WIDTH 8 - M - ACT4 M-mulhsu-00 testcase
+sim_alu8_m_act4_m_mulhu_00            : ALU_WIDTH 8 - M - ACT4 M-mulhu-00 testcase
+sim_alu8_m_act4_m_rem_00              : ALU_WIDTH 8 - M - ACT4 M-rem-00 testcase
+sim_alu8_m_act4_m_remu_00             : ALU_WIDTH 8 - M - ACT4 M-remu-00 testcase
 sim_alu8_m_bench_coremark             : ALU_WIDTH 8 - M - Benchmark CoreMark, 1 iteration, program for RV32IM (esw/bench)
 sim_alu8_m_bench_dhrystone            : ALU_WIDTH 8 - M - Benchmark Dhrystone 2.1, 100 runs, program for RV32IM (esw/bench)
 sim_alu8_m_c_bench_coremark           : ALU_WIDTH 8 - M - C - Benchmark CoreMark, 1 iteration, program for RV32IMC (esw/bench)
@@ -102,6 +136,10 @@ sim_alu8_zmmul_act3m_mul_01           : ALU_WIDTH 8 - Zmmul - ACT3 mul-01 testca
 sim_alu8_zmmul_act3m_mulh_01          : ALU_WIDTH 8 - Zmmul - ACT3 mulh-01 testcase
 sim_alu8_zmmul_act3m_mulhsu_01        : ALU_WIDTH 8 - Zmmul - ACT3 mulhsu-01 testcase
 sim_alu8_zmmul_act3m_mulhu_01         : ALU_WIDTH 8 - Zmmul - ACT3 mulhu-01 testcase
+sim_alu8_zmmul_act4_zmmul_mul_00      : ALU_WIDTH 8 - Zmmul - ACT4 Zmmul-mul-00 testcase
+sim_alu8_zmmul_act4_zmmul_mulh_00     : ALU_WIDTH 8 - Zmmul - ACT4 Zmmul-mulh-00 testcase
+sim_alu8_zmmul_act4_zmmul_mulhsu_00   : ALU_WIDTH 8 - Zmmul - ACT4 Zmmul-mulhsu-00 testcase
+sim_alu8_zmmul_act4_zmmul_mulhu_00    : ALU_WIDTH 8 - Zmmul - ACT4 Zmmul-mulhu-00 testcase
 sim_alu8_zmmul_bench_coremark         : ALU_WIDTH 8 - ZMMUL - Benchmark CoreMark, 1 iteration, program for RV32I + Zmmul (esw/bench)
 sim_alu8_zmmul_bench_dhrystone        : ALU_WIDTH 8 - ZMMUL - Benchmark Dhrystone 2.1, 100 runs, program for RV32I + Zmmul (esw/bench)
 sim_basic                             : Basic testcase
@@ -137,6 +175,38 @@ sim_c_act3c_cswsp_01                  : C - ACT3 cswsp-01 testcase
 sim_c_act3c_cxor_01                   : C - ACT3 cxor-01 testcase
 sim_c_act3c_misalign1_cjalr_01        : C - ACT3 misalign1-cjalr-01 testcase
 sim_c_act3c_misalign1_cjr_01          : C - ACT3 misalign1-cjr-01 testcase
+sim_c_act4_zca_cadd_00                : C - ACT4 Zca-c.add-00 testcase
+sim_c_act4_zca_caddi16sp_00           : C - ACT4 Zca-c.addi16sp-00 testcase
+sim_c_act4_zca_caddi4spn_00           : C - ACT4 Zca-c.addi4spn-00 testcase
+sim_c_act4_zca_caddi_00               : C - ACT4 Zca-c.addi-00 testcase
+sim_c_act4_zca_cand_00                : C - ACT4 Zca-c.and-00 testcase
+sim_c_act4_zca_candi_00               : C - ACT4 Zca-c.andi-00 testcase
+sim_c_act4_zca_cbeqz_00               : C - ACT4 Zca-c.beqz-00 testcase
+sim_c_act4_zca_cbnez_00               : C - ACT4 Zca-c.bnez-00 testcase
+sim_c_act4_zca_cj_00                  : C - ACT4 Zca-c.j-00 testcase
+sim_c_act4_zca_cjal_00                : C - ACT4 Zca-c.jal-00 testcase
+sim_c_act4_zca_cjalr_00               : C - ACT4 Zca-c.jalr-00 testcase
+sim_c_act4_zca_cjr_00                 : C - ACT4 Zca-c.jr-00 testcase
+sim_c_act4_zca_cli_00                 : C - ACT4 Zca-c.li-00 testcase
+sim_c_act4_zca_clui_00                : C - ACT4 Zca-c.lui-00 testcase
+sim_c_act4_zca_clw_00                 : C - ACT4 Zca-c.lw-00 testcase
+sim_c_act4_zca_clwsp_00               : C - ACT4 Zca-c.lwsp-00 testcase
+sim_c_act4_zca_cmv_00                 : C - ACT4 Zca-c.mv-00 testcase
+sim_c_act4_zca_cnop_00                : C - ACT4 Zca-c.nop-00 testcase
+sim_c_act4_zca_cor_00                 : C - ACT4 Zca-c.or-00 testcase
+sim_c_act4_zca_cslli_00               : C - ACT4 Zca-c.slli-00 testcase
+sim_c_act4_zca_csrai_00               : C - ACT4 Zca-c.srai-00 testcase
+sim_c_act4_zca_csrli_00               : C - ACT4 Zca-c.srli-00 testcase
+sim_c_act4_zca_csub_00                : C - ACT4 Zca-c.sub-00 testcase
+sim_c_act4_zca_csw_00                 : C - ACT4 Zca-c.sw-00 testcase
+sim_c_act4_zca_cswsp_00               : C - ACT4 Zca-c.swsp-00 testcase
+sim_c_act4_zca_cxor_00                : C - ACT4 Zca-c.xor-00 testcase
+sim_c_act4_zicsr_csrrc_00             : C - ACT4 Zicsr-csrrc-00 testcase
+sim_c_act4_zicsr_csrrci_00            : C - ACT4 Zicsr-csrrci-00 testcase
+sim_c_act4_zicsr_csrrs_00             : C - ACT4 Zicsr-csrrs-00 testcase
+sim_c_act4_zicsr_csrrsi_00            : C - ACT4 Zicsr-csrrsi-00 testcase
+sim_c_act4_zicsr_csrrw_00             : C - ACT4 Zicsr-csrrw-00 testcase
+sim_c_act4_zicsr_csrrwi_00            : C - ACT4 Zicsr-csrrwi-00 testcase
 sim_c_bench_coremark                  : C - Benchmark CoreMark, 1 iteration, program for RV32IC (esw/bench)
 sim_c_bench_dhrystone                 : C - Benchmark Dhrystone 2.1, 100 runs, program for RV32IC (esw/bench)
 sim_compliance_act3_add_01            : ACT3 add-01 testcase
@@ -368,6 +438,14 @@ sim_m_act3m_mulhsu_01                 : M - ACT3 mulhsu-01 testcase
 sim_m_act3m_mulhu_01                  : M - ACT3 mulhu-01 testcase
 sim_m_act3m_rem_01                    : M - ACT3 rem-01 testcase
 sim_m_act3m_remu_01                   : M - ACT3 remu-01 testcase
+sim_m_act4_m_div_00                   : M - ACT4 M-div-00 testcase
+sim_m_act4_m_divu_00                  : M - ACT4 M-divu-00 testcase
+sim_m_act4_m_mul_00                   : M - ACT4 M-mul-00 testcase
+sim_m_act4_m_mulh_00                  : M - ACT4 M-mulh-00 testcase
+sim_m_act4_m_mulhsu_00                : M - ACT4 M-mulhsu-00 testcase
+sim_m_act4_m_mulhu_00                 : M - ACT4 M-mulhu-00 testcase
+sim_m_act4_m_rem_00                   : M - ACT4 M-rem-00 testcase
+sim_m_act4_m_remu_00                  : M - ACT4 M-remu-00 testcase
 sim_m_bench_coremark                  : M - Benchmark CoreMark, 1 iteration, program for RV32IM (esw/bench)
 sim_m_bench_dhrystone                 : M - Benchmark Dhrystone 2.1, 100 runs, program for RV32IM (esw/bench)
 sim_m_c_bench_coremark                : M - C - Benchmark CoreMark, 1 iteration, program for RV32IMC (esw/bench)
@@ -398,6 +476,10 @@ sim_zmmul_act3m_mul_01                : Zmmul - ACT3 mul-01 testcase
 sim_zmmul_act3m_mulh_01               : Zmmul - ACT3 mulh-01 testcase
 sim_zmmul_act3m_mulhsu_01             : Zmmul - ACT3 mulhsu-01 testcase
 sim_zmmul_act3m_mulhu_01              : Zmmul - ACT3 mulhu-01 testcase
+sim_zmmul_act4_zmmul_mul_00           : Zmmul - ACT4 Zmmul-mul-00 testcase
+sim_zmmul_act4_zmmul_mulh_00          : Zmmul - ACT4 Zmmul-mulh-00 testcase
+sim_zmmul_act4_zmmul_mulhsu_00        : Zmmul - ACT4 Zmmul-mulhsu-00 testcase
+sim_zmmul_act4_zmmul_mulhu_00         : Zmmul - ACT4 Zmmul-mulhu-00 testcase
 sim_zmmul_bench_coremark              : ZMMUL - Benchmark CoreMark, 1 iteration, program for RV32I + Zmmul (esw/bench)
 sim_zmmul_bench_dhrystone             : ZMMUL - Benchmark Dhrystone 2.1, 100 runs, program for RV32I + Zmmul (esw/bench)
 syn_alu8                              : Synthesis (sky130, ECP5) of WardRV_wrapper, core with an ALU of 8 bits (reference of syn_alu8_zmmul / syn_alu8_m / syn_alu8_c)
