@@ -12,8 +12,8 @@
 --
 -- The 64-bit register {acc_r, lo} : lo is alu_res_r of WardRV_fsm (rs1 at the
 -- start, read on lo_i), acc_r is the high word. rs2 stays on the read port of
--- the register file in S_EXECUTE. The ALU sources : A is acc_r (alu_src_a_o),
--- acc_r shifted (division) or lo (alu_a_lo_o) ; B is rs2 or 0 (alu_b_rs2_o,
+-- the register file in S_EXECUTE. The ALU sources : A is acc_r (alu_src_a_o)
+-- or lo (alu_a_lo_o) ; B is rs2 or 0 (alu_b_rs2_o,
 -- else the immediate of an R-type instruction : 0). The ALU gets its controls
 -- from the registers of the decoder, as for every instruction : at the end of
 -- each ALU operation, this unit gives the controls of the next one (alu_*_o
@@ -37,10 +37,15 @@
 --                    bits, its sign in rneg_r) <= 2R + lo(31) - |rs2| when
 --                    R >= 0, else 2R + lo(31) + |rs2| ; the bit of the
 --                    quotient is 1 when the new R >= 0 (lo <= lo << 1 | q).
---                    The ALU reads {acc_r, lo(31)} << 1 : with slices, the
---                    bit that enters slice k is kept in link_r (slice k-1 is
---                    already written). A signed negative rs2 is added instead
---                    of subtracted (and the opposite).
+--                    acc_r holds 2R + lo(31), the source A of the step :
+--                    the result R of a step is written shifted by one bit,
+--                    with the next bit of lo below it (its bit 31, shifted
+--                    out, is kept in r31_r : the bit 32 of the source A).
+--                    With slices, the high bit of slice k is written in the
+--                    bit 0 of slice k+1 one cycle later, once this slice is
+--                    read (link_r). The last step writes R as it is (the
+--                    remainder). A signed negative rs2 is added instead of
+--                    subtracted (and the opposite).
 --   fix    (REM, REMU)  : R + |rs2|, written in acc_r when R < 0 (the remainder)
 --   result              : lo <= lo (DIV) or acc_r (MULH, MULHSU, MULHU, REM,
 --                    REMU), negated (source A inverted) for a signed division : the
@@ -76,6 +81,12 @@
 --                               R < 0 ; the bit of the quotient goes straight
 --                               to bit 0 of alu_res_r (q_o) ; bit 0 of the sum
 --                               before the result multiplexer (alu_sum_0_i)
+-- 2026-12-22  1.5      mrosiere Division : the remainder is written already
+--                               shifted in acc_r (2R + the next bit of lo) : the
+--                               source A is acc_r for every operation, no
+--                               shifted source in front of the adder ; the sum
+--                               of the ALU before its result multiplexer
+--                               (alu_sum_i, was alu_res_i and alu_sum_0_i)
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
@@ -105,10 +116,9 @@ entity WardRV_fsm_muldiv is
     alu_inv_b_o    : out std_logic;                               -- Source B inverted (source A - source B)
     alu_a_lo_o     : out std_logic;                               -- Source A : '1' lo (alu_res_r), '0' alu_src_a_o
     alu_b_rs2_o    : out std_logic;                               -- Source B : '1' rs2, '0' 0
-    alu_src_a_o    : out std_logic_vector(31 downto 0);           -- Source A of the operation in progress : acc_r (shifted for a step of a division)
-    alu_res_i      : in  std_logic_vector(ALU_WIDTH-1 downto 0);  -- One slice of the result
-    alu_sum_0_i    : in  std_logic;                               -- Bit 0 of the sum of the slice, before the result multiplexer of the ALU
-    alu_slice_en_i : in  std_logic_vector(32/ALU_WIDTH-1 downto 0); -- Slice of alu_res_i (one-hot)
+    alu_src_a_o    : out std_logic_vector(31 downto 0);           -- Source A : acc_r
+    alu_sum_i      : in  std_logic_vector(ALU_WIDTH-1 downto 0);  -- One slice of the sum, before the result multiplexer of the ALU (every operation is a sum : not behind the shifter)
+    alu_slice_en_i : in  std_logic_vector(32/ALU_WIDTH-1 downto 0); -- Slice of alu_sum_i (one-hot)
     alu_done_i     : in  std_logic;                               -- Last cycle of the ALU operation
     alu_carry_i    : in  std_logic;                               -- No carry out (valid with alu_done_i)
 
@@ -140,7 +150,9 @@ architecture behavioural of WardRV_fsm_muldiv is
   signal result      : std_logic;
   signal no_result   : std_logic;                      -- MUL, DIVU : lo is the result after the steps
 
-  signal acc_r       : std_logic_vector(31 downto 0);  -- High word (division : remainder)
+  signal acc_r       : std_logic_vector(31 downto 0);  -- High word (division : 2R + lo(31) during the steps, then the remainder R)
+  signal r31_r       : std_logic;                      -- Division : bit 31 of R, shifted out of acc_r (bit 32 of the source A)
+  signal a32         : std_logic;                      -- Bit 32 of the source A of a step
   signal rs1_signed  : std_logic;                      -- MULH, MULHSU
   signal rs2_signed  : std_logic;                      -- MULH, DIV, REM : rs2 sign extended to 33 bits
   -- Controls of the next ALU operation
@@ -151,11 +163,9 @@ architecture behavioural of WardRV_fsm_muldiv is
   signal top_early   : std_logic;                      -- top without the carry out of the ALU
   signal a_lo_next   : std_logic;                      -- Source A : lo
   signal b_rs2_next  : std_logic;                      -- Source B : rs2, else 0
-  signal shift_next  : std_logic;                      -- Source A : acc_r shifted (step of a division)
   -- Controls of the ALU operation in progress (the ones the decoder holds)
   signal b_rs2_r     : std_logic;                      -- Source B : rs2, else 0
   signal sub_r       : std_logic;                      -- Source B inverted
-  signal shift_r     : std_logic;                      -- Source A : acc_r shifted
   signal top         : std_logic;                      -- Bit 32 of the sum of a step (valid with alu_done_i)
   signal s0          : std_logic;                      -- Bit 0 of the sum (multiplication : to lo(31))
   signal s0_r        : std_logic;
@@ -169,8 +179,7 @@ architecture behavioural of WardRV_fsm_muldiv is
   signal rs1_neg_r   : std_logic;
   signal rneg_r      : std_logic;                      -- The remainder R is negative (after the last step : fix)
   signal neg_res     : std_logic;                      -- Result (the next operation) : negated
-  signal shifted     : std_logic_vector(31 downto 0);  -- {acc_r, lo(31)} << 1, the bits that enter a slice from link_r
-  signal link_r      : std_logic;                      -- High bit of acc_r in the previous slice
+  signal link_r      : std_logic;                      -- Division : high bit of the previous slice of R (to the bit 0 of this slice)
 
   -- top is known at the end of the adder (its carry out) : what is computed
   -- from registers is kept apart (attribute keep : the synthesis does not
@@ -213,16 +222,6 @@ begin
                            (op = F3_REM and  rs1_neg_r = '1') else
                   '0';
 
-    -- 2R + lo(31) : bit 0 of slice k (k > 0) is the high bit of slice k-1
-    -- of acc_r, before the step wrote it (link_r)
-    process(all)
-    begin
-      shifted <= acc_r(30 downto 0) & lo_i(31);
-      for k in 1 to NB_SLICES-1 loop
-        shifted(W*k) <= link_r;
-      end loop;
-    end process;
-    alu_src_a_o <= shifted when shift_r = '1' else acc_r;
   end generate gen_div;
 
   gen_div_b : if not DIV
@@ -233,9 +232,9 @@ begin
     rs2_neg     <= '0';
     rs1_neg     <= '0';
     neg_res     <= '0';
-    shifted     <= (others => '0');
-    alu_src_a_o <= acc_r;
   end generate gen_div_b;
+
+  alu_src_a_o <= acc_r;
 
   --------------------------------------------------------------------
   -- Phase of the next ALU operation
@@ -282,7 +281,6 @@ begin
     inv_b_flip  <= '0';
     a_lo_next   <= '0';
     b_rs2_next  <= '0';
-    shift_next  <= '0';
 
     if step = '1' then
       v_bit  := lo_i(1);
@@ -295,8 +293,7 @@ begin
         a_lo_next     <= '1';
         inv_a_next    <= rs1_neg;
       when P_STEP   =>
-        if is_div = '1' then                  -- 2R -/+ |rs2|
-          shift_next  <= '1';
+        if is_div = '1' then                  -- (2R + lo(31)) -/+ |rs2|
           b_rs2_next  <= '1';
           inv_b_early <= not rs2_neg;
           inv_b_flip  <= step;
@@ -326,14 +323,14 @@ begin
   alu_b_rs2_o <= b_rs2_next;
 
   -- Bit 32 of a step : the bits 32 of the sources and the carry out of the
-  -- ALU. A : acc_r sign extended (MULH ; division : the bit 31 of R shifted
-  -- by one). B : rs2 sign extended (MULH, DIV, REM), inverted with source B.
-  top_early <= (acc_r(31) and (rs2_signed or is_div)) xor
+  -- ALU. A : acc_r sign extended (MULH), or the bit 31 of R shifted out of
+  -- acc_r (division). B : rs2 sign extended (MULH, DIV, REM), inverted with
+  -- source B.
+  a32       <= r31_r when is_div = '1' else acc_r(31) and rs2_signed;
+  top_early <= a32 xor
                ((rs2_i(31) and rs2_signed and b_rs2_r) xor sub_r);
   top       <= top_early xor not alu_carry_i;
-  -- (bit 0 of the sum, not of the result : every operation is a sum, and
-  -- the result is behind the multiplexer of the shifter)
-  s0  <= alu_sum_0_i when alu_slice_en_i(0) = '1' else s0_r;
+  s0  <= alu_sum_i(0) when alu_slice_en_i(0) = '1' else s0_r;
 
   --------------------------------------------------------------------
   -- Low word (alu_res_r), at the end of a step : multiplication, the bit
@@ -358,47 +355,53 @@ begin
       acc_r     <= (others => '0');
       s0_r      <= '0';
       link_r    <= '0';
+      r31_r     <= '0';
       rs1_neg_r <= '0';
       rneg_r    <= '0';
       b_rs2_r   <= '0';
       sub_r     <= '0';
-      shift_r   <= '0';
     elsif rising_edge(clk_i) then
       if alu_slice_en_i(0) = '1' then
-        s0_r <= alu_sum_0_i;
+        s0_r <= alu_sum_i(0);
       end if;
-      link_r <= '0';
-      for k in 0 to NB_SLICES-1 loop
-        if alu_slice_en_i(k) = '1' then
-          link_r <= acc_r(W*k+W-1);
-        end if;
-      end loop;
+      link_r <= alu_sum_i(W-1);
 
       if run_i = '0' then
         phase_r   <= P_START;
         cnt_r     <= (others => '0');
         acc_r     <= (others => '0');
+        r31_r     <= '0';
         rs1_neg_r <= '0';
         rneg_r    <= '0';
         b_rs2_r   <= '0';
         sub_r     <= '0';
-        shift_r   <= '0';
       else
-        -- acc_r, one slice per cycle : shifted by one bit (step of a
-        -- multiplication), or the result (step of a division ; fix, when
-        -- the remainder is negative)
+        -- acc_r, one slice per cycle :
+        -- * step of a multiplication : shifted right by one bit
+        -- * step of a division : shifted left by one bit, the source A of
+        --   the next step (bit 0 : the next bit of lo, lo(30) before lo is
+        --   shifted ; bit 0 of the other slices : the high bit of the
+        --   previous one, link_r) ; the last step : the remainder as it is
+        -- * fix : the result, when the remainder is negative
         for k in 0 to NB_SLICES-1 loop
           if alu_slice_en_i(k) = '1' then
             if step = '1' and is_div = '0' then
-              acc_r(W*k+W-2 downto W*k) <= alu_res_i(W-1 downto 1);
+              acc_r(W*k+W-2 downto W*k) <= alu_sum_i(W-1 downto 1);
+            elsif step = '1' and last_step = '0' then
+              acc_r(W*k+W-1 downto W*k+1) <= alu_sum_i(W-2 downto 0);
+              if k = 0 then
+                acc_r(0)   <= lo_i(30);
+              else
+                acc_r(W*k) <= link_r;
+              end if;
             elsif step = '1' or (fix = '1' and rneg_r = '1') then
-              acc_r(W*k+W-1 downto W*k) <= alu_res_i;
+              acc_r(W*k+W-1 downto W*k) <= alu_sum_i;
             end if;
           end if;
         end loop;
         for k in 1 to NB_SLICES-1 loop  -- Bit 0 of the slice : above the previous slice
           if alu_slice_en_i(k) = '1' and step = '1' and is_div = '0' then
-            acc_r(W*k-1) <= alu_res_i(0);
+            acc_r(W*k-1) <= alu_sum_i(0);
           end if;
         end loop;
 
@@ -407,15 +410,23 @@ begin
         if alu_done_i = '1' then
           phase_r   <= phase_next;
           b_rs2_r   <= b_rs2_next;
-          shift_r   <= shift_next;
           sub_r     <= inv_b_next;
 
           if start = '1' then
             rs1_neg_r <= rs1_neg;
           end if;
+          -- Division : the source A of the first step is lo(31) (R = 0), the
+          -- bit 31 of rs1 (unsigned) or of |rs1|, the result of the setup
+          if is_div = '1' and start = '1' and div_signed = '0' then
+            acc_r(0)    <= lo_i(31);
+          end if;
+          if setup = '1' then
+            acc_r(0)    <= alu_sum_i(W-1);
+          end if;
           if step = '1' then
             if is_div = '1' then
               rneg_r    <= top;
+              r31_r     <= alu_sum_i(W-1);
             else
               acc_r(31) <= top;
             end if;

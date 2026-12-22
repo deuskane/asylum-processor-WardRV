@@ -57,6 +57,9 @@
 --                               ALU_CLR removed : ALU_AND with inv_a_i (one
 --                               operation less in the result multiplexer) ;
 --                               generic RSUB removed
+-- 2026-12-22  1.18     mrosiere sum_o (was sum_low_o : its bits 1..0) : the sum
+--                               before the result multiplexer, for
+--                               WardRV_fsm_muldiv
 -- 2026-12-22  1.17     mrosiere ALU_RSUB removed (a multiplication / division
 --                               gives the inversions of the sources)
 -- 2026-12-22  1.16     mrosiere SHIFT_STEP = 1 : a pass is one multiplexer per
@@ -121,7 +124,7 @@ entity WardRV_fsm_alu is
 
     -- Flags of the whole operation, valid with done_o
     equal_o    : out std_logic;                                 -- src_a = src_b (BEQ / BNE)
-    sum_low_o  : out std_logic_vector(1 downto 0);              -- Bits 1..0 of the sum (of the slice), before the result multiplexer
+    sum_o      : out std_logic_vector(ALU_WIDTH-1 downto 0);    -- The sum (of the slice), before the result multiplexer : its bits 1..0 (misaligned address), a multiplication / division
     carry_o    : out std_logic                                  -- src_a < src_b (borrow) : unsigned, or signed with cmp_signed_i ; every op but ALU_ADD
   );
 end entity WardRV_fsm_alu;
@@ -369,7 +372,7 @@ begin
   res      <= std_logic_vector(sum(W-1 downto 0)) when is_sum = '1' else res_other;
 
   res_o    <= res;
-  sum_low_o <= std_logic_vector(sum(1 downto 0));
+  sum_o    <= std_logic_vector(sum(W-1 downto 0));
   process(all)
   begin
     slice_en_o            <= (others => '0');

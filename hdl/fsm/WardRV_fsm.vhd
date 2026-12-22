@@ -367,6 +367,7 @@ architecture behavioural of WardRV_fsm is
   attribute keep                    : boolean;
   attribute keep of alu_res_r_other : signal is true;
   signal alu_addr                   : std_logic_vector(31 downto 0); -- Load / store address (ALU_ADD), in the last cycle of S_EXECUTE
+  signal alu_sum                    : slice_t;                       -- The sum of the slice, before the result multiplexer of the ALU
   signal alu_sum_low                : std_logic_vector(1 downto 0);  -- Bits 1..0 of the sum (slice 0 with ALU_WIDTH = 32)
   signal addr_lo                    : std_logic_vector(1 downto 0);  -- Bits 1..0 of a load / store address, of a jump target
 
@@ -950,6 +951,8 @@ begin
   -- instruction that raised an exception.
   writeback_last <= state_is_writeback and not exc_r;
 
+  alu_sum_low    <= alu_sum(1 downto 0);
+
   inst_alu : entity asylum.WardRV_fsm_alu
   generic map (
     ALU_WIDTH  => ALU_WIDTH,
@@ -970,7 +973,7 @@ begin
     slice_en_o => alu_slice_en,
     done_o     => alu_done,
     equal_o    => alu_equal,
-    sum_low_o  => alu_sum_low,
+    sum_o      => alu_sum,
     carry_o    => alu_carry
   );
 
@@ -1003,8 +1006,7 @@ begin
       alu_a_lo_o     => muldiv_alu_a_lo,
       alu_b_rs2_o    => muldiv_alu_b_rs2,
       alu_src_a_o    => muldiv_src_a,
-      alu_res_i      => alu_res,
-      alu_sum_0_i    => alu_sum_low(0),
+      alu_sum_i      => alu_sum,
       alu_slice_en_i => alu_slice_en,
       alu_done_i     => alu_done,
       alu_carry_i    => alu_carry,
