@@ -158,6 +158,12 @@
 -- 2026-12-21  1.32     mrosiere S_CSR : a CSR instruction or MRET reads its CSR
 --                               in a cycle of its own, from the registered
 --                               decoder (was when the instruction arrives)
+-- 2026-12-22  1.41     mrosiere Area : the address of the CSR and zimm are in
+--                               the immediate register of the decoder (no
+--                               register of their own) ; source B 0 for CSRRW /
+--                               CSRRWI and a multiplication / division ; no
+--                               register of the address of rs2 with two read
+--                               ports
 -- 2026-12-21  1.40     mrosiere Inversions of the sources of the ALU from the
 --                               decoder (alu_inv_a, alu_inv_b) : CSRRC / CSRRCI
 --                               is ALU_AND with the source A inverted
@@ -388,7 +394,6 @@ architecture behavioural of WardRV_fsm is
   signal dec_imm_b                  : std_logic_vector(31 downto 0);
   signal dec_imm_u                  : std_logic_vector(31 downto 0);
   signal dec_imm_j                  : std_logic_vector(31 downto 0);
-  signal dec_imm_csr                : std_logic_vector(31 downto 0);
   signal dec_imm                    : std_logic_vector(31 downto 0);
   signal dec_rd_addr                : std_logic_vector(4 downto 0);
   signal dec_rs1_addr               : std_logic_vector(4 downto 0);
@@ -419,8 +424,8 @@ architecture behavioural of WardRV_fsm is
   signal dec_pc_sel                 : std_logic_vector(1 downto 0);
   signal dec_csr_we                 : std_logic;
   signal dec_csr_re                 : std_logic;
-  signal dec_csr_addr               : std_logic_vector(11 downto 0);
-  signal csr_addr                   : std_logic_vector(11 downto 0); -- CSR units : read in S_FETCH_DECODE, write in S_WRITEBACK
+  signal csr_addr                   : std_logic_vector(11 downto 0); -- CSR units : read in S_CSR, write in S_WRITEBACK
+  signal csr_zimm                   : std_logic_vector(31 downto 0); -- CSRRWI / CSRRSI / CSRRCI : immediate (source A of the ALU)
   signal dec_csr_access_in          : std_logic;                     -- The instruction that arrives reads or writes a CSR (S_CSR)
   signal csr_valid_r                : std_logic;                     -- The CSR of the instruction exists (read in S_CSR)
   signal dec_inst_type              : inst_type_t;
@@ -575,7 +580,6 @@ begin
     imm_b_o                  => dec_imm_b,
     imm_u_o                  => dec_imm_u,
     imm_j_o                  => dec_imm_j,
-    imm_csr_o                => dec_imm_csr,
     imm_o                    => dec_imm,
     rd_addr_o                => dec_rd_addr,
     rs1_addr_o               => dec_rs1_addr,
@@ -605,7 +609,6 @@ begin
     pc_sel_o                 => dec_pc_sel,
     csr_we_o                 => dec_csr_we,
     csr_re_o                 => dec_csr_re,
-    csr_addr_o               => dec_csr_addr,
     csr_access_in_o          => dec_csr_access_in,
     inst_is_mret_o           => dec_inst_is_mret,
     inst_is_ecall_o          => dec_inst_is_ecall,
@@ -682,7 +685,10 @@ begin
   -- S_EXECUTE starts from registers. S_CSR is a cycle of its own (these
   -- instructions are rare) : read when the instruction arrives, the CSR was
   -- behind the decoding of its address, one of the longest paths of the core.
-  csr_addr              <= dec_csr_addr;
+  -- The immediate register of a CSR instruction holds bits 31..12 of the
+  -- instruction : the address of the CSR and zimm (MRET : the address of mepc)
+  csr_addr              <= dec_imm(31 downto 20);
+  csr_zimm              <= std_logic_vector(resize(unsigned(dec_imm(19 downto 15)), 32));
 
   process(clk_i, arst_b_i)
   begin
@@ -719,7 +725,7 @@ begin
   csr_access           <= dec_csr_re or dec_csr_we;
   exc_illegal          <= dec_illegal or (dec_inst_is_dret and not dbg_debug_mode) or
                           (csr_access and not csr_valid_r) or
-                          (dec_csr_we and dec_csr_addr(11) and dec_csr_addr(10));
+                          (dec_csr_we and csr_addr(11) and csr_addr(10));
   exc_ecall            <= dec_inst_is_ecall;
   -- Target not aligned on 4 bytes (IALIGN = 32) : jump (alu_addr, JALR clears
   -- its bit 0 only), taken branch (pc + imm : bit 1 of imm). With C every
@@ -812,8 +818,10 @@ begin
   -- WardRV_fsm_fetch, kept in alu_res_r), rs2 kept in rs2_r (source B of the
   -- ALU, data of a store). Two read ports : rs2 with rs1 ; one read port :
   -- rs2 on port 1 in S_RS2, a cycle more for the instructions that read it.
-  rs_re            <= fetch_rs1_re   when state_is_fetch_decode = '1' else dec_rs2_re and (state_is_rs2 or state_is_pc_seq);
-  rs_addr          <= fetch_rs1_addr when state_is_fetch_decode = '1' else dec_rs2_addr;
+  -- (with two read ports, port 1 only reads rs1 : no register of the
+  -- address of rs2)
+  rs_re            <= fetch_rs1_re   when RF_READ_PORTS = 2 or state_is_fetch_decode = '1' else dec_rs2_re and (state_is_rs2 or state_is_pc_seq);
+  rs_addr          <= fetch_rs1_addr when RF_READ_PORTS = 2 or state_is_fetch_decode = '1' else dec_rs2_addr;
 
   inst_regfile : entity asylum.WardRV_fsm_regfile
   generic map (
@@ -863,12 +871,12 @@ begin
       alu_inv_b     <= '0';
 
     -- A multiplication / division : WardRV_fsm_muldiv drives the ALU in
-    -- S_EXECUTE (source B 0 : the immediate of an R-type instruction)
+    -- S_EXECUTE
     elsif (ZMMUL or M) and state_is_execute = '1' and dec_muldiv = '1'
     then
       alu_op        <= muldiv_alu_op;
       alu_src_a_sel <= ALU_SRC_A_RS1 when muldiv_alu_a_lo  = '1' else ALU_SRC_A_MULDIV;
-      alu_src_b_sel <= ALU_SRC_B_RS2 when muldiv_alu_b_rs2 = '1' else ALU_SRC_B_IMM;
+      alu_src_b_sel <= ALU_SRC_B_RS2 when muldiv_alu_b_rs2 = '1' else ALU_SRC_B_ZERO;
       alu_inv_a     <= '1' when muldiv_alu_op = ALU_RSUB else '0';
       alu_inv_b     <= '1' when muldiv_alu_op = ALU_SUB  else '0';
     end if;
@@ -890,13 +898,14 @@ begin
   dec_alu_branch <= execute_last and dec_is_branch;
 
   alu_src_a <= pc_r          when alu_src_a_sel = ALU_SRC_A_PC    else 
-               dec_imm_csr   when alu_src_a_sel = ALU_SRC_A_IMM_CSR else
+               csr_zimm      when alu_src_a_sel = ALU_SRC_A_IMM_CSR else
                muldiv_src_a  when (ZMMUL or M) and alu_src_a_sel = ALU_SRC_A_MULDIV else
                alu_res_r;  --when alu_src_a_sel = ALU_SRC_A_RS1 : rs1, read in S_FETCH_DECODE
 
   alu_src_b <= dec_imm       when alu_src_b_sel = ALU_SRC_B_IMM   else
                C_IMM_4       when alu_src_b_sel = ALU_SRC_B_IMM_4 else -- pc + 4
-               rs2_r;      --when alu_src_b_sel = ALU_SRC_B_RS2, or ALU_SRC_B_CSR (value of the CSR in rs2_r)
+               x"00000000"   when alu_src_b_sel = ALU_SRC_B_ZERO  else -- The result is the source A
+               rs2_r;      --when alu_src_b_sel = ALU_SRC_B_RS2 (rs2, or the value of the CSR : ALU_SRC_B_CSR)
                
   --------------------------------------------------------------------
   -- ALU : multi-cycle with ALU_WIDTH < 32 (one slice per cycle) or a
