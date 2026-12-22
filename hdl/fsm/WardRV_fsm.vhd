@@ -158,6 +158,10 @@
 -- 2026-12-21  1.32     mrosiere S_CSR : a CSR instruction or MRET reads its CSR
 --                               in a cycle of its own, from the registered
 --                               decoder (was when the instruction arrives)
+-- 2026-12-22  1.42     mrosiere C, ALU_WIDTH = 32 : the address of the second
+--                               read of an instruction across two words is
+--                               pc + 4 of the ALU (no incrementer in
+--                               WardRV_fsm_fetch)
 -- 2026-12-22  1.41     mrosiere Area : the address of the CSR and zimm are in
 --                               the immediate register of the decoder (no
 --                               register of their own) ; source B 0 for CSRRW /
@@ -328,6 +332,7 @@ architecture behavioural of WardRV_fsm is
   signal pc_is_seq_next                : std_logic; -- C : the next pc follows the instruction (S_WRITEBACK : pc + 2 / pc + 4)
   signal pc_is_seq_r                   : std_logic;
   signal fetch_seq                  : std_logic; -- C : the instruction requested follows the previous one (in the cycle of the request)
+  signal fetch_word_next            : std_logic_vector(31 downto 2); -- C : the word after the one of the pc (second read of an instruction across two words)
   signal fetch_rs1_re               : std_logic;
   signal fetch_rs1_addr             : std_logic_vector(4 downto 0);
   signal fetch_rs2_re               : std_logic;
@@ -520,6 +525,7 @@ begin
     addr_i       => imem_addr,
     fetch_i      => state_is_fetch_decode,
     pc_i         => pc_r,
+    word_next_i  => fetch_word_next,
     seq_req_i    => fetch_seq,
     seq_i        => pc_is_seq_r,
     imem_ready_o => imem_ready,
@@ -556,6 +562,20 @@ begin
   -- last word read. A trap or a debug mode entry / exit writes the pc again
   -- (pc_is_seq_r <= 0).
   pc_is_seq_next <= state_is_writeback and not is_jump and not (dec_is_branch and branch_taken_r) and not dbg_pc_we;
+
+  -- C : a 32-bit instruction that starts on an upper half (pc(1) = 1) needs
+  -- the word after the one of the pc : bits 31..2 of pc + 4, the sum that the
+  -- ALU computes during S_FETCH_DECODE (no adder in the fetch unit). With
+  -- slices the ALU gives one slice per cycle : an incrementer.
+  gen_fetch_word_next : if NB_SLICES = 1
+  generate
+    fetch_word_next <= alu_res(31 downto 2);
+  end generate gen_fetch_word_next;
+
+  gen_fetch_word_next_slices : if NB_SLICES > 1
+  generate
+    fetch_word_next <= std_logic_vector(unsigned(pc_r(31 downto 2)) + 1);
+  end generate gen_fetch_word_next_slices;
   fetch_seq   <= pc_is_seq_next when pc_r_we = '1' else pc_is_seq_r;
   
   --------------------------------------------------------------------

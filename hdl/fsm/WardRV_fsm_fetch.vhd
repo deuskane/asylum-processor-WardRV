@@ -44,6 +44,9 @@
 --                               that arrives (register file with two read ports)
 --                               inst_in_o : the instruction that arrives (the
 --                               decoder registers its decoding), compressed_in_o
+-- 2026-12-22  1.6      mrosiere C : word_next_i, the address of the second read
+--                               (from the FSM : pc + 4 of the ALU), no
+--                               incrementer
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
@@ -66,7 +69,8 @@ entity WardRV_fsm_fetch is
     imem_valid_i    : in  std_logic;                     -- Request (until the instruction is ready)
     addr_i          : in  std_logic_vector(31 downto 0); -- Address of the instruction (the next pc in the cycle before S_FETCH_DECODE, then the pc)
     fetch_i         : in  std_logic                     := '0';             -- C : S_FETCH_DECODE (the request goes on after the cycle before it)
-    pc_i            : in  std_logic_vector(31 downto 0) := (others => '0'); -- C : pc (in S_FETCH_DECODE, the same as addr_i) : address of the second read
+    pc_i            : in  std_logic_vector(31 downto 0) := (others => '0'); -- C : pc (in S_FETCH_DECODE, the same as addr_i)
+    word_next_i     : in  std_logic_vector(31 downto 2) := (others => '0'); -- C : the word after the one of the pc (in S_FETCH_DECODE) : address of the second read
     seq_req_i       : in  std_logic                     := '0';             -- C : the instruction requested follows the previous one (pc + 2, pc + 4), in the cycle before S_FETCH_DECODE
     seq_i           : in  std_logic                     := '0';             -- C : the same, in S_FETCH_DECODE (a register)
 
@@ -175,7 +179,7 @@ begin
     -- Aligned requests. No request in the cycle of the answer (it ends the
     -- request : the next one starts after it), nor when the instruction is in
     -- half_r
-    imem_ini_o.addr  <= std_logic_vector(unsigned(pc_i(31 downto 2)) + 1) & "00" when second = '1' else
+    imem_ini_o.addr  <= word_next_i & "00" when second = '1' else
                         addr_i(31 downto 2) & "00";
     imem_ini_o.valid <= imem_valid_i and not imem_tgt_i.ready and (second or not hit_req);
 
