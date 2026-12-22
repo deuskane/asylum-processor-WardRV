@@ -20,6 +20,10 @@
 --                               FSM writes it in alu_res_r
 -- 2026-12-21  1.3      mrosiere dmem_kill_i : the registered request does not
 --                               go on the bus (exception found with it)
+-- 2026-12-22  1.4      mrosiere Word access : the write data is replicated on
+--                               the byte lanes by the size (a byte on the four
+--                               lanes, a half-word on both halves), not shifted
+--                               by the address
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
@@ -94,10 +98,14 @@ begin
       end if;
     end process;
 
-    -- Alignment logic: Calculate Byte Enables and shift Write Data based on address LSBs
-    -- Junior note: In RISC-V, sub-word accesses must be shifted to their correct byte lane.
+    -- Alignment logic: the byte enables are shifted to the byte lanes of the
+    -- address. The write data is not : a byte is put on the four lanes, a
+    -- half-word on both halves (the byte enables select the lanes written),
+    -- so the data does not depend on the address.
     dmem_be_aligned     <= std_logic_vector(shift_left(unsigned(be_i   ), to_integer(unsigned(addr_i(1 downto 0)))));
-    dmem_wdata_aligned  <= std_logic_vector(shift_left(unsigned(wdata_i), to_integer(unsigned(addr_i(1 downto 0))) * 8));
+    dmem_wdata_aligned  <= wdata_i( 7 downto 0) & wdata_i(7 downto 0) & wdata_i( 7 downto 0) & wdata_i(7 downto 0) when be_i(1) = '0' else  -- Byte
+                           wdata_i(15 downto 0)                       & wdata_i(15 downto 0)                       when be_i(3) = '0' else  -- Half-word
+                           wdata_i;                                                                                                         -- Word
 
     -- SBI Output Assignment
     dmem_ini_o.valid <= dmem_valid_r and not dmem_kill_i;
