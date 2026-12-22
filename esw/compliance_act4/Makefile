@@ -164,7 +164,11 @@ ACT4 = $(MAKE) -C $(ARCH_TEST_DIR)                                             \
 #   x7 instead of x16). Only the messages of a failed test depend on them.
 FAILURE_CODE = $(ARCH_TEST_DIR)/tests/env/rvtest_failure_code.h
 
+# The failure report is first restored : the corrections of the RV32E suite
+# stay in the workspace, and the programs of the other suites are built from
+# the file of riscv-arch-test (their failure report uses x16).
 config:
+	git -C $(ARCH_TEST_DIR) checkout tests/env/rvtest_failure_code.h
 ifeq ($(BASE),rv32e)
 	rm -rf $(CONFIG_DIR) $(WORK_DIR)/$(CONFIG_NAME)
 	mkdir -p $(WORK_DIR)
