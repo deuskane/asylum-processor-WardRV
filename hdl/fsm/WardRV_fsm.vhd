@@ -158,45 +158,45 @@
 -- 2026-12-21  1.32     mrosiere S_CSR : a CSR instruction or MRET reads its CSR
 --                               in a cycle of its own, from the registered
 --                               decoder (was when the instruction arrives)
--- 2026-12-22  1.42     mrosiere C, ALU_WIDTH = 32 : the address of the second
---                               read of an instruction across two words is
---                               pc + 4 of the ALU (no incrementer in
---                               WardRV_fsm_fetch)
+-- 2026-12-21  1.33     mrosiere ALU controls straight from the registers of the
+--                               decoder, which hold the controls of the cycle
+--                               (pc + 4, instruction, target of a branch) : no
+--                               multiplexer by the state in front of the adder
+-- 2026-12-21  1.34     mrosiere SLT, SLTU, SLTI, SLTIU : the comparison of a
+--                               branch, its result (branch_taken_r) written to
+--                               rd : the carry does not cross the result
+--                               multiplexer of the ALU, no special case with
+--                               ALU_WIDTH = 8
+-- 2026-12-21  1.35     mrosiere The shifter of the ALU reads alu_res_r (rs1, then
+--                               the result of the previous pass), not the
+--                               source A behind its multiplexer
+-- 2026-12-21  1.36     mrosiere A branch always goes through S_BRANCH (was a
+--                               taken branch only) : the next state of S_EXECUTE
+--                               does not depend on the carry of the ALU ; one
+--                               cycle more for a branch that is not taken
+-- 2026-12-21  1.37     mrosiere C : pc + 2 without the adder (same word : bit 1
+--                               set ; next word : pc + 4 with bit 1 cleared) :
+--                               the ALU always adds 4, the flag of the
+--                               compressed instruction selects after the adder
+-- 2026-12-21  1.38     mrosiere One comparison flag from the ALU (alu_carry :
+--                               signed when the decoder asks for it,
+--                               cmp_signed_i) : a branch or SLT / SLTU is
+--                               decided right after the carry
+-- 2026-12-21  1.39     mrosiere ALU controls of pc + 4 loaded from the state
+--                               alone (S_RESET, S_WRITEBACK, S_TRAP, S_DEBUG)
+-- 2026-12-21  1.40     mrosiere Inversions of the sources of the ALU from the
+--                               decoder (alu_inv_a, alu_inv_b) : CSRRC / CSRRCI
+--                               is ALU_AND with the source A inverted
 -- 2026-12-22  1.41     mrosiere Area : the address of the CSR and zimm are in
 --                               the immediate register of the decoder (no
 --                               register of their own) ; source B 0 for CSRRW /
 --                               CSRRWI and a multiplication / division ; no
 --                               register of the address of rs2 with two read
 --                               ports
--- 2026-12-21  1.40     mrosiere Inversions of the sources of the ALU from the
---                               decoder (alu_inv_a, alu_inv_b) : CSRRC / CSRRCI
---                               is ALU_AND with the source A inverted
--- 2026-12-21  1.39     mrosiere ALU controls of pc + 4 loaded from the state
---                               alone (S_RESET, S_WRITEBACK, S_TRAP, S_DEBUG)
--- 2026-12-21  1.38     mrosiere One comparison flag from the ALU (alu_carry :
---                               signed when the decoder asks for it,
---                               cmp_signed_i) : a branch or SLT / SLTU is
---                               decided right after the carry
--- 2026-12-21  1.37     mrosiere C : pc + 2 without the adder (same word : bit 1
---                               set ; next word : pc + 4 with bit 1 cleared) :
---                               the ALU always adds 4, the flag of the
---                               compressed instruction selects after the adder
--- 2026-12-21  1.36     mrosiere A branch always goes through S_BRANCH (was a
---                               taken branch only) : the next state of S_EXECUTE
---                               does not depend on the carry of the ALU ; one
---                               cycle more for a branch that is not taken
--- 2026-12-21  1.35     mrosiere The shifter of the ALU reads alu_res_r (rs1, then
---                               the result of the previous pass), not the
---                               source A behind its multiplexer
--- 2026-12-21  1.34     mrosiere SLT, SLTU, SLTI, SLTIU : the comparison of a
---                               branch, its result (branch_taken_r) written to
---                               rd : the carry does not cross the result
---                               multiplexer of the ALU, no special case with
---                               ALU_WIDTH = 8
--- 2026-12-21  1.33     mrosiere ALU controls straight from the registers of the
---                               decoder, which hold the controls of the cycle
---                               (pc + 4, instruction, target of a branch) : no
---                               multiplexer by the state in front of the adder
+-- 2026-12-22  1.42     mrosiere C, ALU_WIDTH = 32 : the address of the second
+--                               read of an instruction across two words is
+--                               pc + 4 of the ALU (no incrementer in
+--                               WardRV_fsm_fetch)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -274,7 +274,7 @@ architecture behavioural of WardRV_fsm is
   -- v with its high slice replaced by top : the result of an operation that
   -- computes the low slice first (ALU_ADD : load / store address, next pc),
   -- in the cycle of its last slice (the other slices are already in v). Not
-  -- for SRL / SRA (high slice first) nor SLT / SLTU (result in bit 0).
+  -- for SRL / SRA (high slice first).
   function with_top(v : std_logic_vector(31 downto 0); top : slice_t) return std_logic_vector is
     variable r : std_logic_vector(31 downto 0) := v;
   begin
@@ -327,10 +327,10 @@ architecture behavioural of WardRV_fsm is
   signal inst_compressed            : std_logic; -- C : the instruction is a compressed one (pc + 2)
   signal pc_seq_compressed          : std_logic; -- C : pc + 2 (the instruction is a compressed one)
   signal pc_seq_same_word           : std_logic; -- C : pc + 2 is in the word of the pc
-  signal pc_seq_next_r              : std_logic_vector(31 downto 0); -- ALU_WIDTH = 32 : pc + 4 (pc + 2), computed in S_FETCH_DECODE
+  signal pc_seq_next_r              : std_logic_vector(31 downto 0); -- pc + 4 (pc + 2), computed in S_FETCH_DECODE (ALU_WIDTH = 8 : and S_PC_SEQ)
   signal fetch_compressed_in        : std_logic;                     -- C : the instruction that arrives is a compressed one
-  signal pc_is_seq_next                : std_logic; -- C : the next pc follows the instruction (S_WRITEBACK : pc + 2 / pc + 4)
-  signal pc_is_seq_r                   : std_logic;
+  signal pc_is_seq_next             : std_logic; -- C : the next pc follows the instruction (S_WRITEBACK : pc + 2 / pc + 4)
+  signal pc_is_seq_r                : std_logic;
   signal fetch_seq                  : std_logic; -- C : the instruction requested follows the previous one (in the cycle of the request)
   signal fetch_word_next            : std_logic_vector(31 downto 2); -- C : the word after the one of the pc (second read of an instruction across two words)
   signal fetch_rs1_re               : std_logic;
@@ -378,11 +378,10 @@ architecture behavioural of WardRV_fsm is
   signal alu_slice_en               : std_logic_vector(NB_SLICES-1 downto 0); -- Slice of alu_res (one bit per slice, one-hot)
   signal alu_done                   : std_logic;  -- Last cycle of the operation
   signal alu_carry                  : std_logic;
-  signal alu_equal                   : std_logic;
+  signal alu_equal                  : std_logic;
 
   -- Multiplication / division (ZMMUL, M, WardRV_fsm_muldiv) : in S_EXECUTE,
   -- with the ALU
-  -- instead of the ALU
   signal muldiv_run                 : std_logic;
   signal muldiv_alu_op              : alu_op_t;
   signal muldiv_alu_a_lo            : std_logic;                     -- Source A : alu_res_r (ALU_SRC_A_RS1), else muldiv_src_a
@@ -422,7 +421,7 @@ architecture behavioural of WardRV_fsm is
   signal dec_dmem_be                : std_logic_vector(3 downto 0);
   signal dec_dmem_data_unsigned     : std_logic;
   signal dec_is_branch              : std_logic;
-  signal dec_branch_use_flag_equal   : std_logic;
+  signal dec_branch_use_flag_equal  : std_logic;
   signal dec_branch_use_flag_carry  : std_logic;
   signal dec_branch_use_flag_sign   : std_logic;
   signal dec_branch_flag_is_set     : std_logic;
@@ -829,7 +828,7 @@ begin
   -- the link address (PC+4).
   regfile_rd_wdata <= pc_link      when dec_rd_src = RD_SRC_PC_PLUS4 else -- PC + 4 (link of JAL / JALR)
                       (0 => branch_taken_r, others => '0') when dec_rd_src = RD_SRC_CMP else -- SLT, SLTU : result of the comparison
-                      rs2_r        when dec_rd_src = RD_SRC_CSR      else -- Value of the CSR (read in S_FETCH_DECODE)
+                      rs2_r        when dec_rd_src = RD_SRC_CSR      else -- Value of the CSR (read in S_CSR)
                       alu_res_r; --when dec_rd_src = RD_SRC_ALU (result of the ALU, or data of a load written at the end of S_MEMORY)
                       
   -- rs1 and rs2 are read before S_EXECUTE, which starts from registers (the
@@ -906,9 +905,9 @@ begin
   -- ALU Instance
   -- Connects selected sources to the ALU component. The sources stay the
   -- same during an operation, but their registers are written slice by
-  -- slice : slice i of alu_res_r (S_EXECUTE) or of pc_r (S_WRITEBACK) is
-  -- read and overwritten in the same cycle, each slice is read once. A shift
-  -- of several passes reads its own result in alu_res_r (source A).
+  -- slice : slice i of alu_res_r (S_EXECUTE) is read and overwritten in the
+  -- same cycle, each slice is read once. A shift of several passes reads its
+  -- own result in alu_res_r (src_shift_i).
   --------------------------------------------------------------------
   -- The decoder loads the ALU controls of pc + 4 in the states that go to
   -- S_FETCH_DECODE (they do not use the ALU ; from the state alone : it does
@@ -930,10 +929,10 @@ begin
   --------------------------------------------------------------------
   -- ALU : multi-cycle with ALU_WIDTH < 32 (one slice per cycle) or a
   -- shift of more than SHIFT_STEP bits (one pass of the slices per
-  -- SHIFT_STEP bits) ; S_EXECUTE and S_WRITEBACK last until alu_done.
+  -- SHIFT_STEP bits) ; S_EXECUTE, S_BRANCH and S_PC_SEQ last until alu_done.
   --------------------------------------------------------------------
-  -- The slice counter wraps to 0 after alu_done (S_WRITEBACK starts with
-  -- the first slice)
+  -- The slice counter wraps to 0 after alu_done (the next operation starts
+  -- with the first slice)
   -- The ALU computes in S_EXECUTE, S_BRANCH, and with ALU_WIDTH = 8 (one
   -- slice per cycle) for pc + 4 : when the instruction arrives and in S_PC_SEQ
   alu_run        <= state_is_execute or state_is_branch or state_is_pc_seq or inst_ready when NB_SLICES > 1 else
@@ -970,7 +969,7 @@ begin
 
   --------------------------------------------------------------------
   -- Multiplication / division (ZMMUL, M) : 32 to 35 ALU operations in
-  -- S_EXECUTE, rs1 in alu_res_r and rs2 on the read port ; alu_res_r is the
+  -- S_EXECUTE, rs1 in alu_res_r and rs2 in rs2_r ; alu_res_r is the
   -- low word of the product (the quotient), it holds the result at the end
   -- (written back as an ALU result)
   --------------------------------------------------------------------
@@ -1022,8 +1021,7 @@ begin
   -- then the ALU result across multiple FSM cycles. For example, a memory
   -- address calculated in S_EXECUTE needs to be held until S_MEMORY, a jump
   -- target until S_WRITEBACK. Each cycle writes its slice (a shift of
-  -- several passes : the source of the next pass) ; SLT / SLTU : the
-  -- comparison is known with the last (high) slice, its result goes to bit 0.
+  -- several passes : the source of the next pass).
   -- A multiplication / division : kept during a step (written shifted at its
   -- end), written by the ALU in its setup and result phases. A load : the
   -- data, at the end of S_MEMORY (the address is no longer needed).
@@ -1076,9 +1074,9 @@ begin
         end if;
       end if;
     end if;
-  end process;  
-  -- Note: the other ALU uses are consumed at once (PC + 4 in S_WRITEBACK,
-  -- written slice by slice in pc_r, comparison of a branch in S_EXECUTE).
+  end process;
+  -- Note: the other ALU uses go to their own registers (pc + 4 :
+  -- pc_seq_next_r, comparison of a branch or of SLT / SLTU : branch_taken_r).
 
   alu_addr     <= with_top(alu_res_r, alu_res);
 
@@ -1202,9 +1200,9 @@ begin
   branch_taken <= '1' when(((alu_equal and  dec_branch_use_flag_equal) or
                             (alu_carry and (dec_branch_use_flag_carry or dec_branch_use_flag_sign))) = dec_branch_flag_is_set)
                    else '0';
-  -- Next PC Mux: jump target (S_EXECUTE : JAL, JALR, MRET with 0 + mepc), or
-  -- the result of S_WRITEBACK : pc + 4 (pc + 2), or the target of a taken
-  -- branch
+  -- Next PC Mux (S_WRITEBACK, from registers) : jump target (alu_res_r, from
+  -- S_EXECUTE : JAL, JALR, MRET with 0 + mepc), target of a taken branch
+  -- (alu_res_r, from S_BRANCH), or pc + 4 / pc + 2 (pc_seq_next_r)
   pc_next      <= csr_mtvec                     when trap = '1' else
                   alu_res_r and PC_MASK         when dec_pc_sel = PC_SEL_JUMP or (dec_is_branch = '1' and branch_taken_r = '1') else
                   pc_seq_next_r;
@@ -1466,8 +1464,8 @@ begin
     end if;
   end process;
 
-  -- rs1 and pc of the instruction for the report (alu_res_r holds the
-  -- result in S_WRITEBACK, pc_r gets pc + 4 slice by slice)
+  -- rs1 of the instruction for the report (alu_res_r holds the result in
+  -- S_WRITEBACK), and its pc
   process(clk_i)
   begin
     if rising_edge(clk_i) and inst_ready = '1'

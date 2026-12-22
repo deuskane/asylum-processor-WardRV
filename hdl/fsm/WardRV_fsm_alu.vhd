@@ -107,9 +107,9 @@ entity WardRV_fsm_alu is
     cmp_signed_i : in  std_logic;                               -- '1' : carry_o is the signed comparison (the most significant bits of the operands are inverted in front of the adder : src_a < src_b signed = unsigned with these bits inverted)
     inv_a_i    : in  std_logic;                                 -- '1' : src_a inverted (ALU_RSUB : src_b - src_a ; ALU_AND : bit clear, src_b and not src_a)
     inv_b_i    : in  std_logic;                                 -- '1' : src_b inverted (ALU_SUB : src_a - src_b, and its comparison flags)
-    src_a_i    : in  std_logic_vector(31 downto 0);             -- Operand A (a shift of several passes : the result of the previous pass)
+    src_a_i    : in  std_logic_vector(31 downto 0);             -- Operand A
     src_b_i    : in  std_logic_vector(31 downto 0);             -- Operand B (a shift : the amount in src_b_i(4:0))
-    src_shift_i: in  std_logic_vector(31 downto 0);                 -- Operand of a shift : rs1, then the result of the previous pass (alu_res_r, not behind the multiplexer of source A)
+    src_shift_i: in  std_logic_vector(31 downto 0);             -- Operand of a shift : rs1, then the result of the previous pass (alu_res_r, not behind the multiplexer of source A)
 
     -- Result : one slice per cycle
     res_o      : out std_logic_vector(ALU_WIDTH-1 downto 0);    -- One slice of the result
@@ -169,18 +169,18 @@ architecture behavioural of WardRV_fsm_alu is
   signal shamt      : std_logic_vector(shamt_width-1 downto 0); -- Shift amount of this pass
   signal busy       : std_logic;                            -- The shift needs another pass
 
-  -- One adder for ADD, SUB, SLT, SLTU (and RSUB) : src_a - src_b = src_a + not src_b + 1
+  -- One adder for ADD, SUB, RSUB and the comparisons : src_a - src_b = src_a + not src_b + 1
   signal cin        : std_logic;
   signal sum        : unsigned(W downto 0);                 -- bit W : carry out
   signal a_add      : std_logic_vector(W-1 downto 0);       -- Operands of the adder
   signal b_add      : std_logic_vector(W-1 downto 0);
   signal lt_u       : std_logic;                            -- src_a < src_b (unsigned, or signed with cmp_signed_i)
   -- One shifter for SLL, SRL and SRA
-  signal fill       : std_logic;                            -- Bit shifted in : src_a(31) for SRA, else '0'
+  signal fill       : std_logic;                            -- Bit shifted in : src_shift(31) for SRA, else '0'
   signal link       : std_logic_vector(L-1 downto 0);       -- Bits shifted in
   signal link_in    : std_logic_vector(L-1 downto 0);       -- link, bit-reversed for SLL
-  signal shift_in   : std_logic_vector(W-1 downto 0);       -- src_a, bit-reversed for SLL
-  signal shift_word : std_logic_vector(L+W-1 downto 0);     -- link above src_a
+  signal shift_in   : std_logic_vector(W-1 downto 0);       -- src_shift, bit-reversed for SLL
+  signal shift_word : std_logic_vector(L+W-1 downto 0);     -- link above src_shift
   signal shifted    : std_logic_vector(L+W-1 downto 0);
   signal shifted_1  : std_logic_vector(W-1 downto 0);       -- STEP = 1 : result of the pass (0 or 1 bit)
   signal res        : std_logic_vector(W-1 downto 0);
@@ -321,7 +321,7 @@ begin
   lt_u <= not sum(W);
 
   -- One shifter, an arithmetic right shift of link & a :
-  -- * SRL / SRA : link holds the bits of the slice above ; above src_a(31),
+  -- * SRL / SRA : link holds the bits of the slice above ; above src_shift(31),
   --   0 for SRL, the sign for SRA.
   -- * SLL : a << n = reverse(reverse(a) >> n), link holds the bits of the
   --   slice below.

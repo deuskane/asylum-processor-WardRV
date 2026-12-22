@@ -101,7 +101,7 @@ entity WardRV_fsm_decode is
     rs2_re_o                 : out std_logic;
     -- ALU Control       
     alu_op_o                 : out alu_op_t;
-    alu_src_a_sel_o          : out alu_src_a_sel_t; -- 0: RS1, 1: PC
+    alu_src_a_sel_o          : out alu_src_a_sel_t; -- ALU_SRC_A_* : RS1, PC, IMM_CSR (zimm)
     alu_src_b_sel_o          : out alu_src_b_sel_t; -- ALU_SRC_B_* : RS2 (or CSR), IMM (imm_o), IMM_4, ZERO
     alu_inv_a_o              : out std_logic;       -- Source A of the ALU inverted (CSRRC / CSRRCI : ALU_AND, bit clear)
     alu_inv_b_o              : out std_logic;       -- Source B of the ALU inverted (ALU_SUB)

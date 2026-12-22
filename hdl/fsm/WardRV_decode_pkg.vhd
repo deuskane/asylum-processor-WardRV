@@ -63,7 +63,7 @@ package WardRV_decode_pkg is
   --type pc_sel_t is (PC_SEL_NEXT, PC_SEL_BRANCH, PC_SEL_JUMP);
   subtype  pc_sel_t is std_logic_vector(1 downto 0);
   constant PC_SEL_NEXT     : std_logic_vector(1 downto 0) := "00"; -- PC + 4
-  constant PC_SEL_BRANCH   : std_logic_vector(1 downto 0) := "10"; -- Branchements
+  constant PC_SEL_BRANCH   : std_logic_vector(1 downto 0) := "10"; -- Branch (target in alu_res_r when it is taken)
   constant PC_SEL_JUMP     : std_logic_vector(1 downto 0) := "11"; -- JAL, JALR, MRET (target in alu_res_r)
   
   -- RD Source Selection (for writeback)
