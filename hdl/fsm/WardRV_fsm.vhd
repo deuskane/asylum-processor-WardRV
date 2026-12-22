@@ -199,6 +199,9 @@
 --                               read of an instruction across two words is
 --                               pc + 4 of the ALU (no incrementer in
 --                               WardRV_fsm_fetch)
+-- 2026-12-22  1.43     mrosiere Multiplication / division : the ALU controls of
+--                               each operation come from the registers of the
+--                               decoder (no override in front of the adder)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -385,13 +388,17 @@ architecture behavioural of WardRV_fsm is
   -- Multiplication / division (ZMMUL, M, WardRV_fsm_muldiv) : in S_EXECUTE,
   -- with the ALU
   signal muldiv_run                 : std_logic;
-  signal muldiv_alu_op              : alu_op_t;
-  signal muldiv_alu_a_lo            : std_logic;                     -- Source A : alu_res_r (ALU_SRC_A_RS1), else muldiv_src_a
+  signal muldiv_alu_load            : std_logic;                     -- The decoder loads the ALU controls of its next operation :
+  signal muldiv_alu_inv_a           : std_logic;                     --   a sum, with the source A inverted
+  signal muldiv_alu_inv_b           : std_logic;                     --   or the source B inverted
+  signal muldiv_alu_a_lo            : std_logic;                     --   source A : alu_res_r (ALU_SRC_A_RS1), else muldiv_src_a
+  signal muldiv_alu_b_rs2           : std_logic;                     --   source B : rs2, else the immediate (0 for an R-type)
   signal muldiv_src_a               : std_logic_vector(31 downto 0); -- Source A ALU_SRC_A_MULDIV
-  signal muldiv_alu_b_rs2           : std_logic;                     -- Source B : rs2, else the immediate (0 for an R-type)
   signal muldiv_lo_keep             : std_logic;                     -- alu_res_r kept
   signal muldiv_lo_we               : std_logic;                     -- alu_res_r <= muldiv_lo
   signal muldiv_lo                  : std_logic_vector(31 downto 0);
+  signal muldiv_q_we                : std_logic;                     -- Division : alu_res_r(0) <= muldiv_q (bit of the quotient)
+  signal muldiv_q                   : std_logic;
   signal muldiv_done                : std_logic;
 
   -- Control signals decoded from the current instruction
@@ -619,6 +626,11 @@ begin
     alu_res_we_o             => dec_alu_res_we,
     alu_pc_seq_i             => dec_alu_pc_seq,
     alu_branch_i             => dec_alu_branch,
+    alu_muldiv_i             => muldiv_alu_load,
+    alu_muldiv_inv_a_i       => muldiv_alu_inv_a,
+    alu_muldiv_inv_b_i       => muldiv_alu_inv_b,
+    alu_muldiv_a_lo_i        => muldiv_alu_a_lo,
+    alu_muldiv_b_rs2_i       => muldiv_alu_b_rs2,
     muldiv_o                 => dec_muldiv,
     muldiv_op_o              => dec_muldiv_op,
     mem_req_o                => dec_dmem_req,
@@ -878,7 +890,8 @@ begin
   begin
     -- ALU sources and operation : the registers of the decoder hold the
     -- controls of the cycle (pc + 4 in S_FETCH_DECODE, the operation of the
-    -- instruction in S_EXECUTE, the target of a branch in S_BRANCH)
+    -- instruction in S_EXECUTE, the target of a branch in S_BRANCH, each
+    -- operation of a multiplication / division)
     alu_op        <= dec_alu_op;
     alu_src_a_sel <= dec_alu_src_a_sel;
     alu_src_b_sel <= dec_alu_src_b_sel;
@@ -894,16 +907,6 @@ begin
       alu_src_b_sel <= ALU_SRC_B_IMM_4;
       alu_inv_a     <= '0';
       alu_inv_b     <= '0';
-
-    -- A multiplication / division : WardRV_fsm_muldiv drives the ALU in
-    -- S_EXECUTE (source B 0 : the immediate of an R-type instruction)
-    elsif (ZMMUL or M) and state_is_execute = '1' and dec_muldiv = '1'
-    then
-      alu_op        <= muldiv_alu_op;
-      alu_src_a_sel <= ALU_SRC_A_RS1 when muldiv_alu_a_lo  = '1' else ALU_SRC_A_MULDIV;
-      alu_src_b_sel <= ALU_SRC_B_RS2 when muldiv_alu_b_rs2 = '1' else ALU_SRC_B_IMM;
-      alu_inv_a     <= '1' when muldiv_alu_op = ALU_RSUB else '0';
-      alu_inv_b     <= '1' when muldiv_alu_op = ALU_SUB  else '0';
     end if;
   end process;
 
@@ -972,8 +975,9 @@ begin
   );
 
   --------------------------------------------------------------------
-  -- Multiplication / division (ZMMUL, M) : 32 to 35 ALU operations in
-  -- S_EXECUTE, rs1 in alu_res_r and rs2 in rs2_r ; alu_res_r is the
+  -- Multiplication / division (ZMMUL, M) : 33 to 36 ALU operations in
+  -- S_EXECUTE (their controls are loaded one after the other in the ALU
+  -- control registers of the decoder), rs1 in alu_res_r and rs2 in rs2_r ; alu_res_r is the
   -- low word of the product (the quotient), it holds the result at the end
   -- (written back as an ALU result)
   --------------------------------------------------------------------
@@ -993,17 +997,22 @@ begin
       op_i           => dec_muldiv_op,
       lo_i           => alu_res_r,
       rs2_i          => rs2_r,
-      alu_op_o       => muldiv_alu_op,
+      alu_load_o     => muldiv_alu_load,
+      alu_inv_a_o    => muldiv_alu_inv_a,
+      alu_inv_b_o    => muldiv_alu_inv_b,
       alu_a_lo_o     => muldiv_alu_a_lo,
-      alu_src_a_o    => muldiv_src_a,
       alu_b_rs2_o    => muldiv_alu_b_rs2,
+      alu_src_a_o    => muldiv_src_a,
       alu_res_i      => alu_res,
+      alu_sum_0_i    => alu_sum_low(0),
       alu_slice_en_i => alu_slice_en,
       alu_done_i     => alu_done,
       alu_carry_i    => alu_carry,
       lo_keep_o      => muldiv_lo_keep,
       lo_we_o        => muldiv_lo_we,
       lo_o           => muldiv_lo,
+      q_we_o         => muldiv_q_we,
+      q_o            => muldiv_q,
       done_o         => muldiv_done
     );
   end generate gen_zmmul;
@@ -1011,13 +1020,17 @@ begin
   gen_zmmul_b : if not (ZMMUL or M)
   generate
     muldiv_run       <= '0';
-    muldiv_alu_op    <= ALU_ADD;
+    muldiv_alu_load  <= '0';
+    muldiv_alu_inv_a <= '0';
+    muldiv_alu_inv_b <= '0';
     muldiv_alu_a_lo  <= '0';
     muldiv_src_a     <= (others => '0');
     muldiv_alu_b_rs2 <= '0';
     muldiv_lo_keep   <= '0';
     muldiv_lo_we     <= '0';
     muldiv_lo        <= (others => '0');
+    muldiv_q_we      <= '0';
+    muldiv_q         <= '0';
     muldiv_done      <= '0';
   end generate gen_zmmul_b;
 
@@ -1081,6 +1094,12 @@ begin
               alu_res_r(ALU_WIDTH*i+ALU_WIDTH-1 downto ALU_WIDTH*i) <= alu_res;
             end if;
           end loop;
+        end if;
+        -- Step of a division : the bit of the quotient, known at the end of
+        -- the adder, goes straight to bit 0 (the other bits : muldiv_lo)
+        if M and muldiv_q_we = '1'
+        then
+          alu_res_r(0) <= muldiv_q;
         end if;
       end if;
     end if;

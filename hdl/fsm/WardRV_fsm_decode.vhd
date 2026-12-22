@@ -43,6 +43,9 @@
 -- 2026-12-21  1.12     mrosiere csr_access_in_o (the instruction that arrives
 --                               reads or writes a CSR : the FSM reads it in
 --                               S_CSR) replaces csr_addr_in_o, csr_read_in_o
+-- 2026-12-22  1.17     mrosiere alu_muldiv_i : the ALU control registers also
+--                               hold the operations of a multiplication /
+--                               division
 -- 2026-12-22  1.16     mrosiere CSR instruction : imm_o holds bits 31..12 of the
 --                               instruction (address of the CSR, zimm ; MRET :
 --                               the address of mepc) : csr_addr_o, imm_csr_o
@@ -109,6 +112,11 @@ entity WardRV_fsm_decode is
     alu_res_we_o             : out std_logic;       -- S_EXECUTE writes the result of the ALU in alu_res_r ('0' : CSRRW / CSRRWI, the new value of the CSR is the operand already there)
     alu_pc_seq_i             : in  std_logic;       -- The ALU controls become the ones of pc + 4 (the cycle before S_FETCH_DECODE)
     alu_branch_i             : in  std_logic;       -- The ALU controls become the ones of the target of a branch (end of its S_EXECUTE)
+    alu_muldiv_i             : in  std_logic := '0';      -- The ALU controls become the ones of the next operation of a multiplication / division (WardRV_fsm_muldiv)
+    alu_muldiv_inv_a_i       : in  std_logic := '0';      --   a sum, with the source A inverted (b - a)
+    alu_muldiv_inv_b_i       : in  std_logic := '0';      --   or the source B inverted (a - b)
+    alu_muldiv_a_lo_i        : in  std_logic := '0';      --   its source A : '1' alu_res_r (ALU_SRC_A_RS1), '0' ALU_SRC_A_MULDIV
+    alu_muldiv_b_rs2_i       : in  std_logic := '0';      --   its source B : '1' rs2, '0' the immediate (0)
     -- Multiplication (WardRV_fsm_muldiv)
     muldiv_o                 : out std_logic; -- MUL, MULH, MULHSU, MULHU, DIV, DIVU, REM, REMU
     muldiv_op_o              : out std_logic_vector(2 downto 0); -- funct3 : F3_MUL ...
@@ -680,27 +688,51 @@ begin
       -- operation of the instruction (S_EXECUTE), then the target of a
       -- branch, pc + immediate (S_BRANCH : loaded at the end of S_EXECUTE of
       -- every branch, taken or not : it does not wait for the comparison).
+      -- A multiplication / division : the operations of WardRV_fsm_muldiv,
+      -- each loaded at the end of the previous one.
       if load_i = '1' then
         alu_op_o                 <= alu_op_c;
         alu_src_a_sel_o          <= alu_src_a_sel_c;
         alu_src_b_sel_o          <= alu_src_b_sel_c;
         alu_inv_a_o              <= alu_inv_a_c;
-        if alu_op_c = ALU_SUB then
-          alu_inv_b_o            <= '1';
+      elsif alu_muldiv_i = '1' then
+        alu_op_o                 <= ALU_ADD;
+        if alu_muldiv_a_lo_i = '1' then
+          alu_src_a_sel_o        <= ALU_SRC_A_RS1;
         else
-          alu_inv_b_o            <= '0';
+          alu_src_a_sel_o        <= ALU_SRC_A_MULDIV;
         end if;
+        if alu_muldiv_b_rs2_i = '1' then
+          alu_src_b_sel_o        <= ALU_SRC_B_RS2;
+        else
+          alu_src_b_sel_o        <= ALU_SRC_B_IMM;
+        end if;
+        alu_inv_a_o              <= alu_muldiv_inv_a_i;
       elsif alu_branch_i = '1' then
         alu_op_o                 <= ALU_ADD;
         alu_src_a_sel_o          <= ALU_SRC_A_PC;
         alu_src_b_sel_o          <= ALU_SRC_B_IMM;
         alu_inv_a_o              <= '0';
-        alu_inv_b_o              <= '0';
       elsif alu_pc_seq_i = '1' then
         alu_op_o                 <= ALU_ADD;
         alu_src_a_sel_o          <= ALU_SRC_A_PC;
         alu_src_b_sel_o          <= ALU_SRC_B_IMM_4;
         alu_inv_a_o              <= '0';
+      end if;
+
+      -- Inversion of source B (a subtraction) : the same loads. The one of a
+      -- multiplication / division is tested first : after a step of a
+      -- division its value comes from the end of the adder (the sign of the
+      -- remainder), it crosses one multiplexer.
+      if alu_muldiv_i = '1' then
+        alu_inv_b_o              <= alu_muldiv_inv_b_i;
+      elsif load_i = '1' then
+        if alu_op_c = ALU_SUB then
+          alu_inv_b_o            <= '1';
+        else
+          alu_inv_b_o            <= '0';
+        end if;
+      elsif alu_branch_i = '1' or alu_pc_seq_i = '1' then
         alu_inv_b_o              <= '0';
       end if;
     end if;
