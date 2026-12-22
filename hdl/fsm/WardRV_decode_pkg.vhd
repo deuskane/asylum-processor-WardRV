@@ -30,8 +30,8 @@
 --                               compressed instruction (C : Zca)
 -- 2026-12-21  1.10     mrosiere Function reads_rs2 (the FSM reads rs2 when the
 --                               instruction arrives, or in S_RS2)
--- 2026-12-22  1.11     mrosiere ALU_SRC_B_ZERO (CSRRW / CSRRWI) ; ALU_SRC_B_CSR
---                               is ALU_SRC_B_RS2 (the CSR is read in rs2_r)
+-- 2026-12-22  1.11     mrosiere ALU_SRC_A_IMM_CSR removed (zimm is loaded in
+--                               alu_res_r, as rs1)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -45,18 +45,16 @@ package WardRV_decode_pkg is
   -- ALU Source A Selection
   --type alu_src_a_sel_t is (ALU_SRC_A_RS1, ALU_SRC_A_PC);
   subtype alu_src_a_sel_t is std_logic_vector(1 downto 0);
-  constant ALU_SRC_A_RS1     : std_logic_vector(1 downto 0):= "00";
+  constant ALU_SRC_A_RS1     : std_logic_vector(1 downto 0):= "00"; -- alu_res_r : rs1, or zimm of a CSR instruction (loaded in S_CSR)
   constant ALU_SRC_A_PC      : std_logic_vector(1 downto 0):= "01";
-  constant ALU_SRC_A_IMM_CSR : std_logic_vector(1 downto 0):= "10";
   constant ALU_SRC_A_MULDIV  : std_logic_vector(1 downto 0):= "11"; -- acc of WardRV_fsm_muldiv (selected by the FSM, not by the decoder)
 
   -- ALU Source B Selection
   subtype alu_src_b_sel_t is std_logic_vector(1 downto 0);
-  constant ALU_SRC_B_RS2     : std_logic_vector(1 downto 0) := "00"; -- rs2_r : rs2, or the value of the CSR
+  constant ALU_SRC_B_RS2     : std_logic_vector(1 downto 0) := "00";
   constant ALU_SRC_B_IMM     : std_logic_vector(1 downto 0) := "01"; -- Immediate of the instruction
   constant ALU_SRC_B_IMM_4   : std_logic_vector(1 downto 0) := "10";
-  constant ALU_SRC_B_ZERO    : std_logic_vector(1 downto 0) := "11"; -- 0 : the result is the source A (CSRRW / CSRRWI)
-  constant ALU_SRC_B_CSR     : std_logic_vector(1 downto 0) := ALU_SRC_B_RS2; -- Value of the CSR (read in rs2_r : S_CSR)
+  constant ALU_SRC_B_CSR     : std_logic_vector(1 downto 0) := "11"; -- Value of the CSR (read in rs2_r : S_CSR)
 
 
   -- PC Source Selection

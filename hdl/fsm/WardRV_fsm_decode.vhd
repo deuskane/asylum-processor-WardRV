@@ -46,8 +46,9 @@
 -- 2026-12-22  1.16     mrosiere CSR instruction : imm_o holds bits 31..12 of the
 --                               instruction (address of the CSR, zimm ; MRET :
 --                               the address of mepc) : csr_addr_o, imm_csr_o
---                               removed ; CSRRW / CSRRWI : source B 0
---                               (ALU_SRC_B_ZERO)
+--                               removed ; csr_imm_o (the operand is zimm),
+--                               alu_res_we_o (0 for CSRRW / CSRRWI : the new
+--                               value is the operand, no ALU operation)
 -- 2026-12-21  1.15     mrosiere alu_inv_a_o, alu_inv_b_o (was alu_sub_o) :
 --                               inversions of the sources of the ALU ; CSRRC /
 --                               CSRRCI : ALU_AND with the source A inverted
@@ -101,10 +102,11 @@ entity WardRV_fsm_decode is
     rs2_re_o                 : out std_logic;
     -- ALU Control       
     alu_op_o                 : out alu_op_t;
-    alu_src_a_sel_o          : out alu_src_a_sel_t; -- ALU_SRC_A_* : RS1, PC, IMM_CSR (zimm)
-    alu_src_b_sel_o          : out alu_src_b_sel_t; -- ALU_SRC_B_* : RS2 (or CSR), IMM (imm_o), IMM_4, ZERO
+    alu_src_a_sel_o          : out alu_src_a_sel_t; -- ALU_SRC_A_* : RS1 (alu_res_r), PC
+    alu_src_b_sel_o          : out alu_src_b_sel_t; -- ALU_SRC_B_* : RS2, IMM (imm_o), IMM_4, CSR
     alu_inv_a_o              : out std_logic;       -- Source A of the ALU inverted (CSRRC / CSRRCI : ALU_AND, bit clear)
     alu_inv_b_o              : out std_logic;       -- Source B of the ALU inverted (ALU_SUB)
+    alu_res_we_o             : out std_logic;       -- S_EXECUTE writes the result of the ALU in alu_res_r ('0' : CSRRW / CSRRWI, the new value of the CSR is the operand already there)
     alu_pc_seq_i             : in  std_logic;       -- The ALU controls become the ones of pc + 4 (the cycle before S_FETCH_DECODE)
     alu_branch_i             : in  std_logic;       -- The ALU controls become the ones of the target of a branch (end of its S_EXECUTE)
     -- Multiplication (WardRV_fsm_muldiv)
@@ -126,6 +128,7 @@ entity WardRV_fsm_decode is
     -- CSR Control
     csr_we_o                 : out std_logic;
     csr_re_o                 : out std_logic;
+    csr_imm_o                : out std_logic;   -- CSRRWI / CSRRSI / CSRRCI : the operand is zimm (loaded in alu_res_r in S_CSR), not rs1
     csr_access_in_o          : out std_logic;   -- The instruction that arrives reads or writes a CSR (CSR instruction, MRET : mepc) : not registered, the FSM goes to S_CSR
 
     -- Instruction Metadata (for logging/FSM)
@@ -171,6 +174,8 @@ architecture behavioural of WardRV_fsm_decode is
   signal alu_src_a_sel_c          : alu_src_a_sel_t;
   signal alu_src_b_sel_c          : alu_src_b_sel_t;
   signal alu_inv_a_c              : std_logic;
+  signal alu_res_we_c             : std_logic;
+  signal csr_imm_c                : std_logic;
   signal muldiv_c                 : std_logic;
   signal muldiv_op_c              : std_logic_vector(2 downto 0);
   signal mem_req_c                : std_logic;
@@ -234,7 +239,9 @@ begin
     alu_src_a_sel_c          <= ALU_SRC_A_RS1; 
     alu_src_b_sel_c          <= ALU_SRC_B_RS2;
     alu_inv_a_c              <= '0';
-    imm_c                    <= imm_i;  -- Not used by an R-type instruction
+    alu_res_we_c             <= '1';
+    csr_imm_c                <= '0';
+    imm_c                    <= (others => '0');
     mem_req_c                <= '0'; 
     mem_we_c                 <= '0';
     mem_be_c                 <= (others => '0');
@@ -510,9 +517,7 @@ begin
             when F3_CSRRW =>
               rd_we_c         <= '1';
               rd_src_c        <= RD_SRC_CSR;
-              alu_src_a_sel_c <= ALU_SRC_A_RS1;
-              alu_src_b_sel_c <= ALU_SRC_B_ZERO; -- The value of source A
-              alu_op_c        <= ALU_OR;
+              alu_res_we_c    <= '0';  -- The new value is rs1, already in alu_res_r
               csr_we_c        <= '1';
               csr_re_c        <= '0' when rd_addr = "00000" else '1';
               inst_type_c     <= I_CSRRW;
@@ -541,9 +546,8 @@ begin
             when F3_CSRRWI =>
               rd_we_c         <= '1';
               rd_src_c        <= RD_SRC_CSR;
-              alu_src_a_sel_c <= ALU_SRC_A_IMM_CSR;
-              alu_src_b_sel_c <= ALU_SRC_B_ZERO; -- The value of source A
-              alu_op_c        <= ALU_OR;
+              csr_imm_c       <= '1';
+              alu_res_we_c    <= '0';  -- The new value is zimm, already in alu_res_r
               csr_we_c        <= '1';
               csr_re_c        <= '0' when rd_addr = "00000" else '1';
               inst_type_c     <= I_CSRRWI;
@@ -551,7 +555,7 @@ begin
             when F3_CSRRSI =>
               rd_we_c         <= '1';
               rd_src_c        <= RD_SRC_CSR;
-              alu_src_a_sel_c <= ALU_SRC_A_IMM_CSR;
+              csr_imm_c       <= '1';
               alu_src_b_sel_c <= ALU_SRC_B_CSR;
               alu_op_c        <= ALU_OR;
               csr_we_c        <= '0' when rs1_addr = "00000" else '1';
@@ -561,7 +565,7 @@ begin
             when F3_CSRRCI =>
               rd_we_c         <= '1';
               rd_src_c        <= RD_SRC_CSR;
-              alu_src_a_sel_c <= ALU_SRC_A_IMM_CSR;
+              csr_imm_c       <= '1';
               alu_src_b_sel_c <= ALU_SRC_B_CSR;
               alu_op_c        <= ALU_AND; -- csr and not src_a : source A inverted
               alu_inv_a_c     <= '1';
@@ -609,6 +613,8 @@ begin
       alu_src_b_sel_o          <= (others => '0');
       alu_inv_a_o              <= '0';
       alu_inv_b_o              <= '0';
+      alu_res_we_o             <= '1';
+      csr_imm_o                <= '0';
       muldiv_o                 <= '0';
       muldiv_op_o              <= (others => '0');
       mem_req_o                <= '0';
@@ -658,6 +664,8 @@ begin
         pc_sel_o                 <= pc_sel_c;
         csr_we_o                 <= csr_we_c;
         csr_re_o                 <= csr_re_c;
+        csr_imm_o                <= csr_imm_c;
+        alu_res_we_o             <= alu_res_we_c;
         inst_is_mret_o           <= inst_is_mret_c;
         inst_is_ecall_o          <= inst_is_ecall_c;
         inst_is_ebreak_o         <= inst_is_ebreak_c;

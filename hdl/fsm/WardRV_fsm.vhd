@@ -189,10 +189,12 @@
 --                               is ALU_AND with the source A inverted
 -- 2026-12-22  1.41     mrosiere Area : the address of the CSR and zimm are in
 --                               the immediate register of the decoder (no
---                               register of their own) ; source B 0 for CSRRW /
---                               CSRRWI and a multiplication / division ; no
---                               register of the address of rs2 with two read
---                               ports
+--                               register of their own) ; zimm is loaded in
+--                               alu_res_r in S_CSR (the operand, as rs1 : no
+--                               leg in the source A multiplexer) ; CSRRW /
+--                               CSRRWI : no ALU operation, the new value is
+--                               the operand in alu_res_r ; no register of the
+--                               address of rs2 with two read ports
 -- 2026-12-22  1.42     mrosiere C, ALU_WIDTH = 32 : the address of the second
 --                               read of an instruction across two words is
 --                               pc + 4 of the ALU (no incrementer in
@@ -429,7 +431,9 @@ architecture behavioural of WardRV_fsm is
   signal dec_csr_we                 : std_logic;
   signal dec_csr_re                 : std_logic;
   signal csr_addr                   : std_logic_vector(11 downto 0); -- CSR units : read in S_CSR, write in S_WRITEBACK
-  signal csr_zimm                   : std_logic_vector(31 downto 0); -- CSRRWI / CSRRSI / CSRRCI : immediate (source A of the ALU)
+  signal csr_zimm                   : std_logic_vector(31 downto 0); -- CSRRWI / CSRRSI / CSRRCI : immediate (loaded in alu_res_r in S_CSR)
+  signal dec_csr_imm                : std_logic;                     -- The operand of the CSR instruction is zimm
+  signal dec_alu_res_we             : std_logic;                     -- S_EXECUTE writes the result of the ALU in alu_res_r
   signal dec_csr_access_in          : std_logic;                     -- The instruction that arrives reads or writes a CSR (S_CSR)
   signal csr_valid_r                : std_logic;                     -- The CSR of the instruction exists (read in S_CSR)
   signal dec_inst_type              : inst_type_t;
@@ -612,6 +616,7 @@ begin
     alu_src_b_sel_o          => dec_alu_src_b_sel,
     alu_inv_a_o              => dec_alu_inv_a,
     alu_inv_b_o              => dec_alu_inv_b,
+    alu_res_we_o             => dec_alu_res_we,
     alu_pc_seq_i             => dec_alu_pc_seq,
     alu_branch_i             => dec_alu_branch,
     muldiv_o                 => dec_muldiv,
@@ -628,6 +633,7 @@ begin
     pc_sel_o                 => dec_pc_sel,
     csr_we_o                 => dec_csr_we,
     csr_re_o                 => dec_csr_re,
+    csr_imm_o                => dec_csr_imm,
     csr_access_in_o          => dec_csr_access_in,
     inst_is_mret_o           => dec_inst_is_mret,
     inst_is_ecall_o          => dec_inst_is_ecall,
@@ -890,12 +896,12 @@ begin
       alu_inv_b     <= '0';
 
     -- A multiplication / division : WardRV_fsm_muldiv drives the ALU in
-    -- S_EXECUTE
+    -- S_EXECUTE (source B 0 : the immediate of an R-type instruction)
     elsif (ZMMUL or M) and state_is_execute = '1' and dec_muldiv = '1'
     then
       alu_op        <= muldiv_alu_op;
       alu_src_a_sel <= ALU_SRC_A_RS1 when muldiv_alu_a_lo  = '1' else ALU_SRC_A_MULDIV;
-      alu_src_b_sel <= ALU_SRC_B_RS2 when muldiv_alu_b_rs2 = '1' else ALU_SRC_B_ZERO;
+      alu_src_b_sel <= ALU_SRC_B_RS2 when muldiv_alu_b_rs2 = '1' else ALU_SRC_B_IMM;
       alu_inv_a     <= '1' when muldiv_alu_op = ALU_RSUB else '0';
       alu_inv_b     <= '1' when muldiv_alu_op = ALU_SUB  else '0';
     end if;
@@ -917,14 +923,12 @@ begin
   dec_alu_branch <= execute_last and dec_is_branch;
 
   alu_src_a <= pc_r          when alu_src_a_sel = ALU_SRC_A_PC    else 
-               csr_zimm      when alu_src_a_sel = ALU_SRC_A_IMM_CSR else
                muldiv_src_a  when (ZMMUL or M) and alu_src_a_sel = ALU_SRC_A_MULDIV else
-               alu_res_r;  --when alu_src_a_sel = ALU_SRC_A_RS1 : rs1, read in S_FETCH_DECODE
+               alu_res_r;  --when alu_src_a_sel = ALU_SRC_A_RS1 : rs1, read in S_FETCH_DECODE, or zimm of a CSR instruction, loaded in S_CSR
 
   alu_src_b <= dec_imm       when alu_src_b_sel = ALU_SRC_B_IMM   else
                C_IMM_4       when alu_src_b_sel = ALU_SRC_B_IMM_4 else -- pc + 4
-               x"00000000"   when alu_src_b_sel = ALU_SRC_B_ZERO  else -- The result is the source A
-               rs2_r;      --when alu_src_b_sel = ALU_SRC_B_RS2 (rs2, or the value of the CSR : ALU_SRC_B_CSR)
+               rs2_r;      --when alu_src_b_sel = ALU_SRC_B_RS2, or ALU_SRC_B_CSR (value of the CSR in rs2_r)
                
   --------------------------------------------------------------------
   -- ALU : multi-cycle with ALU_WIDTH < 32 (one slice per cycle) or a
@@ -1029,11 +1033,17 @@ begin
   -- they are selected apart (alu_res_r_other, attribute keep : the synthesis
   -- does not merge it with the logic around it), the result of the ALU,
   -- which arrives last, crosses one multiplexer.
+  -- A CSR instruction with an immediate (CSRRWI / CSRRSI / CSRRCI) : zimm
+  -- replaces rs1 in S_CSR (the operand of the instruction). CSRRW / CSRRWI :
+  -- the new value of the CSR is this operand, S_EXECUTE does not write the
+  -- result of the ALU (dec_alu_res_we).
   alu_res_r_other     <= rs_val     when state_is_fetch_decode = '1' else  -- rs1
                          dmem_rdata when state_is_memory       = '1' else  -- Data of a load
-                         muldiv_lo;                                        -- Multiplication / division
-  alu_res_r_other_sel <= state_is_fetch_decode or state_is_memory or (muldiv_run and muldiv_lo_we);
-  alu_res_r_we <= inst_ready or (state_is_execute and not (muldiv_run and muldiv_lo_keep)) or
+                         muldiv_lo  when (ZMMUL or M) and muldiv_run = '1' else  -- Multiplication / division
+                         csr_zimm;                                         -- zimm (S_CSR)
+  alu_res_r_other_sel <= state_is_fetch_decode or state_is_memory or state_is_csr or (muldiv_run and muldiv_lo_we);
+  alu_res_r_we <= inst_ready or (state_is_execute and dec_alu_res_we and not (muldiv_run and muldiv_lo_keep)) or
+                  (state_is_csr and dec_csr_imm) or
                   state_is_branch or -- Target of a taken branch
                   (state_is_memory and dmem_ready and not dec_dmem_we);
   -- rs2 of the instruction : read when it arrives (two read ports) or in
