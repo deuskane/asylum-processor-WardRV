@@ -127,6 +127,291 @@ jobs:
     with:
       name: sim_alu8_bench_dhrystone
 
+  sim_alu8_c:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c
+
+  sim_alu8_c_act3c_cadd_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_cadd_01
+
+  sim_alu8_c_act3c_caddi16sp_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_caddi16sp_01
+
+  sim_alu8_c_act3c_caddi4spn_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_caddi4spn_01
+
+  sim_alu8_c_act3c_caddi_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_caddi_01
+
+  sim_alu8_c_act3c_cand_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_cand_01
+
+  sim_alu8_c_act3c_candi_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_candi_01
+
+  sim_alu8_c_act3c_cbeqz_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_cbeqz_01
+
+  sim_alu8_c_act3c_cbnez_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_cbnez_01
+
+  sim_alu8_c_act3c_cj_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_cj_01
+
+  sim_alu8_c_act3c_cjal_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_cjal_01
+
+  sim_alu8_c_act3c_cjalr_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_cjalr_01
+
+  sim_alu8_c_act3c_cjr_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_cjr_01
+
+  sim_alu8_c_act3c_cli_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_cli_01
+
+  sim_alu8_c_act3c_clui_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_clui_01
+
+  sim_alu8_c_act3c_clw_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_clw_01
+
+  sim_alu8_c_act3c_clwsp_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_clwsp_01
+
+  sim_alu8_c_act3c_cmv_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_cmv_01
+
+  sim_alu8_c_act3c_cnop_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_cnop_01
+
+  sim_alu8_c_act3c_cor_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_cor_01
+
+  sim_alu8_c_act3c_cslli_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_cslli_01
+
+  sim_alu8_c_act3c_csrai_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_csrai_01
+
+  sim_alu8_c_act3c_csrli_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_csrli_01
+
+  sim_alu8_c_act3c_csub_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_csub_01
+
+  sim_alu8_c_act3c_csw_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_csw_01
+
+  sim_alu8_c_act3c_cswsp_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_cswsp_01
+
+  sim_alu8_c_act3c_cxor_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_cxor_01
+
+  sim_alu8_c_act3c_misalign1_cjalr_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_misalign1_cjalr_01
+
+  sim_alu8_c_act3c_misalign1_cjr_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act3c_misalign1_cjr_01
+
+  sim_alu8_c_act4_zca_cadd_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_cadd_00
+
+  sim_alu8_c_act4_zca_caddi16sp_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_caddi16sp_00
+
+  sim_alu8_c_act4_zca_caddi4spn_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_caddi4spn_00
+
+  sim_alu8_c_act4_zca_caddi_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_caddi_00
+
+  sim_alu8_c_act4_zca_cand_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_cand_00
+
+  sim_alu8_c_act4_zca_candi_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_candi_00
+
+  sim_alu8_c_act4_zca_cbeqz_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_cbeqz_00
+
+  sim_alu8_c_act4_zca_cbnez_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_cbnez_00
+
+  sim_alu8_c_act4_zca_cj_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_cj_00
+
+  sim_alu8_c_act4_zca_cjal_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_cjal_00
+
+  sim_alu8_c_act4_zca_cjalr_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_cjalr_00
+
+  sim_alu8_c_act4_zca_cjr_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_cjr_00
+
+  sim_alu8_c_act4_zca_cli_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_cli_00
+
+  sim_alu8_c_act4_zca_clui_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_clui_00
+
+  sim_alu8_c_act4_zca_clw_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_clw_00
+
+  sim_alu8_c_act4_zca_clwsp_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_clwsp_00
+
+  sim_alu8_c_act4_zca_cmv_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_cmv_00
+
+  sim_alu8_c_act4_zca_cnop_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_cnop_00
+
+  sim_alu8_c_act4_zca_cor_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_cor_00
+
+  sim_alu8_c_act4_zca_cslli_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_cslli_00
+
+  sim_alu8_c_act4_zca_csrai_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_csrai_00
+
+  sim_alu8_c_act4_zca_csrli_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_csrli_00
+
+  sim_alu8_c_act4_zca_csub_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_csub_00
+
+  sim_alu8_c_act4_zca_csw_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_csw_00
+
+  sim_alu8_c_act4_zca_cswsp_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_cswsp_00
+
+  sim_alu8_c_act4_zca_cxor_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_act4_zca_cxor_00
+
+  sim_alu8_c_bench_coremark:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_bench_coremark
+
+  sim_alu8_c_bench_dhrystone:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_c_bench_dhrystone
+
   sim_alu8_ecall:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
@@ -141,6 +426,11 @@ jobs:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
       name: sim_alu8_irq
+
+  sim_alu8_irq_mret:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_irq_mret
 
   sim_alu8_m:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
@@ -187,6 +477,46 @@ jobs:
     with:
       name: sim_alu8_m_act3m_remu_01
 
+  sim_alu8_m_act4_m_div_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_m_act4_m_div_00
+
+  sim_alu8_m_act4_m_divu_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_m_act4_m_divu_00
+
+  sim_alu8_m_act4_m_mul_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_m_act4_m_mul_00
+
+  sim_alu8_m_act4_m_mulh_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_m_act4_m_mulh_00
+
+  sim_alu8_m_act4_m_mulhsu_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_m_act4_m_mulhsu_00
+
+  sim_alu8_m_act4_m_mulhu_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_m_act4_m_mulhu_00
+
+  sim_alu8_m_act4_m_rem_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_m_act4_m_rem_00
+
+  sim_alu8_m_act4_m_remu_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_m_act4_m_remu_00
+
   sim_alu8_m_bench_coremark:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
@@ -197,6 +527,16 @@ jobs:
     with:
       name: sim_alu8_m_bench_dhrystone
 
+  sim_alu8_m_c_bench_coremark:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_m_c_bench_coremark
+
+  sim_alu8_m_c_bench_dhrystone:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_m_c_bench_dhrystone
+
   sim_alu8_misalign:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
@@ -206,6 +546,11 @@ jobs:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
       name: sim_alu8_mtip
+
+  sim_alu8_rf1_basic:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_rf1_basic
 
   sim_alu8_shift1_basic:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
@@ -237,6 +582,26 @@ jobs:
     with:
       name: sim_alu8_zmmul_act3m_mulhu_01
 
+  sim_alu8_zmmul_act4_zmmul_mul_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_zmmul_act4_zmmul_mul_00
+
+  sim_alu8_zmmul_act4_zmmul_mulh_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_zmmul_act4_zmmul_mulh_00
+
+  sim_alu8_zmmul_act4_zmmul_mulhsu_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_zmmul_act4_zmmul_mulhsu_00
+
+  sim_alu8_zmmul_act4_zmmul_mulhu_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_alu8_zmmul_act4_zmmul_mulhu_00
+
   sim_alu8_zmmul_bench_coremark:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
@@ -266,6 +631,321 @@ jobs:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
       name: sim_bridge_imem2sbi
+
+  sim_c:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c
+
+  sim_c_act3c_cadd_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_cadd_01
+
+  sim_c_act3c_caddi16sp_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_caddi16sp_01
+
+  sim_c_act3c_caddi4spn_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_caddi4spn_01
+
+  sim_c_act3c_caddi_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_caddi_01
+
+  sim_c_act3c_cand_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_cand_01
+
+  sim_c_act3c_candi_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_candi_01
+
+  sim_c_act3c_cbeqz_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_cbeqz_01
+
+  sim_c_act3c_cbnez_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_cbnez_01
+
+  sim_c_act3c_cj_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_cj_01
+
+  sim_c_act3c_cjal_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_cjal_01
+
+  sim_c_act3c_cjalr_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_cjalr_01
+
+  sim_c_act3c_cjr_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_cjr_01
+
+  sim_c_act3c_cli_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_cli_01
+
+  sim_c_act3c_clui_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_clui_01
+
+  sim_c_act3c_clw_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_clw_01
+
+  sim_c_act3c_clwsp_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_clwsp_01
+
+  sim_c_act3c_cmv_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_cmv_01
+
+  sim_c_act3c_cnop_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_cnop_01
+
+  sim_c_act3c_cor_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_cor_01
+
+  sim_c_act3c_cslli_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_cslli_01
+
+  sim_c_act3c_csrai_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_csrai_01
+
+  sim_c_act3c_csrli_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_csrli_01
+
+  sim_c_act3c_csub_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_csub_01
+
+  sim_c_act3c_csw_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_csw_01
+
+  sim_c_act3c_cswsp_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_cswsp_01
+
+  sim_c_act3c_cxor_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_cxor_01
+
+  sim_c_act3c_misalign1_cjalr_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_misalign1_cjalr_01
+
+  sim_c_act3c_misalign1_cjr_01:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act3c_misalign1_cjr_01
+
+  sim_c_act4_zca_cadd_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_cadd_00
+
+  sim_c_act4_zca_caddi16sp_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_caddi16sp_00
+
+  sim_c_act4_zca_caddi4spn_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_caddi4spn_00
+
+  sim_c_act4_zca_caddi_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_caddi_00
+
+  sim_c_act4_zca_cand_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_cand_00
+
+  sim_c_act4_zca_candi_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_candi_00
+
+  sim_c_act4_zca_cbeqz_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_cbeqz_00
+
+  sim_c_act4_zca_cbnez_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_cbnez_00
+
+  sim_c_act4_zca_cj_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_cj_00
+
+  sim_c_act4_zca_cjal_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_cjal_00
+
+  sim_c_act4_zca_cjalr_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_cjalr_00
+
+  sim_c_act4_zca_cjr_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_cjr_00
+
+  sim_c_act4_zca_cli_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_cli_00
+
+  sim_c_act4_zca_clui_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_clui_00
+
+  sim_c_act4_zca_clw_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_clw_00
+
+  sim_c_act4_zca_clwsp_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_clwsp_00
+
+  sim_c_act4_zca_cmv_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_cmv_00
+
+  sim_c_act4_zca_cnop_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_cnop_00
+
+  sim_c_act4_zca_cor_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_cor_00
+
+  sim_c_act4_zca_cslli_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_cslli_00
+
+  sim_c_act4_zca_csrai_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_csrai_00
+
+  sim_c_act4_zca_csrli_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_csrli_00
+
+  sim_c_act4_zca_csub_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_csub_00
+
+  sim_c_act4_zca_csw_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_csw_00
+
+  sim_c_act4_zca_cswsp_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_cswsp_00
+
+  sim_c_act4_zca_cxor_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zca_cxor_00
+
+  sim_c_act4_zicsr_csrrc_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zicsr_csrrc_00
+
+  sim_c_act4_zicsr_csrrci_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zicsr_csrrci_00
+
+  sim_c_act4_zicsr_csrrs_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zicsr_csrrs_00
+
+  sim_c_act4_zicsr_csrrsi_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zicsr_csrrsi_00
+
+  sim_c_act4_zicsr_csrrw_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zicsr_csrrw_00
+
+  sim_c_act4_zicsr_csrrwi_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_act4_zicsr_csrrwi_00
+
+  sim_c_bench_coremark:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_bench_coremark
+
+  sim_c_bench_dhrystone:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_c_bench_dhrystone
 
   sim_compliance_act3_add_01:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
@@ -1097,6 +1777,11 @@ jobs:
     with:
       name: sim_dbg_dm_dmcontrol
 
+  sim_dbg_dm_exception:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_dbg_dm_exception
+
   sim_dbg_dm_halt_resume:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
@@ -1167,6 +1852,11 @@ jobs:
     with:
       name: sim_dbg_openocd_alu8
 
+  sim_dbg_openocd_c:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_dbg_openocd_c
+
   sim_dbg_openocd_pb0_sba0_tr0:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
@@ -1222,6 +1912,11 @@ jobs:
     with:
       name: sim_dbg_system
 
+  sim_dbg_system_alu8_exception:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_dbg_system_alu8_exception
+
   sim_dbg_system_alu8_registers:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
@@ -1251,6 +1946,11 @@ jobs:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
       name: sim_dbg_system_exc_trigger
+
+  sim_dbg_system_exception:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_dbg_system_exception
 
   sim_dbg_system_halt_resume:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
@@ -1297,6 +1997,11 @@ jobs:
     with:
       name: sim_dbg_system_trigger_ge
 
+  sim_dbg_system_trigger_illegal:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_dbg_system_trigger_illegal
+
   sim_dbg_system_trigger_load:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
@@ -1336,6 +2041,11 @@ jobs:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
       name: sim_irq
+
+  sim_irq_mret:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_irq_mret
 
   sim_m:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
@@ -1382,6 +2092,46 @@ jobs:
     with:
       name: sim_m_act3m_remu_01
 
+  sim_m_act4_m_div_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_m_act4_m_div_00
+
+  sim_m_act4_m_divu_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_m_act4_m_divu_00
+
+  sim_m_act4_m_mul_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_m_act4_m_mul_00
+
+  sim_m_act4_m_mulh_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_m_act4_m_mulh_00
+
+  sim_m_act4_m_mulhsu_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_m_act4_m_mulhsu_00
+
+  sim_m_act4_m_mulhu_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_m_act4_m_mulhu_00
+
+  sim_m_act4_m_rem_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_m_act4_m_rem_00
+
+  sim_m_act4_m_remu_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_m_act4_m_remu_00
+
   sim_m_bench_coremark:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
@@ -1391,6 +2141,16 @@ jobs:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
       name: sim_m_bench_dhrystone
+
+  sim_m_c_bench_coremark:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_m_c_bench_coremark
+
+  sim_m_c_bench_dhrystone:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_m_c_bench_dhrystone
 
   sim_misalign:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
@@ -1411,6 +2171,41 @@ jobs:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
       name: sim_pkg_vote
+
+  sim_rf1_basic:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_rf1_basic
+
+  sim_rf1_bench_coremark:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_rf1_bench_coremark
+
+  sim_rf1_bench_dhrystone:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_rf1_bench_dhrystone
+
+  sim_rf1_c:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_rf1_c
+
+  sim_rf1_irq:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_rf1_irq
+
+  sim_rf1_m:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_rf1_m
+
+  sim_rf1_misalign:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_rf1_misalign
 
   sim_rv32e_basic:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
@@ -1487,6 +2282,26 @@ jobs:
     with:
       name: sim_zmmul_act3m_mulhu_01
 
+  sim_zmmul_act4_zmmul_mul_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_zmmul_act4_zmmul_mul_00
+
+  sim_zmmul_act4_zmmul_mulh_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_zmmul_act4_zmmul_mulh_00
+
+  sim_zmmul_act4_zmmul_mulhsu_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_zmmul_act4_zmmul_mulhsu_00
+
+  sim_zmmul_act4_zmmul_mulhu_00:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_zmmul_act4_zmmul_mulhu_00
+
   sim_zmmul_bench_coremark:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
@@ -1511,6 +2326,11 @@ jobs:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
       name: lint_ghdl_synth_byte_addr
+
+  lint_ghdl_synth_c:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: lint_ghdl_synth_c
 
   lint_ghdl_synth_debug:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
@@ -1572,6 +2392,11 @@ jobs:
     with:
       name: lint_ghdl_synth_picosoc
 
+  lint_ghdl_synth_rf1:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: lint_ghdl_synth_rf1
+
   lint_ghdl_synth_rv32e:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
@@ -1592,6 +2417,11 @@ jobs:
     with:
       name: syn_alu8
 
+  syn_alu8_c:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: syn_alu8_c
+
   syn_alu8_m:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
@@ -1601,6 +2431,11 @@ jobs:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
       name: syn_alu8_zmmul
+
+  syn_c:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: syn_c
 
   syn_debug:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
@@ -1627,6 +2462,11 @@ jobs:
     with:
       name: syn_nozicsr
 
+  syn_rf1:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: syn_rf1
+
   syn_rv32e:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
@@ -1642,6 +2482,11 @@ jobs:
     with:
       name: syn_rv32e_nozicsr_alu8
 
+  syn_rv32e_nozicsr_alu8_rf1:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: syn_rv32e_nozicsr_alu8_rf1
+
   syn_rv32e_nozicsr_shift1:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
@@ -1653,7 +2498,7 @@ jobs:
       name: syn_zmmul
 
   badges:
-    needs: [sim_alu8_act4_i_add_00, sim_alu8_act4_i_auipc_00, sim_alu8_act4_i_beq_00, sim_alu8_act4_i_bge_00, sim_alu8_act4_i_bltu_00, sim_alu8_act4_i_jal_00, sim_alu8_act4_i_jalr_00, sim_alu8_act4_i_lb_00, sim_alu8_act4_i_lbu_00, sim_alu8_act4_i_lh_00, sim_alu8_act4_i_lhu_00, sim_alu8_act4_i_lw_00, sim_alu8_act4_i_sb_00, sim_alu8_act4_i_sh_00, sim_alu8_act4_i_sll_00, sim_alu8_act4_i_slt_00, sim_alu8_act4_i_sltu_00, sim_alu8_act4_i_sra_00, sim_alu8_act4_i_srl_00, sim_alu8_act4_i_sub_00, sim_alu8_act4_i_sw_00, sim_alu8_basic, sim_alu8_bench_coremark, sim_alu8_bench_dhrystone, sim_alu8_ecall, sim_alu8_illegal, sim_alu8_irq, sim_alu8_m, sim_alu8_m_act3m_div_01, sim_alu8_m_act3m_divu_01, sim_alu8_m_act3m_mul_01, sim_alu8_m_act3m_mulh_01, sim_alu8_m_act3m_mulhsu_01, sim_alu8_m_act3m_mulhu_01, sim_alu8_m_act3m_rem_01, sim_alu8_m_act3m_remu_01, sim_alu8_m_bench_coremark, sim_alu8_m_bench_dhrystone, sim_alu8_misalign, sim_alu8_mtip, sim_alu8_shift1_basic, sim_alu8_zmmul, sim_alu8_zmmul_act3m_mul_01, sim_alu8_zmmul_act3m_mulh_01, sim_alu8_zmmul_act3m_mulhsu_01, sim_alu8_zmmul_act3m_mulhu_01, sim_alu8_zmmul_bench_coremark, sim_alu8_zmmul_bench_dhrystone, sim_basic, sim_bench_coremark, sim_bench_dhrystone, sim_bridge_imem2sbi, sim_compliance_act3_add_01, sim_compliance_act3_addi_01, sim_compliance_act3_and_01, sim_compliance_act3_andi_01, sim_compliance_act3_auipc_01, sim_compliance_act3_beq_01, sim_compliance_act3_bge_01, sim_compliance_act3_bgeu_01, sim_compliance_act3_blt_01, sim_compliance_act3_bltu_01, sim_compliance_act3_bne_01, sim_compliance_act3_fence_01, sim_compliance_act3_jal_01, sim_compliance_act3_jalr_01, sim_compliance_act3_lb_align_01, sim_compliance_act3_lbu_align_01, sim_compliance_act3_lh_align_01, sim_compliance_act3_lhu_align_01, sim_compliance_act3_lui_01, sim_compliance_act3_lw_align_01, sim_compliance_act3_misalign1_jalr_01, sim_compliance_act3_or_01, sim_compliance_act3_ori_01, sim_compliance_act3_sb_align_01, sim_compliance_act3_sh_align_01, sim_compliance_act3_sll_01, sim_compliance_act3_slli_01, sim_compliance_act3_slt_01, sim_compliance_act3_slti_01, sim_compliance_act3_sltiu_01, sim_compliance_act3_sltu_01, sim_compliance_act3_sra_01, sim_compliance_act3_srai_01, sim_compliance_act3_srl_01, sim_compliance_act3_srli_01, sim_compliance_act3_sub_01, sim_compliance_act3_sw_align_01, sim_compliance_act3_xor_01, sim_compliance_act3_xori_01, sim_compliance_act3e_add_01, sim_compliance_act3e_addi_01, sim_compliance_act3e_and_01, sim_compliance_act3e_andi_01, sim_compliance_act3e_auipc_01, sim_compliance_act3e_beq_01, sim_compliance_act3e_bge_01, sim_compliance_act3e_bgeu_01, sim_compliance_act3e_blt_01, sim_compliance_act3e_bltu_01, sim_compliance_act3e_bne_01, sim_compliance_act3e_jal_01, sim_compliance_act3e_jalr_01, sim_compliance_act3e_lb_align_01, sim_compliance_act3e_lbu_align_01, sim_compliance_act3e_lh_align_01, sim_compliance_act3e_lhu_align_01, sim_compliance_act3e_lui_01, sim_compliance_act3e_lw_align_01, sim_compliance_act3e_or_01, sim_compliance_act3e_ori_01, sim_compliance_act3e_sb_align_01, sim_compliance_act3e_sh_align_01, sim_compliance_act3e_sll_01, sim_compliance_act3e_slli_01, sim_compliance_act3e_slt_01, sim_compliance_act3e_slti_01, sim_compliance_act3e_sltiu_01, sim_compliance_act3e_sltu_01, sim_compliance_act3e_sra_01, sim_compliance_act3e_srai_01, sim_compliance_act3e_srl_01, sim_compliance_act3e_srli_01, sim_compliance_act3e_sub_01, sim_compliance_act3e_sw_align_01, sim_compliance_act3e_xor_01, sim_compliance_act3e_xori_01, sim_compliance_act4_i_add_00, sim_compliance_act4_i_addi_00, sim_compliance_act4_i_and_00, sim_compliance_act4_i_andi_00, sim_compliance_act4_i_auipc_00, sim_compliance_act4_i_beq_00, sim_compliance_act4_i_bge_00, sim_compliance_act4_i_bgeu_00, sim_compliance_act4_i_blt_00, sim_compliance_act4_i_bltu_00, sim_compliance_act4_i_bne_00, sim_compliance_act4_i_fence_00, sim_compliance_act4_i_jal_00, sim_compliance_act4_i_jalr_00, sim_compliance_act4_i_lb_00, sim_compliance_act4_i_lbu_00, sim_compliance_act4_i_lh_00, sim_compliance_act4_i_lhu_00, sim_compliance_act4_i_lui_00, sim_compliance_act4_i_lw_00, sim_compliance_act4_i_nop_00, sim_compliance_act4_i_or_00, sim_compliance_act4_i_ori_00, sim_compliance_act4_i_sb_00, sim_compliance_act4_i_sh_00, sim_compliance_act4_i_sll_00, sim_compliance_act4_i_slli_00, sim_compliance_act4_i_slt_00, sim_compliance_act4_i_slti_00, sim_compliance_act4_i_sltiu_00, sim_compliance_act4_i_sltu_00, sim_compliance_act4_i_sra_00, sim_compliance_act4_i_srai_00, sim_compliance_act4_i_srl_00, sim_compliance_act4_i_srli_00, sim_compliance_act4_i_sub_00, sim_compliance_act4_i_sw_00, sim_compliance_act4_i_xor_00, sim_compliance_act4_i_xori_00, sim_compliance_act4_zicsr_csrrc_00, sim_compliance_act4_zicsr_csrrci_00, sim_compliance_act4_zicsr_csrrs_00, sim_compliance_act4_zicsr_csrrsi_00, sim_compliance_act4_zicsr_csrrw_00, sim_compliance_act4_zicsr_csrrwi_00, sim_compliance_act4e_add_00, sim_compliance_act4e_addi_00, sim_compliance_act4e_and_00, sim_compliance_act4e_andi_00, sim_compliance_act4e_auipc_00, sim_compliance_act4e_beq_00, sim_compliance_act4e_bge_00, sim_compliance_act4e_bgeu_00, sim_compliance_act4e_blt_00, sim_compliance_act4e_bltu_00, sim_compliance_act4e_bne_00, sim_compliance_act4e_fence_00, sim_compliance_act4e_jal_00, sim_compliance_act4e_jalr_00, sim_compliance_act4e_lb_00, sim_compliance_act4e_lbu_00, sim_compliance_act4e_lh_00, sim_compliance_act4e_lhu_00, sim_compliance_act4e_lui_00, sim_compliance_act4e_lw_00, sim_compliance_act4e_nop_00, sim_compliance_act4e_or_00, sim_compliance_act4e_ori_00, sim_compliance_act4e_sb_00, sim_compliance_act4e_sh_00, sim_compliance_act4e_sll_00, sim_compliance_act4e_slli_00, sim_compliance_act4e_slt_00, sim_compliance_act4e_slti_00, sim_compliance_act4e_sltiu_00, sim_compliance_act4e_sltu_00, sim_compliance_act4e_sra_00, sim_compliance_act4e_srai_00, sim_compliance_act4e_srl_00, sim_compliance_act4e_srli_00, sim_compliance_act4e_sub_00, sim_compliance_act4e_sw_00, sim_compliance_act4e_xor_00, sim_compliance_act4e_xori_00, sim_dbg_dm, sim_dbg_dm_abstract, sim_dbg_dm_autoexec, sim_dbg_dm_byte, sim_dbg_dm_cmderr, sim_dbg_dm_dmcontrol, sim_dbg_dm_halt_resume, sim_dbg_dm_postincrement, sim_dbg_dm_progbuf0, sim_dbg_dm_reset, sim_dbg_dm_resethaltreq, sim_dbg_dm_rv32e, sim_dbg_dm_sba, sim_dbg_jtag, sim_dbg_jtag_busy, sim_dbg_jtag_dmi, sim_dbg_jtag_reset, sim_dbg_jtag_slow_dmi, sim_dbg_jtag_tap, sim_dbg_openocd_alu8, sim_dbg_openocd_pb0_sba0_tr0, sim_dbg_openocd_pb0_sba0_tr2, sim_dbg_openocd_pb0_sba1_tr0, sim_dbg_openocd_pb0_sba1_tr2, sim_dbg_openocd_pb16_sba1_tr8, sim_dbg_openocd_pb2_sba0_tr0, sim_dbg_openocd_pb2_sba0_tr2, sim_dbg_openocd_pb2_sba1_tr0, sim_dbg_openocd_pb2_sba1_tr2, sim_dbg_openocd_rv32e, sim_dbg_system, sim_dbg_system_alu8_registers, sim_dbg_system_alu8_step, sim_dbg_system_cmderr, sim_dbg_system_ebreak, sim_dbg_system_exc_ebreak, sim_dbg_system_exc_trigger, sim_dbg_system_halt_resume, sim_dbg_system_interrupt, sim_dbg_system_progbuf, sim_dbg_system_registers, sim_dbg_system_reset, sim_dbg_system_resethaltreq, sim_dbg_system_step, sim_dbg_system_trigger_execute, sim_dbg_system_trigger_ge, sim_dbg_system_trigger_load, sim_dbg_system_trigger_lt, sim_dbg_system_trigger_range_execute, sim_dbg_system_trigger_range_store, sim_dbg_system_trigger_store, sim_ecall, sim_illegal, sim_irq, sim_m, sim_m_act3m_div_01, sim_m_act3m_divu_01, sim_m_act3m_mul_01, sim_m_act3m_mulh_01, sim_m_act3m_mulhsu_01, sim_m_act3m_mulhu_01, sim_m_act3m_rem_01, sim_m_act3m_remu_01, sim_m_bench_coremark, sim_m_bench_dhrystone, sim_misalign, sim_mtip, sim_nozicsr_csr, sim_pkg_vote, sim_rv32e_basic, sim_rv32e_regfile, sim_rv32i_regfile, sim_shift1_act4_i_sll_00, sim_shift1_act4_i_slli_00, sim_shift1_act4_i_sra_00, sim_shift1_act4_i_srai_00, sim_shift1_act4_i_srl_00, sim_shift1_act4_i_srli_00, sim_shift1_basic, sim_zmmul, sim_zmmul_act3m_mul_01, sim_zmmul_act3m_mulh_01, sim_zmmul_act3m_mulhsu_01, sim_zmmul_act3m_mulhu_01, sim_zmmul_bench_coremark, sim_zmmul_bench_dhrystone, lint_ghdl, lint_ghdl_synth_alu8, lint_ghdl_synth_byte_addr, lint_ghdl_synth_debug, lint_ghdl_synth_debug_full, lint_ghdl_synth_debug_large, lint_ghdl_synth_debug_max, lint_ghdl_synth_debug_pb0, lint_ghdl_synth_debug_sba, lint_ghdl_synth_debug_trig2, lint_ghdl_synth_default, lint_ghdl_synth_ebreak_exception, lint_ghdl_synth_m, lint_ghdl_synth_nozicsr, lint_ghdl_synth_picosoc, lint_ghdl_synth_rv32e, lint_ghdl_synth_shift4, lint_ghdl_synth_zmmul, syn_alu8, syn_alu8_m, syn_alu8_zmmul, syn_debug, syn_debug_max, syn_default, syn_m, syn_nozicsr, syn_rv32e, syn_rv32e_nozicsr, syn_rv32e_nozicsr_alu8, syn_rv32e_nozicsr_shift1, syn_zmmul]
+    needs: [sim_alu8_act4_i_add_00, sim_alu8_act4_i_auipc_00, sim_alu8_act4_i_beq_00, sim_alu8_act4_i_bge_00, sim_alu8_act4_i_bltu_00, sim_alu8_act4_i_jal_00, sim_alu8_act4_i_jalr_00, sim_alu8_act4_i_lb_00, sim_alu8_act4_i_lbu_00, sim_alu8_act4_i_lh_00, sim_alu8_act4_i_lhu_00, sim_alu8_act4_i_lw_00, sim_alu8_act4_i_sb_00, sim_alu8_act4_i_sh_00, sim_alu8_act4_i_sll_00, sim_alu8_act4_i_slt_00, sim_alu8_act4_i_sltu_00, sim_alu8_act4_i_sra_00, sim_alu8_act4_i_srl_00, sim_alu8_act4_i_sub_00, sim_alu8_act4_i_sw_00, sim_alu8_basic, sim_alu8_bench_coremark, sim_alu8_bench_dhrystone, sim_alu8_c, sim_alu8_c_act3c_cadd_01, sim_alu8_c_act3c_caddi16sp_01, sim_alu8_c_act3c_caddi4spn_01, sim_alu8_c_act3c_caddi_01, sim_alu8_c_act3c_cand_01, sim_alu8_c_act3c_candi_01, sim_alu8_c_act3c_cbeqz_01, sim_alu8_c_act3c_cbnez_01, sim_alu8_c_act3c_cj_01, sim_alu8_c_act3c_cjal_01, sim_alu8_c_act3c_cjalr_01, sim_alu8_c_act3c_cjr_01, sim_alu8_c_act3c_cli_01, sim_alu8_c_act3c_clui_01, sim_alu8_c_act3c_clw_01, sim_alu8_c_act3c_clwsp_01, sim_alu8_c_act3c_cmv_01, sim_alu8_c_act3c_cnop_01, sim_alu8_c_act3c_cor_01, sim_alu8_c_act3c_cslli_01, sim_alu8_c_act3c_csrai_01, sim_alu8_c_act3c_csrli_01, sim_alu8_c_act3c_csub_01, sim_alu8_c_act3c_csw_01, sim_alu8_c_act3c_cswsp_01, sim_alu8_c_act3c_cxor_01, sim_alu8_c_act3c_misalign1_cjalr_01, sim_alu8_c_act3c_misalign1_cjr_01, sim_alu8_c_act4_zca_cadd_00, sim_alu8_c_act4_zca_caddi16sp_00, sim_alu8_c_act4_zca_caddi4spn_00, sim_alu8_c_act4_zca_caddi_00, sim_alu8_c_act4_zca_cand_00, sim_alu8_c_act4_zca_candi_00, sim_alu8_c_act4_zca_cbeqz_00, sim_alu8_c_act4_zca_cbnez_00, sim_alu8_c_act4_zca_cj_00, sim_alu8_c_act4_zca_cjal_00, sim_alu8_c_act4_zca_cjalr_00, sim_alu8_c_act4_zca_cjr_00, sim_alu8_c_act4_zca_cli_00, sim_alu8_c_act4_zca_clui_00, sim_alu8_c_act4_zca_clw_00, sim_alu8_c_act4_zca_clwsp_00, sim_alu8_c_act4_zca_cmv_00, sim_alu8_c_act4_zca_cnop_00, sim_alu8_c_act4_zca_cor_00, sim_alu8_c_act4_zca_cslli_00, sim_alu8_c_act4_zca_csrai_00, sim_alu8_c_act4_zca_csrli_00, sim_alu8_c_act4_zca_csub_00, sim_alu8_c_act4_zca_csw_00, sim_alu8_c_act4_zca_cswsp_00, sim_alu8_c_act4_zca_cxor_00, sim_alu8_c_bench_coremark, sim_alu8_c_bench_dhrystone, sim_alu8_ecall, sim_alu8_illegal, sim_alu8_irq, sim_alu8_irq_mret, sim_alu8_m, sim_alu8_m_act3m_div_01, sim_alu8_m_act3m_divu_01, sim_alu8_m_act3m_mul_01, sim_alu8_m_act3m_mulh_01, sim_alu8_m_act3m_mulhsu_01, sim_alu8_m_act3m_mulhu_01, sim_alu8_m_act3m_rem_01, sim_alu8_m_act3m_remu_01, sim_alu8_m_act4_m_div_00, sim_alu8_m_act4_m_divu_00, sim_alu8_m_act4_m_mul_00, sim_alu8_m_act4_m_mulh_00, sim_alu8_m_act4_m_mulhsu_00, sim_alu8_m_act4_m_mulhu_00, sim_alu8_m_act4_m_rem_00, sim_alu8_m_act4_m_remu_00, sim_alu8_m_bench_coremark, sim_alu8_m_bench_dhrystone, sim_alu8_m_c_bench_coremark, sim_alu8_m_c_bench_dhrystone, sim_alu8_misalign, sim_alu8_mtip, sim_alu8_rf1_basic, sim_alu8_shift1_basic, sim_alu8_zmmul, sim_alu8_zmmul_act3m_mul_01, sim_alu8_zmmul_act3m_mulh_01, sim_alu8_zmmul_act3m_mulhsu_01, sim_alu8_zmmul_act3m_mulhu_01, sim_alu8_zmmul_act4_zmmul_mul_00, sim_alu8_zmmul_act4_zmmul_mulh_00, sim_alu8_zmmul_act4_zmmul_mulhsu_00, sim_alu8_zmmul_act4_zmmul_mulhu_00, sim_alu8_zmmul_bench_coremark, sim_alu8_zmmul_bench_dhrystone, sim_basic, sim_bench_coremark, sim_bench_dhrystone, sim_bridge_imem2sbi, sim_c, sim_c_act3c_cadd_01, sim_c_act3c_caddi16sp_01, sim_c_act3c_caddi4spn_01, sim_c_act3c_caddi_01, sim_c_act3c_cand_01, sim_c_act3c_candi_01, sim_c_act3c_cbeqz_01, sim_c_act3c_cbnez_01, sim_c_act3c_cj_01, sim_c_act3c_cjal_01, sim_c_act3c_cjalr_01, sim_c_act3c_cjr_01, sim_c_act3c_cli_01, sim_c_act3c_clui_01, sim_c_act3c_clw_01, sim_c_act3c_clwsp_01, sim_c_act3c_cmv_01, sim_c_act3c_cnop_01, sim_c_act3c_cor_01, sim_c_act3c_cslli_01, sim_c_act3c_csrai_01, sim_c_act3c_csrli_01, sim_c_act3c_csub_01, sim_c_act3c_csw_01, sim_c_act3c_cswsp_01, sim_c_act3c_cxor_01, sim_c_act3c_misalign1_cjalr_01, sim_c_act3c_misalign1_cjr_01, sim_c_act4_zca_cadd_00, sim_c_act4_zca_caddi16sp_00, sim_c_act4_zca_caddi4spn_00, sim_c_act4_zca_caddi_00, sim_c_act4_zca_cand_00, sim_c_act4_zca_candi_00, sim_c_act4_zca_cbeqz_00, sim_c_act4_zca_cbnez_00, sim_c_act4_zca_cj_00, sim_c_act4_zca_cjal_00, sim_c_act4_zca_cjalr_00, sim_c_act4_zca_cjr_00, sim_c_act4_zca_cli_00, sim_c_act4_zca_clui_00, sim_c_act4_zca_clw_00, sim_c_act4_zca_clwsp_00, sim_c_act4_zca_cmv_00, sim_c_act4_zca_cnop_00, sim_c_act4_zca_cor_00, sim_c_act4_zca_cslli_00, sim_c_act4_zca_csrai_00, sim_c_act4_zca_csrli_00, sim_c_act4_zca_csub_00, sim_c_act4_zca_csw_00, sim_c_act4_zca_cswsp_00, sim_c_act4_zca_cxor_00, sim_c_act4_zicsr_csrrc_00, sim_c_act4_zicsr_csrrci_00, sim_c_act4_zicsr_csrrs_00, sim_c_act4_zicsr_csrrsi_00, sim_c_act4_zicsr_csrrw_00, sim_c_act4_zicsr_csrrwi_00, sim_c_bench_coremark, sim_c_bench_dhrystone, sim_compliance_act3_add_01, sim_compliance_act3_addi_01, sim_compliance_act3_and_01, sim_compliance_act3_andi_01, sim_compliance_act3_auipc_01, sim_compliance_act3_beq_01, sim_compliance_act3_bge_01, sim_compliance_act3_bgeu_01, sim_compliance_act3_blt_01, sim_compliance_act3_bltu_01, sim_compliance_act3_bne_01, sim_compliance_act3_fence_01, sim_compliance_act3_jal_01, sim_compliance_act3_jalr_01, sim_compliance_act3_lb_align_01, sim_compliance_act3_lbu_align_01, sim_compliance_act3_lh_align_01, sim_compliance_act3_lhu_align_01, sim_compliance_act3_lui_01, sim_compliance_act3_lw_align_01, sim_compliance_act3_misalign1_jalr_01, sim_compliance_act3_or_01, sim_compliance_act3_ori_01, sim_compliance_act3_sb_align_01, sim_compliance_act3_sh_align_01, sim_compliance_act3_sll_01, sim_compliance_act3_slli_01, sim_compliance_act3_slt_01, sim_compliance_act3_slti_01, sim_compliance_act3_sltiu_01, sim_compliance_act3_sltu_01, sim_compliance_act3_sra_01, sim_compliance_act3_srai_01, sim_compliance_act3_srl_01, sim_compliance_act3_srli_01, sim_compliance_act3_sub_01, sim_compliance_act3_sw_align_01, sim_compliance_act3_xor_01, sim_compliance_act3_xori_01, sim_compliance_act3e_add_01, sim_compliance_act3e_addi_01, sim_compliance_act3e_and_01, sim_compliance_act3e_andi_01, sim_compliance_act3e_auipc_01, sim_compliance_act3e_beq_01, sim_compliance_act3e_bge_01, sim_compliance_act3e_bgeu_01, sim_compliance_act3e_blt_01, sim_compliance_act3e_bltu_01, sim_compliance_act3e_bne_01, sim_compliance_act3e_jal_01, sim_compliance_act3e_jalr_01, sim_compliance_act3e_lb_align_01, sim_compliance_act3e_lbu_align_01, sim_compliance_act3e_lh_align_01, sim_compliance_act3e_lhu_align_01, sim_compliance_act3e_lui_01, sim_compliance_act3e_lw_align_01, sim_compliance_act3e_or_01, sim_compliance_act3e_ori_01, sim_compliance_act3e_sb_align_01, sim_compliance_act3e_sh_align_01, sim_compliance_act3e_sll_01, sim_compliance_act3e_slli_01, sim_compliance_act3e_slt_01, sim_compliance_act3e_slti_01, sim_compliance_act3e_sltiu_01, sim_compliance_act3e_sltu_01, sim_compliance_act3e_sra_01, sim_compliance_act3e_srai_01, sim_compliance_act3e_srl_01, sim_compliance_act3e_srli_01, sim_compliance_act3e_sub_01, sim_compliance_act3e_sw_align_01, sim_compliance_act3e_xor_01, sim_compliance_act3e_xori_01, sim_compliance_act4_i_add_00, sim_compliance_act4_i_addi_00, sim_compliance_act4_i_and_00, sim_compliance_act4_i_andi_00, sim_compliance_act4_i_auipc_00, sim_compliance_act4_i_beq_00, sim_compliance_act4_i_bge_00, sim_compliance_act4_i_bgeu_00, sim_compliance_act4_i_blt_00, sim_compliance_act4_i_bltu_00, sim_compliance_act4_i_bne_00, sim_compliance_act4_i_fence_00, sim_compliance_act4_i_jal_00, sim_compliance_act4_i_jalr_00, sim_compliance_act4_i_lb_00, sim_compliance_act4_i_lbu_00, sim_compliance_act4_i_lh_00, sim_compliance_act4_i_lhu_00, sim_compliance_act4_i_lui_00, sim_compliance_act4_i_lw_00, sim_compliance_act4_i_nop_00, sim_compliance_act4_i_or_00, sim_compliance_act4_i_ori_00, sim_compliance_act4_i_sb_00, sim_compliance_act4_i_sh_00, sim_compliance_act4_i_sll_00, sim_compliance_act4_i_slli_00, sim_compliance_act4_i_slt_00, sim_compliance_act4_i_slti_00, sim_compliance_act4_i_sltiu_00, sim_compliance_act4_i_sltu_00, sim_compliance_act4_i_sra_00, sim_compliance_act4_i_srai_00, sim_compliance_act4_i_srl_00, sim_compliance_act4_i_srli_00, sim_compliance_act4_i_sub_00, sim_compliance_act4_i_sw_00, sim_compliance_act4_i_xor_00, sim_compliance_act4_i_xori_00, sim_compliance_act4_zicsr_csrrc_00, sim_compliance_act4_zicsr_csrrci_00, sim_compliance_act4_zicsr_csrrs_00, sim_compliance_act4_zicsr_csrrsi_00, sim_compliance_act4_zicsr_csrrw_00, sim_compliance_act4_zicsr_csrrwi_00, sim_compliance_act4e_add_00, sim_compliance_act4e_addi_00, sim_compliance_act4e_and_00, sim_compliance_act4e_andi_00, sim_compliance_act4e_auipc_00, sim_compliance_act4e_beq_00, sim_compliance_act4e_bge_00, sim_compliance_act4e_bgeu_00, sim_compliance_act4e_blt_00, sim_compliance_act4e_bltu_00, sim_compliance_act4e_bne_00, sim_compliance_act4e_fence_00, sim_compliance_act4e_jal_00, sim_compliance_act4e_jalr_00, sim_compliance_act4e_lb_00, sim_compliance_act4e_lbu_00, sim_compliance_act4e_lh_00, sim_compliance_act4e_lhu_00, sim_compliance_act4e_lui_00, sim_compliance_act4e_lw_00, sim_compliance_act4e_nop_00, sim_compliance_act4e_or_00, sim_compliance_act4e_ori_00, sim_compliance_act4e_sb_00, sim_compliance_act4e_sh_00, sim_compliance_act4e_sll_00, sim_compliance_act4e_slli_00, sim_compliance_act4e_slt_00, sim_compliance_act4e_slti_00, sim_compliance_act4e_sltiu_00, sim_compliance_act4e_sltu_00, sim_compliance_act4e_sra_00, sim_compliance_act4e_srai_00, sim_compliance_act4e_srl_00, sim_compliance_act4e_srli_00, sim_compliance_act4e_sub_00, sim_compliance_act4e_sw_00, sim_compliance_act4e_xor_00, sim_compliance_act4e_xori_00, sim_dbg_dm, sim_dbg_dm_abstract, sim_dbg_dm_autoexec, sim_dbg_dm_byte, sim_dbg_dm_cmderr, sim_dbg_dm_dmcontrol, sim_dbg_dm_exception, sim_dbg_dm_halt_resume, sim_dbg_dm_postincrement, sim_dbg_dm_progbuf0, sim_dbg_dm_reset, sim_dbg_dm_resethaltreq, sim_dbg_dm_rv32e, sim_dbg_dm_sba, sim_dbg_jtag, sim_dbg_jtag_busy, sim_dbg_jtag_dmi, sim_dbg_jtag_reset, sim_dbg_jtag_slow_dmi, sim_dbg_jtag_tap, sim_dbg_openocd_alu8, sim_dbg_openocd_c, sim_dbg_openocd_pb0_sba0_tr0, sim_dbg_openocd_pb0_sba0_tr2, sim_dbg_openocd_pb0_sba1_tr0, sim_dbg_openocd_pb0_sba1_tr2, sim_dbg_openocd_pb16_sba1_tr8, sim_dbg_openocd_pb2_sba0_tr0, sim_dbg_openocd_pb2_sba0_tr2, sim_dbg_openocd_pb2_sba1_tr0, sim_dbg_openocd_pb2_sba1_tr2, sim_dbg_openocd_rv32e, sim_dbg_system, sim_dbg_system_alu8_exception, sim_dbg_system_alu8_registers, sim_dbg_system_alu8_step, sim_dbg_system_cmderr, sim_dbg_system_ebreak, sim_dbg_system_exc_ebreak, sim_dbg_system_exc_trigger, sim_dbg_system_exception, sim_dbg_system_halt_resume, sim_dbg_system_interrupt, sim_dbg_system_progbuf, sim_dbg_system_registers, sim_dbg_system_reset, sim_dbg_system_resethaltreq, sim_dbg_system_step, sim_dbg_system_trigger_execute, sim_dbg_system_trigger_ge, sim_dbg_system_trigger_illegal, sim_dbg_system_trigger_load, sim_dbg_system_trigger_lt, sim_dbg_system_trigger_range_execute, sim_dbg_system_trigger_range_store, sim_dbg_system_trigger_store, sim_ecall, sim_illegal, sim_irq, sim_irq_mret, sim_m, sim_m_act3m_div_01, sim_m_act3m_divu_01, sim_m_act3m_mul_01, sim_m_act3m_mulh_01, sim_m_act3m_mulhsu_01, sim_m_act3m_mulhu_01, sim_m_act3m_rem_01, sim_m_act3m_remu_01, sim_m_act4_m_div_00, sim_m_act4_m_divu_00, sim_m_act4_m_mul_00, sim_m_act4_m_mulh_00, sim_m_act4_m_mulhsu_00, sim_m_act4_m_mulhu_00, sim_m_act4_m_rem_00, sim_m_act4_m_remu_00, sim_m_bench_coremark, sim_m_bench_dhrystone, sim_m_c_bench_coremark, sim_m_c_bench_dhrystone, sim_misalign, sim_mtip, sim_nozicsr_csr, sim_pkg_vote, sim_rf1_basic, sim_rf1_bench_coremark, sim_rf1_bench_dhrystone, sim_rf1_c, sim_rf1_irq, sim_rf1_m, sim_rf1_misalign, sim_rv32e_basic, sim_rv32e_regfile, sim_rv32i_regfile, sim_shift1_act4_i_sll_00, sim_shift1_act4_i_slli_00, sim_shift1_act4_i_sra_00, sim_shift1_act4_i_srai_00, sim_shift1_act4_i_srl_00, sim_shift1_act4_i_srli_00, sim_shift1_basic, sim_zmmul, sim_zmmul_act3m_mul_01, sim_zmmul_act3m_mulh_01, sim_zmmul_act3m_mulhsu_01, sim_zmmul_act3m_mulhu_01, sim_zmmul_act4_zmmul_mul_00, sim_zmmul_act4_zmmul_mulh_00, sim_zmmul_act4_zmmul_mulhsu_00, sim_zmmul_act4_zmmul_mulhu_00, sim_zmmul_bench_coremark, sim_zmmul_bench_dhrystone, lint_ghdl, lint_ghdl_synth_alu8, lint_ghdl_synth_byte_addr, lint_ghdl_synth_c, lint_ghdl_synth_debug, lint_ghdl_synth_debug_full, lint_ghdl_synth_debug_large, lint_ghdl_synth_debug_max, lint_ghdl_synth_debug_pb0, lint_ghdl_synth_debug_sba, lint_ghdl_synth_debug_trig2, lint_ghdl_synth_default, lint_ghdl_synth_ebreak_exception, lint_ghdl_synth_m, lint_ghdl_synth_nozicsr, lint_ghdl_synth_picosoc, lint_ghdl_synth_rf1, lint_ghdl_synth_rv32e, lint_ghdl_synth_shift4, lint_ghdl_synth_zmmul, syn_alu8, syn_alu8_c, syn_alu8_m, syn_alu8_zmmul, syn_c, syn_debug, syn_debug_max, syn_default, syn_m, syn_nozicsr, syn_rf1, syn_rv32e, syn_rv32e_nozicsr, syn_rv32e_nozicsr_alu8, syn_rv32e_nozicsr_alu8_rf1, syn_rv32e_nozicsr_shift1, syn_zmmul]
     if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
