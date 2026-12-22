@@ -57,6 +57,9 @@
 --                               ALU_CLR removed : ALU_AND with inv_a_i (one
 --                               operation less in the result multiplexer) ;
 --                               generic RSUB removed
+-- 2026-12-22  1.16     mrosiere SHIFT_STEP = 1 : a pass is one multiplexer per
+--                               bit (shifted_1), without the bit reversals of
+--                               the shifter
 -- 2026-12-21  1.14     mrosiere cmp_signed_i : carry_o is the signed comparison
 --                               (most significant bits of the operands inverted
 --                               in front of the adder) ; sign_o removed
@@ -179,6 +182,7 @@ architecture behavioural of WardRV_fsm_alu is
   signal shift_in   : std_logic_vector(W-1 downto 0);       -- src_a, bit-reversed for SLL
   signal shift_word : std_logic_vector(L+W-1 downto 0);     -- link above src_a
   signal shifted    : std_logic_vector(L+W-1 downto 0);
+  signal shifted_1  : std_logic_vector(W-1 downto 0);       -- STEP = 1 : result of the pass (0 or 1 bit)
   signal res        : std_logic_vector(W-1 downto 0);
   signal res_other  : std_logic_vector(W-1 downto 0);       -- Result of the operations that are not a sum
   signal is_sum     : std_logic;                            -- '1' : the result is the sum
@@ -331,6 +335,14 @@ begin
   shift_word <= link_in & shift_in;
   shifted    <= std_logic_vector(shift_right(signed(shift_word), to_integer(unsigned(shamt))));
 
+  -- A pass of one bit (STEP = 1) needs no shifter : each bit of the result
+  -- is its bit (nothing left to shift), the bit below (SLL) or the bit above
+  -- (SRL / SRA), with link at the end of the slice : one multiplexer per bit,
+  -- without the two bit reversals
+  shifted_1  <= sh                         when shamt(0) = '0' else
+                sh(W-2 downto 0) & link(0) when op_i = ALU_SLL else
+                link(0) & sh(W-1 downto 1);
+
   -- To the next slice : the bits that leave this slice
   link_out   <= sh(W-1 downto W-STEP) when op_i = ALU_SLL else sh(STEP-1 downto 0);
 
@@ -342,10 +354,10 @@ begin
       when ALU_ADD |
            ALU_SUB  |
            ALU_RSUB   => null;  -- The sum : res
-      when ALU_SLL    => res_other    <= reverse_bits(shifted(W-1 downto 0));
+      when ALU_SLL    => res_other    <= shifted_1 when STEP = 1 else reverse_bits(shifted(W-1 downto 0));
       when ALU_XOR    => res_other    <= a xor b;
       when ALU_SRL |
-           ALU_SRA    => res_other    <= shifted(W-1 downto 0);
+           ALU_SRA    => res_other    <= shifted_1 when STEP = 1 else shifted(W-1 downto 0);
       when ALU_OR     => res_other    <= a or  b;
       when ALU_AND    => res_other    <= (a xor inv_a_i) and b;  -- With inv_a_i : bit clear (b and not a)
     end case;
