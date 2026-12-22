@@ -24,6 +24,9 @@
 --                               the byte lanes by the size (a byte on the four
 --                               lanes, a half-word on both halves), not shifted
 --                               by the address
+-- 2026-12-22  1.5      mrosiere Word access : the load data is the byte or the
+--                               half-word of the address (selected by its bits
+--                               1..0), not the word shifted
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
@@ -87,6 +90,8 @@ begin
   generate
     signal dmem_be_aligned    : std_logic_vector(3 downto 0);
     signal dmem_wdata_aligned : std_logic_vector(31 downto 0);
+    signal rdata_byte         : std_logic_vector(7 downto 0);  -- Byte of the address (lane 0 to 3)
+    signal rdata_byte_hi      : std_logic_vector(7 downto 0);  -- Upper byte of the half-word of the address (lane 1 or 3)
   begin
     -- Memory request valid signal (introduces a one-cycle delay for the bus handshake)
     process(clk_i, arst_b_i)
@@ -116,11 +121,15 @@ begin
 
     dmem_ready_o    <= dmem_tgt_i.ready;
 
-    -- Load Data Formatting : extract the correct portion of the 32b word and
-    -- apply sign/zero extension. Not registered : the FSM writes it in
-    -- alu_res_r with the ready (the address is no longer needed)
-    dmem_rdata_o <= extend(std_logic_vector(shift_right(unsigned(dmem_tgt_i.rdata), to_integer(unsigned(addr_i(1 downto 0))) * 8)),
-                           be_i, data_unsigned_i);
+    -- Load Data Formatting : extract the correct portion of the 32b word
+    -- (the byte of the address, the half-word of its half, or the word : an
+    -- aligned access) and apply sign/zero extension. Not registered : the
+    -- FSM writes it in alu_res_r with the ready (the address is no longer
+    -- needed)
+    rdata_byte    <= dmem_tgt_i.rdata(8*to_integer(unsigned(addr_i(1 downto 0)))+7 downto 8*to_integer(unsigned(addr_i(1 downto 0))));
+    rdata_byte_hi <= dmem_tgt_i.rdata(31 downto 24) when addr_i(1) = '1' else dmem_tgt_i.rdata(15 downto 8);
+    dmem_rdata_o  <= extend(dmem_tgt_i.rdata(31 downto 16) & rdata_byte_hi & rdata_byte,
+                            be_i, data_unsigned_i);
   end generate gen_word;
 
   --------------------------------------------------------------------
