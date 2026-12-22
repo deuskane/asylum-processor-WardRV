@@ -207,6 +207,11 @@
 --                               depend on the debug mode entry decided in the
 --                               cycle (no request then) ; address of the
 --                               triggers from the sum of the ALU
+-- 2026-12-22  1.45     mrosiere Load / store triggers evaluated in the first
+--                               cycle of S_MEMORY, on the address in alu_res_r
+--                               (was at the end of S_EXECUTE, behind the ALU) :
+--                               the request stays off the data bus (trig_kill),
+--                               the access is not made, no cycle more
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -372,7 +377,9 @@ architecture behavioural of WardRV_fsm is
   attribute keep                    : boolean;
   attribute keep of alu_res_r_other : signal is true;
   signal alu_addr                   : std_logic_vector(31 downto 0); -- Load / store address (ALU_ADD), in the last cycle of S_EXECUTE
-  signal trig_addr                  : std_logic_vector(31 downto 0); -- The same, from the sum of the ALU (triggers)
+  signal trig_mem_first_r           : std_logic; -- The previous cycle was the last one of S_EXECUTE
+  signal trig_kill                  : std_logic; -- A load / store trigger fires : the request stays off the data bus
+  signal trig_mem_first             : std_logic; -- First cycle of S_MEMORY : the load / store triggers are evaluated (address in alu_res_r)
   signal alu_sum                    : slice_t;                       -- The sum of the slice, before the result multiplexer of the ALU
   signal alu_sum_low                : std_logic_vector(1 downto 0);  -- Bits 1..0 of the sum (slice 0 with ALU_WIDTH = 32)
   signal addr_lo                    : std_logic_vector(1 downto 0);  -- Bits 1..0 of a load / store address, of a jump target
@@ -810,6 +817,21 @@ begin
   -- illegal instruction (LD, SD ...) makes no access : the triggers do not
   -- see it (trig_mem_req)
   trig_mem_req <= dec_dmem_req and not exc_illegal;
+
+  -- The load / store triggers are evaluated in the first cycle of S_MEMORY,
+  -- when the address is in alu_res_r (at the end of S_EXECUTE it is behind
+  -- the ALU). A trigger that fires keeps the request off the bus (dmem_kill)
+  -- and the FSM leaves S_MEMORY (debug mode entry, or breakpoint exception) :
+  -- the access is not made, as before.
+  process(clk_i, arst_b_i)
+  begin
+    if arst_b_i = '0' then
+      trig_mem_first_r <= '0';
+    elsif rising_edge(clk_i) then
+      trig_mem_first_r <= execute_last and trig_mem_req;
+    end if;
+  end process;
+  trig_mem_first <= state_is_memory and trig_mem_first_r when DEBUG_ENABLE and NB_TRIGGERS > 0 else '0';
   exc_code   <= MCAUSE_ILLEGAL(3 downto 0)          when exc_illegal          = '1' else
                 MCAUSE_ECALL_M(3 downto 0)          when exc_ecall            = '1' else
                 MCAUSE_INST_MISALIGNED(3 downto 0)  when exc_inst_misaligned  = '1' else
@@ -1122,9 +1144,6 @@ begin
   -- pc_seq_next_r, comparison of a branch or of SLT / SLTU : branch_taken_r).
 
   alu_addr     <= with_top(alu_res_r, alu_res);
-  -- Load / store address for the triggers : a sum, taken before the result
-  -- multiplexer of the ALU (not behind the shifter)
-  trig_addr    <= with_top(alu_res_r, alu_sum);
 
   --------------------------------------------------------------------
   -- Memory
@@ -1164,6 +1183,10 @@ begin
   dmem_valid <= (execute_last    and dec_dmem_req) or
                 (state_is_memory and not dmem_ready and not exc_r);
   dmem_kill  <= not state_is_memory or exc_r;
+  -- A load / store trigger fires (first cycle of S_MEMORY) : the request does
+  -- not go on the data bus (WardRV_fsm_debug_bus ; not on the way to the debug
+  -- memory : a trigger never fires in debug mode)
+  trig_kill  <= trig_mem_first and (dbg_exception or dbg_pc_we);
 
 
   --------------------------------------------------------------------
@@ -1189,6 +1212,7 @@ begin
     arst_b_i             => arst_b_i,
     state_is_reset_i     => state_is_reset,
     state_is_execute_i   => execute_last,
+    state_is_memory_i    => trig_mem_first,
     state_is_writeback_i => writeback_last,
     state_is_trap_i      => state_is_trap,
     pc_i                 => pc_r,
@@ -1196,9 +1220,9 @@ begin
     inst_is_ebreak_i     => dec_inst_is_ebreak,
     inst_is_dret_i       => dec_inst_is_dret,
     exc_i                => dbg_exc,
-    mem_req_i            => trig_mem_req,
+    mem_req_i            => trig_mem_first,
     mem_we_i             => dec_dmem_we,
-    mem_addr_i           => trig_addr,
+    mem_addr_i           => alu_res_r,
     irq_i                => trap_valid,
     csr_addr_i           => csr_addr,
     csr_we_i             => csr_we,
@@ -1223,6 +1247,7 @@ begin
     clk_i                => clk_i,
     arst_b_i             => arst_b_i,
     debug_mode_i         => dbg_debug_mode,
+    trig_kill_i          => trig_kill,
     core_imem_ini_i      => imem_ini,
     core_imem_tgt_o      => imem_tgt,
     core_dmem_ini_i      => dmem_ini,
@@ -1443,7 +1468,13 @@ begin
 
       -- An exception of S_EXECUTE (exc_r) : trap, no access (dmem_kill)
       when S_MEMORY =>
-        if exc_r = '1' then
+        -- A load / store trigger (first cycle) comes before the exception
+        -- of the instruction (a misaligned address)
+        if trig_mem_first = '1' and dbg_exception = '1' then
+          state_r_next <= S_TRAP;
+        elsif trig_mem_first = '1' and dbg_pc_we = '1' then
+          state_r_next <= S_DEBUG;
+        elsif exc_r = '1' then
           state_r_next <= S_TRAP;
         elsif dmem_ready = '1' then
           state_r_next <= S_WRITEBACK;
@@ -1505,7 +1536,7 @@ begin
     if rising_edge(clk_i) and arst_b_i = '1' then
       -- The debug unit changes the pc only at the end of these states (they
       -- test dbg_pc_we), and in S_DEBUG after an exception in debug mode
-      assert dbg_pc_we /= '1' or state_is_reset = '1' or execute_last = '1' or writeback_last = '1' or state_is_trap = '1' or state_r = S_DEBUG
+      assert dbg_pc_we /= '1' or state_is_reset = '1' or execute_last = '1' or writeback_last = '1' or state_is_trap = '1' or state_r = S_DEBUG or trig_mem_first = '1'
         report "WardRV_fsm : debug mode entry / exit (dbg_pc_we) in an unexpected state"
         severity failure;
     end if;

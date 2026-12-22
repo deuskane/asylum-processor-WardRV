@@ -26,7 +26,9 @@
 --    EBREAK_EXCEPTION (otherwise its m bit stays 0 : it never fires).
 --  * A trigger with dmode = 1 is writable in debug mode only. Triggers
 --    never fire in debug mode. The hit bits are not implemented (0).
--- hit_o is valid in the EXECUTE state (load / store address on mem_addr_i).
+-- hit_o is valid at the end of the EXECUTE state (execute trigger, pc_i) and
+-- in the first cycle of the MEMORY state (load / store trigger : mem_req_i,
+-- the address on mem_addr_i is a register).
 -------------------------------------------------------------------------------
 -- Copyright (c) 2026
 -------------------------------------------------------------------------------
@@ -58,7 +60,7 @@ entity WardRV_fsm_trigger is
    ;csr_we_i             : in  std_logic
    ;csr_wdata_i          : in  std_logic_vector(32-1 downto 0)
    ;csr_rdata_o          : out std_logic_vector(32-1 downto 0)
-    -- Instruction in EXECUTE
+    -- Instruction in EXECUTE (pc_i), its load / store in the first cycle of MEMORY (mem_*_i)
    ;pc_i                 : in  std_logic_vector(32-1 downto 0)
    ;mem_req_i            : in  std_logic
    ;mem_we_i             : in  std_logic

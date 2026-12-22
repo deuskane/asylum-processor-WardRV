@@ -463,7 +463,7 @@ The multiplications and divisions (`ZMMUL`, `M`) use the ALU: `WardRV_fsm_muldiv
 - Trap entry: `mepc` = pc of the next instruction (interrupt) or of the instruction (exception), `mcause`, `MPIE <= MIE`, `MIE <= 0`, `pc <= mtvec` (direct mode: `mtvec.MODE` reads 0).
 - The CSRs keep only their implemented bits; the other bits read 0 and ignore writes (WARL): `mstatus` = MIE, MPIE and MPP read-only 3 (machine mode only), `mie` = MEIE and MTIE, `mip` = MEIP and MTIP, `mcause` = Interrupt and the Exception Code (bits 4..0, WLRL: holds 0 to 31), `mtval` read-only 0 (no trap writes a non-zero value). For example `csrw mstatus, -1` reads back `0x00001888`.
 - MRET (applied once, in WRITEBACK): `MIE <= MPIE`, `MPIE <= 1`, `pc <= mepc` (`x0 + mepc` by the ALU in EXECUTE, then the jump target).
-- With `EBREAK_EXCEPTION`, `ebreak` (without `dcsr.ebreakm`) and a trigger of M-mode trap from EXECUTE: `mcause = 3`, `mepc` = address of the instruction.
+- With `EBREAK_EXCEPTION`, `ebreak` (without `dcsr.ebreakm`) and a trigger of M-mode trap from EXECUTE (a load / store trigger: from the first cycle of MEMORY, the access is not made): `mcause = 3`, `mepc` = address of the instruction.
 - Not implemented: software interrupt (`mip.MSIP`, for several harts), counters (`mcycle`, `minstret`: a read is an illegal instruction), access faults (no bus error). FENCE, WFI and EBREAK (without `EBREAK_EXCEPTION` nor `dcsr.ebreakm`) execute as NOPs. With `RV32E`, the instructions that name `x16` to `x31` are not illegal (see [Instruction Set](#instruction-set)).
 
 ### Debug unit
@@ -500,7 +500,7 @@ Debug mode entries of the core:
 
 | Entry | `dcsr.cause` | When | `dpc` |
 |-------|--------------|------|-------|
-| trigger with `dmode` = 1 | 2 | EXECUTE, the instruction is abandoned | pc |
+| trigger with `dmode` = 1 | 2 | EXECUTE (load / store trigger: first cycle of MEMORY, the access is not made), the instruction is abandoned | pc |
 | `ebreak` with `dcsr.ebreakm` | 1 | EXECUTE, the instruction is abandoned | pc |
 | `resethaltreq` / `haltreq` at reset | 5 / 3 | RESET, before the first instruction | `RESET_ADDR` |
 | `haltreq` | 3 | end of WRITEBACK, or TRAP when an interrupt is taken | next pc (`mtvec` in TRAP) |
@@ -508,7 +508,7 @@ Debug mode entries of the core:
 
 In debug mode interrupts are masked (also during a step when `dcsr.stepie` = 0), triggers do not fire, `ebreak` goes back to the ROM and `dret` leaves at `dpc`; an exception goes to the exception entry of the ROM (no trap, no write: `cmderr` 3, as the Debug Spec 4.1 asks), so a debugger sees that a CSR does not exist. `dcsr`, `dpc` and `dscratch0` exist in debug mode only (an illegal instruction out of it).
 
-Triggers (Sdtrig, type mcontrol6): match on the address of the instruction (execute) or of a load / store, timing before, M-mode. Priority (priv spec 3.1.15): an execute trigger comes before every exception of the instruction, a load / store trigger before a misaligned load / store; an illegal instruction of the LOAD / STORE opcodes (LD, SD ...) makes no access, so no load / store trigger fires on it (illegal instruction exception). The match is "equal"; with `TRIGGER_RANGE_ENABLE` also `>=` (2) and `<` (3) and `chain`: a chain fires only when all its triggers match, so two chained triggers `>= A` and `< B` stop on the range [A, B). `action` = `dmode`: a trigger of the debugger (`dmode` = 1, writable in debug mode only) enters debug mode, a trigger of M-mode software (`dmode` = 0) raises a breakpoint exception and can only fire with `EBREAK_EXCEPTION`. `tinfo` = `0x01000040`.
+Triggers (Sdtrig, type mcontrol6): match on the address of the instruction (execute) or of a load / store, timing before, M-mode. Priority (priv spec 3.1.15): an execute trigger comes before every exception of the instruction, a load / store trigger before a misaligned load / store (it is evaluated in the first cycle of MEMORY, on the registered address, and keeps the request off the data bus); an illegal instruction of the LOAD / STORE opcodes (LD, SD ...) makes no access, so no load / store trigger fires on it (illegal instruction exception). The match is "equal"; with `TRIGGER_RANGE_ENABLE` also `>=` (2) and `<` (3) and `chain`: a chain fires only when all its triggers match, so two chained triggers `>= A` and `< B` stop on the range [A, B). `action` = `dmode`: a trigger of the debugger (`dmode` = 1, writable in debug mode only) enters debug mode, a trigger of M-mode software (`dmode` = 0) raises a breakpoint exception and can only fire with `EBREAK_EXCEPTION`. `tinfo` = `0x01000040`.
 
 Debug Module: `data0..`, `dmcontrol`, `dmstatus`, `hartinfo`, `abstractcs`, `command`, `abstractauto`, `progbuf0..`, `sbcs` / `sbaddress0` / `sbdata0`, `haltsum0`. Access Register commands (`aarsize` 2) of the GPRs (`0x1000-0x101F`) and CSRs (`0x0000-0x0FFF`); `cmderr` 2 for another command type, `aarsize`, `aarpostincrement` without `AARPOSTINCREMENT_ENABLE` or `postexec` without program buffer, 3 for a register that does not exist, 4 if the core is not halted, 1 for an access during a command. The DTM sets a sticky busy status when the debugger scans again before the end of a request (cleared by `dmireset`); the DMI crosses from TCK to `clk` with a 4-phase handshake (`sync2dffrn`).
 
