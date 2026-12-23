@@ -6,9 +6,9 @@
 -- This module handles the Instruction Fetch (IF) stage.
 -- It manages the handshake with the instruction memory and latches the
 -- incoming instruction into an Instruction Register (inst_r, inst_o). The
--- register file reads rs1 when the instruction arrives : rs1_re_o / rs1_addr_o
--- come from the instruction memory (bypass of inst_r, written at the end of
--- this cycle).
+-- register file reads rs1 (and rs2 with two read ports) when the instruction
+-- arrives : rs1_re_o / rs1_addr_o, rs2_re_o / rs2_addr_o come from the
+-- instruction memory (bypass of inst_r, written at the end of this cycle).
 --
 -- C (compressed instructions, Zca) : the memory still gives words (aligned
 -- requests), an instruction starts on any halfword. A compressed instruction
@@ -40,6 +40,13 @@
 -- 2026-12-21  1.4      mrosiere Without C : ready and rs1 from the answer of the
 --                               memory alone, as 1.2 (imem_valid_i in them
 --                               closed a combinational loop with ALU_WIDTH = 8)
+-- 2026-12-21  1.5      mrosiere rs2_re_o, rs2_addr_o : rs2 of the instruction
+--                               that arrives (register file with two read ports)
+--                               inst_in_o : the instruction that arrives (the
+--                               decoder registers its decoding), compressed_in_o
+-- 2026-12-22  1.6      mrosiere C : word_next_i, the address of the second read
+--                               (from the FSM : pc + 4 of the ALU), no
+--                               incrementer
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
@@ -62,16 +69,21 @@ entity WardRV_fsm_fetch is
     imem_valid_i    : in  std_logic;                     -- Request (until the instruction is ready)
     addr_i          : in  std_logic_vector(31 downto 0); -- Address of the instruction (the next pc in the cycle before S_FETCH_DECODE, then the pc)
     fetch_i         : in  std_logic                     := '0';             -- C : S_FETCH_DECODE (the request goes on after the cycle before it)
-    pc_i            : in  std_logic_vector(31 downto 0) := (others => '0'); -- C : pc (in S_FETCH_DECODE, the same as addr_i) : address of the second read
+    pc_i            : in  std_logic_vector(31 downto 0) := (others => '0'); -- C : pc (in S_FETCH_DECODE, the same as addr_i)
+    word_next_i     : in  std_logic_vector(31 downto 2) := (others => '0'); -- C : the word after the one of the pc (in S_FETCH_DECODE) : address of the second read
     seq_req_i       : in  std_logic                     := '0';             -- C : the instruction requested follows the previous one (pc + 2, pc + 4), in the cycle before S_FETCH_DECODE
     seq_i           : in  std_logic                     := '0';             -- C : the same, in S_FETCH_DECODE (a register)
 
     -- Status to FSM
     imem_ready_o    : out std_logic;                     -- The instruction arrives
     inst_o          : out std_logic_vector(31 downto 0); -- The instruction (instruction register, 32 bits)
+    inst_in_o       : out std_logic_vector(31 downto 0); -- The instruction that arrives (with imem_ready_o, 32 bits)
     compressed_o    : out std_logic;                     -- C : the instruction is a compressed one (2 bytes)
+    compressed_in_o : out std_logic;                     -- C : the instruction that arrives is a compressed one (with imem_ready_o)
     rs1_re_o        : out std_logic;                     -- The instruction that arrives reads rs1
     rs1_addr_o      : out std_logic_vector(4 downto 0);  -- rs1 of the instruction that arrives
+    rs2_re_o        : out std_logic;                     -- The instruction that arrives reads rs2
+    rs2_addr_o      : out std_logic_vector(4 downto 0);  -- rs2 of the instruction that arrives
 
     -- Instruction Memory Interface (Bus)
     imem_ini_o      : out imem_ini_t;                    -- Request
@@ -99,12 +111,15 @@ begin
   end process;
 
   inst_o           <= inst_r;
+  inst_in_o        <= inst;
   imem_ready_o     <= ready;
 
   -- Bypass : rs1 of the instruction that arrives (written in inst_r at the
   -- end of the cycle)
   rs1_re_o         <= reads_rs1(inst, ZICSR) and ready;
   rs1_addr_o       <= inst(19 downto 15);
+  rs2_re_o         <= reads_rs2(inst) and ready;
+  rs2_addr_o       <= inst(24 downto 20);
 
   --------------------------------------------------------------------
   -- Without C : one read per instruction
@@ -123,6 +138,7 @@ begin
     inst_we          <= imem_valid_i and imem_tgt_i.ready;
     inst             <= imem_tgt_i.inst;
     compressed_o     <= '0';
+    compressed_in_o  <= '0';
   end generate gen_c_b;
 
   --------------------------------------------------------------------
@@ -163,7 +179,7 @@ begin
     -- Aligned requests. No request in the cycle of the answer (it ends the
     -- request : the next one starts after it), nor when the instruction is in
     -- half_r
-    imem_ini_o.addr  <= std_logic_vector(unsigned(pc_i(31 downto 2)) + 1) & "00" when second = '1' else
+    imem_ini_o.addr  <= word_next_i & "00" when second = '1' else
                         addr_i(31 downto 2) & "00";
     imem_ini_o.valid <= imem_valid_i and not imem_tgt_i.ready and (second or not hit_req);
 
@@ -203,7 +219,8 @@ begin
       end if;
     end process;
 
-    compressed_o <= compressed_r;
+    compressed_o    <= compressed_r;
+    compressed_in_o <= half_is_c and not second_r;
   end generate gen_c;
 
 end architecture behavioural;

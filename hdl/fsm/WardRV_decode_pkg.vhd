@@ -28,6 +28,10 @@
 --                               through the ALU)
 -- 2026-12-21  1.9      mrosiere Function expand_c : the 32-bit instruction of a
 --                               compressed instruction (C : Zca)
+-- 2026-12-21  1.10     mrosiere Function reads_rs2 (the FSM reads rs2 when the
+--                               instruction arrives, or in S_RS2)
+-- 2026-12-22  1.11     mrosiere ALU_SRC_A_IMM_CSR removed (zimm is loaded in
+--                               alu_res_r, as rs1)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -41,9 +45,8 @@ package WardRV_decode_pkg is
   -- ALU Source A Selection
   --type alu_src_a_sel_t is (ALU_SRC_A_RS1, ALU_SRC_A_PC);
   subtype alu_src_a_sel_t is std_logic_vector(1 downto 0);
-  constant ALU_SRC_A_RS1     : std_logic_vector(1 downto 0):= "00";
+  constant ALU_SRC_A_RS1     : std_logic_vector(1 downto 0):= "00"; -- alu_res_r : rs1, or zimm of a CSR instruction (loaded in S_CSR)
   constant ALU_SRC_A_PC      : std_logic_vector(1 downto 0):= "01";
-  constant ALU_SRC_A_IMM_CSR : std_logic_vector(1 downto 0):= "10";
   constant ALU_SRC_A_MULDIV  : std_logic_vector(1 downto 0):= "11"; -- acc of WardRV_fsm_muldiv (selected by the FSM, not by the decoder)
 
   -- ALU Source B Selection
@@ -51,21 +54,21 @@ package WardRV_decode_pkg is
   constant ALU_SRC_B_RS2     : std_logic_vector(1 downto 0) := "00";
   constant ALU_SRC_B_IMM     : std_logic_vector(1 downto 0) := "01"; -- Immediate of the instruction
   constant ALU_SRC_B_IMM_4   : std_logic_vector(1 downto 0) := "10";
-  constant ALU_SRC_B_CSR     : std_logic_vector(1 downto 0) := "11";
+  constant ALU_SRC_B_CSR     : std_logic_vector(1 downto 0) := "11"; -- Value of the CSR (read in rs2_r : S_CSR)
 
 
   -- PC Source Selection
   --type pc_sel_t is (PC_SEL_NEXT, PC_SEL_BRANCH, PC_SEL_JUMP);
   subtype  pc_sel_t is std_logic_vector(1 downto 0);
   constant PC_SEL_NEXT     : std_logic_vector(1 downto 0) := "00"; -- PC + 4
-  constant PC_SEL_BRANCH   : std_logic_vector(1 downto 0) := "10"; -- Branchements
+  constant PC_SEL_BRANCH   : std_logic_vector(1 downto 0) := "10"; -- Branch (target in alu_res_r when it is taken)
   constant PC_SEL_JUMP     : std_logic_vector(1 downto 0) := "11"; -- JAL, JALR, MRET (target in alu_res_r)
   
   -- RD Source Selection (for writeback)
   --type rd_src_t is (RD_SRC_ALU, RD_SRC_MEM, RD_SRC_PC_PLUS4);
   subtype  rd_src_t is std_logic_vector(1 downto 0);
-  constant RD_SRC_ALU      : std_logic_vector(1 downto 0) := "00"; -- ALU result
-  constant RD_SRC_MEM      : std_logic_vector(1 downto 0) := "01"; -- Load instructions
+  constant RD_SRC_ALU      : std_logic_vector(1 downto 0) := "00"; -- ALU result, data of a load (alu_res_r)
+  constant RD_SRC_CMP      : std_logic_vector(1 downto 0) := "01"; -- Result of the comparison (SLT, SLTU, SLTI, SLTIU)
   constant RD_SRC_PC_PLUS4 : std_logic_vector(1 downto 0) := "10"; -- JAL, JALR
   constant RD_SRC_CSR      : std_logic_vector(1 downto 0) := "11"; -- CSR instructions
 
@@ -74,6 +77,11 @@ package WardRV_decode_pkg is
   -- the others (LUI, AUIPC, JAL, CSR immediate forms ...) the bits 19..15 are
   -- not a register.
   function reads_rs1(inst : std_logic_vector(31 downto 0); zicsr : boolean) return std_logic;
+
+  -- '1' when the instruction reads rs2 : branches, stores, the arithmetic and
+  -- logic instructions between registers (multiplications and divisions
+  -- included). In the others the bits 24..20 are not a register.
+  function reads_rs2(inst : std_logic_vector(31 downto 0)) return std_logic;
 
   -- '1' when the instruction is not an encoding of RV32I, Zicsr, of the
   -- privileged instructions of WardRV (ECALL, EBREAK, MRET, WFI, DRET), with
@@ -110,6 +118,17 @@ package body WardRV_decode_pkg is
           return '1';
         end if;
         return '0';
+      when others =>
+        return '0';
+    end case;
+  end function;
+
+  function reads_rs2(inst : std_logic_vector(31 downto 0)) return std_logic is
+    constant opcode : bit_vector(6 downto 0) := to_bitvector(inst(6 downto 0));
+  begin
+    case opcode is
+      when OPC_BRANCH | OPC_STORE | OPC_OP =>
+        return '1';
       when others =>
         return '0';
     end case;

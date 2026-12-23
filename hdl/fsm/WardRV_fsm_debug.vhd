@@ -46,6 +46,11 @@
 --                               entry of the ROM in the next cycle (S_DEBUG ;
 --                               instead of a NOP)
 -- 2026-12-21  1.5      mrosiere Generic C : dpc(1) writable (IALIGN = 16)
+-- 2026-12-22  1.6      mrosiere pc_reenter_o : pc_we_o of S_DEBUG, a register
+--                               (select of the debug pc in the address of the
+--                               instruction request)
+-- 2026-12-22  1.7      mrosiere state_is_memory_i : the load / store triggers
+--                               fire in the first cycle of S_MEMORY
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -72,6 +77,7 @@ entity WardRV_fsm_debug is
     -- FSM state
    ;state_is_reset_i    : in  std_logic
    ;state_is_execute_i  : in  std_logic
+   ;state_is_memory_i   : in  std_logic                           -- First cycle of S_MEMORY : the load / store triggers (mem_*_i)
    ;state_is_writeback_i: in  std_logic
    ;state_is_trap_i     : in  std_logic
     -- Instruction
@@ -82,7 +88,7 @@ entity WardRV_fsm_debug is
    ;exc_i               : in  std_logic                           -- EXECUTE : exception in debug mode (the FSM goes to S_DEBUG)
    ;mem_req_i           : in  std_logic                           -- Load / store
    ;mem_we_i            : in  std_logic
-   ;mem_addr_i          : in  std_logic_vector(32-1 downto 0)     -- Address (EXECUTE)
+   ;mem_addr_i          : in  std_logic_vector(32-1 downto 0)     -- Address (first cycle of S_MEMORY : a register)
    ;irq_i               : in  std_logic                           -- Interrupt taken after WRITEBACK
     -- CSR
    ;csr_addr_i          : in  std_logic_vector(12-1 downto 0)
@@ -98,6 +104,7 @@ entity WardRV_fsm_debug is
    ;exception_o         : out std_logic                           -- EXECUTE : breakpoint exception
    ;trap_bkpt_o         : out std_logic                           -- TRAP : the trap is a breakpoint
    ;pc_we_o             : out std_logic                           -- pc <= pc_o
+   ;pc_reenter_o        : out std_logic                           -- pc_we_o of S_DEBUG (after an exception in debug mode) : a register
    ;pc_o                : out std_logic_vector(32-1 downto 0)
   );
 end entity WardRV_fsm_debug;
@@ -122,6 +129,7 @@ architecture rtl of WardRV_fsm_debug is
   signal   resethaltreq      : std_logic;
   signal   trig_hit          : std_logic;
   signal   trig_hit_debug    : std_logic;
+  signal   trig_time         : std_logic;                         -- A trigger can fire : end of S_EXECUTE (execute), first cycle of S_MEMORY (load / store)
 
   -- Debug mode entries and exits
   signal   trigger_enter     : std_logic;
@@ -179,7 +187,8 @@ begin  -- architecture rtl
   -- Debug mode entries (priority : the first one wins)
   -----------------------------------------------------------------------------
   -- Before the instruction (EXECUTE)
-  trigger_enter  <= state_is_execute_i and trig_hit and trig_hit_debug;
+  trig_time      <= state_is_execute_i or state_is_memory_i;
+  trigger_enter  <= trig_time and trig_hit and trig_hit_debug;
   ebreak_enter   <= state_is_execute_i and inst_is_ebreak_i and dcsr_ebreakm_r and not trig_hit and not debug_mode_r;
   -- Before the first instruction (RESET)
   reset_enter    <= state_is_reset_i   and (haltreq or resethaltreq);
@@ -211,6 +220,7 @@ begin  -- architecture rtl
   end process;
 
   pc_we_o        <= enter or ebreak_reenter or dret or exc_reenter_r;
+  pc_reenter_o   <= exc_reenter_r;
   pc_o           <= dpc_r                                                         when dret          = '1' else
                     std_logic_vector(unsigned(DBG_MEM_BASE) + DBG_ROM_EXCEPTION) when exc_reenter_r = '1' else
                     DBG_MEM_BASE;
@@ -218,9 +228,9 @@ begin  -- architecture rtl
   -----------------------------------------------------------------------------
   -- Breakpoint exception (EXECUTE), its cause is used in TRAP
   -----------------------------------------------------------------------------
-  exception      <= state_is_execute_i and not debug_mode_r and
-                    ((trig_hit and not trig_hit_debug) or
-                     (inst_is_ebreak_i and not dcsr_ebreakm_r and not trig_hit)) when EBREAK_EXCEPTION else
+  exception      <= not debug_mode_r and
+                    ((trig_time and trig_hit and not trig_hit_debug) or
+                     (state_is_execute_i and inst_is_ebreak_i and not dcsr_ebreakm_r and not trig_hit)) when EBREAK_EXCEPTION else
                     '0';
 
   process(clk_i, arst_b_i)
@@ -230,7 +240,7 @@ begin  -- architecture rtl
       trap_bkpt_r <= '0';
     elsif rising_edge(clk_i)
     then
-      if state_is_execute_i = '1'
+      if trig_time = '1'
       then
         trap_bkpt_r <= exception;
       end if;

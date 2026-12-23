@@ -26,6 +26,7 @@
 -- 2026-12-21  1.7      mrosiere Generic C ; counter of instructions : the
 --                               instructions retired (debug_o of the core)
 --                               instead of the fetch requests
+-- 2026-12-21  1.8      mrosiere Generic RF_READ_PORTS
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -57,6 +58,7 @@ entity tb_WardRV is
     C              : boolean := false; -- C (compressed instructions)
     ALU_WIDTH      : positive := 32;   -- Bits computed by the ALU per cycle
     SHIFT_STEP     : positive := 32;   -- Bits shifted per cycle
+    RF_READ_PORTS  : positive := 2;    -- Register file read ports (1 or 2)
     TEST_ENV       : string  := "ACT3" -- Options: "ACT3" (tohost + signature), "ACT3_RV32E" (the same, other address of tohost), "ACT4" (self-checking), "BENCH" (benchmarks : ACT4 console and PASS / FAIL, counters)
   );
 end tb_WardRV;
@@ -153,8 +155,9 @@ begin
       M          => M,
       C          => C,
       ALU_WIDTH  => ALU_WIDTH,
-      SHIFT_STEP => SHIFT_STEP,
-      VERBOSE    => true
+      SHIFT_STEP    => SHIFT_STEP,
+      RF_READ_PORTS => RF_READ_PORTS,
+      VERBOSE       => true
     )
     port map (
       clk_i      => clk_i,

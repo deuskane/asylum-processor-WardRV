@@ -14,6 +14,9 @@
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026-11-20  1.0      mrosiere Created (split of tb_WardRV_debug_pkg.vhd)
+-- 2026-12-21  1.1      mrosiere dpc on the store : halts one clock cycle apart
+--                               (a step of 13 cycles never reached the store
+--                               when a branch always goes through S_BRANCH)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -73,11 +76,14 @@ package body tb_WardRV_debug_halt_resume_pkg is
 
     -- dpc is the next instruction, not executed yet : the counter in memory
     -- is t0 - 1 when dpc is the store of the counter, t0 otherwise. Halts at
-    -- different times, until one of them stops before the store.
+    -- different times, until one of them stops before the store : each one a
+    -- clock cycle later than the previous one in the loop, whatever the
+    -- number of cycles of the loop (a step of several cycles can be a
+    -- multiple of it : every halt would then stop on the same instruction).
     log(ID_LOG_HDR, "dpc : next instruction (counter in memory)", C_TB_SCOPE);
     v_store := false;
-    for i in 1 to 16 loop
-      run_for    (jtag_if, 1 us + i * 130 ns, "halt " & integer'image(i));
+    for i in 1 to 48 loop
+      run_for    (jtag_if, 1 us + i * C_CLK_PERIOD, "halt " & integer'image(i));
       reg_read   (jtag_if, DPC, v_dpc);
       reg_read   (jtag_if, T0 , v_t0);
       mem_read   (jtag_if, C_COUNTER, v_mem);

@@ -8,9 +8,9 @@
 -- Description:
 -- Debug memory of the Debug Module (execution-based debug, Debug Spec 1.0
 -- chapter 3.7.1 and appendix A.2) : what the hart executes and accesses in
--- debug mode at 0xFFFF_F800 (map in WardRV_debug_pkg). Synchronous : one
--- wait state, the read data is registered and an access takes place in the
--- cycle of ready (the core reads rs1 from the instruction that arrives : a
+-- debug mode at 0xFFFF_F800 (map in WardRV_debug_pkg). Synchronous : two
+-- wait states, the address and the read data are registered and an access
+-- takes place in the cycle of ready (the core reads rs1 from the instruction that arrives : a
 -- combinational memory would close a loop through the ALU and the pc).
 --  * debug ROM (WardRV_dbg_rom_pkg, from esw/debug_rom/debug_rom.S)
 --  * GO / RESUME flags read by the ROM, HALTED / RESUMING strobes written
@@ -29,6 +29,11 @@
 -- 2026-12-19  1.2      mrosiere Synchronous : one wait state, read data
 -- 2026-12-20  1.3      mrosiere exception_o : write of EXCEPTION (exception
 --                               entry of the ROM)
+-- 2026-12-22  1.4      mrosiere Maximum frequency : address registered (addr_r),
+--                               two wait states (was one) : the address of the
+--                               hart does not cross the read multiplexer in the
+--                               cycle of the request ; write strobes from the
+--                               write flag alone (a valid data request)
 --                               registered
 -------------------------------------------------------------------------------
 
@@ -144,6 +149,8 @@ architecture rtl of WardRV_dbg_dm_mem is
   signal   abstract    : dbg_words_t(0 to DBG_ABSTRACT_SIZE-1);
   signal   rdata       : std_logic_vector(32-1 downto 0);
   signal   rdata_r     : std_logic_vector(32-1 downto 0);
+  signal   addr_r      : std_logic_vector(DBG_MEM_AWIDTH-1 downto 2);  -- Word of the access
+  signal   wait_r      : std_logic;                                    -- Second cycle of the access : addr_r is read
   signal   ready_r     : std_logic;
 
 begin  -- architecture rtl
@@ -151,8 +158,8 @@ begin  -- architecture rtl
   assert DBG_ROM_CONTENT'length <= WI_HALTED
     report "WardRV_dbg_dm_mem : the debug ROM overlaps HALTED" severity failure;
 
-  wi       <= to_integer(unsigned(dbg_mem_ini_i.addr(DBG_MEM_AWIDTH-1 downto 2)));
-  write    <= dbg_mem_ini_i.valid and dbg_mem_ini_i.we and ready_r;  -- In the cycle of ready
+  wi       <= to_integer(unsigned(addr_r));
+  write    <= dbg_mem_ini_i.we and ready_r;  -- In the cycle of ready (we : a valid data request, not the instruction request)
   abstract <= abstract_program(cmd_i);
 
   -----------------------------------------------------------------------------
@@ -186,17 +193,28 @@ begin  -- architecture rtl
     end if;
   end process;
 
-  -- One wait state : ready the cycle after the request (the request is held
-  -- until ready), with the data read at its address
+  -- Two wait states (the request is held until ready) : the address is
+  -- registered in the cycle of the request (addr_r), the data read at this
+  -- address in the next one (rdata_r), ready in the third one, with the
+  -- writes. The address of the hart (its next pc, or the result of its ALU)
+  -- and the read multiplexer are in two different cycles. Only in debug
+  -- mode : the hart reads this memory nowhere else.
   process(clk_i, arst_b_i)
   begin
     if arst_b_i = '0'
     then
+      addr_r  <= (others => '0');
+      wait_r  <= '0';
       ready_r <= '0';
       rdata_r <= (others => '0');
     elsif rising_edge(clk_i)
     then
-      ready_r <= dbg_mem_ini_i.valid and not ready_r;
+      if dbg_mem_ini_i.valid = '1' and wait_r = '0' and ready_r = '0'
+      then
+        addr_r <= dbg_mem_ini_i.addr(DBG_MEM_AWIDTH-1 downto 2);
+      end if;
+      wait_r  <= dbg_mem_ini_i.valid and not wait_r and not ready_r;
+      ready_r <= wait_r;
       rdata_r <= rdata;
     end if;
   end process;

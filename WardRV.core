@@ -101,7 +101,10 @@ CAPI=2:
 #                               expanded by the fetch unit, halfword buffer),
 #                               output debug_o (instruction retired) ; ACT3 C
 #                               suite, sim_c, benchmarks rv32ic / rv32imc,
-#                               sim_dbg_openocd_c
+#                               sim_dbg_openocd_c ; ACT4 M and C suites
+#                               Maximum frequency and area : every state computes
+#                               from registers (states S_PC_SEQ, S_RS2, S_CSR,
+#                               S_BRANCH), generic RF_READ_PORTS
 #-----------------------------------------------------------------------------
 
 name        : asylum:processor:WardRV:1.8.15
@@ -1331,6 +1334,182 @@ filesets:
     files:
       - esw/compliance_act4/benchs/Zicsr-csrrwi-00.hex : {file_type : user, copyto : act4/Zicsr-csrrwi-00.hex}
 
+  files_act4m_zmmul_mul_00:
+    files:
+      - esw/compliance_act4/benchs_m/Zmmul-mul-00.hex : {file_type : user, copyto : act4_m/Zmmul-mul-00.hex}
+
+  files_act4m_zmmul_mulh_00:
+    files:
+      - esw/compliance_act4/benchs_m/Zmmul-mulh-00.hex : {file_type : user, copyto : act4_m/Zmmul-mulh-00.hex}
+
+  files_act4m_zmmul_mulhsu_00:
+    files:
+      - esw/compliance_act4/benchs_m/Zmmul-mulhsu-00.hex : {file_type : user, copyto : act4_m/Zmmul-mulhsu-00.hex}
+
+  files_act4m_zmmul_mulhu_00:
+    files:
+      - esw/compliance_act4/benchs_m/Zmmul-mulhu-00.hex : {file_type : user, copyto : act4_m/Zmmul-mulhu-00.hex}
+
+  files_act4m_m_div_00:
+    files:
+      - esw/compliance_act4/benchs_m/M-div-00.hex : {file_type : user, copyto : act4_m/M-div-00.hex}
+
+  files_act4m_m_divu_00:
+    files:
+      - esw/compliance_act4/benchs_m/M-divu-00.hex : {file_type : user, copyto : act4_m/M-divu-00.hex}
+
+  files_act4m_m_mul_00:
+    files:
+      - esw/compliance_act4/benchs_m/M-mul-00.hex : {file_type : user, copyto : act4_m/M-mul-00.hex}
+
+  files_act4m_m_mulh_00:
+    files:
+      - esw/compliance_act4/benchs_m/M-mulh-00.hex : {file_type : user, copyto : act4_m/M-mulh-00.hex}
+
+  files_act4m_m_mulhsu_00:
+    files:
+      - esw/compliance_act4/benchs_m/M-mulhsu-00.hex : {file_type : user, copyto : act4_m/M-mulhsu-00.hex}
+
+  files_act4m_m_mulhu_00:
+    files:
+      - esw/compliance_act4/benchs_m/M-mulhu-00.hex : {file_type : user, copyto : act4_m/M-mulhu-00.hex}
+
+  files_act4m_m_rem_00:
+    files:
+      - esw/compliance_act4/benchs_m/M-rem-00.hex : {file_type : user, copyto : act4_m/M-rem-00.hex}
+
+  files_act4m_m_remu_00:
+    files:
+      - esw/compliance_act4/benchs_m/M-remu-00.hex : {file_type : user, copyto : act4_m/M-remu-00.hex}
+
+  files_act4c_zca_cadd_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.add-00.hex : {file_type : user, copyto : act4_c/Zca-c.add-00.hex}
+
+  files_act4c_zca_caddi_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.addi-00.hex : {file_type : user, copyto : act4_c/Zca-c.addi-00.hex}
+
+  files_act4c_zca_caddi16sp_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.addi16sp-00.hex : {file_type : user, copyto : act4_c/Zca-c.addi16sp-00.hex}
+
+  files_act4c_zca_caddi4spn_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.addi4spn-00.hex : {file_type : user, copyto : act4_c/Zca-c.addi4spn-00.hex}
+
+  files_act4c_zca_cand_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.and-00.hex : {file_type : user, copyto : act4_c/Zca-c.and-00.hex}
+
+  files_act4c_zca_candi_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.andi-00.hex : {file_type : user, copyto : act4_c/Zca-c.andi-00.hex}
+
+  files_act4c_zca_cbeqz_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.beqz-00.hex : {file_type : user, copyto : act4_c/Zca-c.beqz-00.hex}
+
+  files_act4c_zca_cbnez_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.bnez-00.hex : {file_type : user, copyto : act4_c/Zca-c.bnez-00.hex}
+
+  files_act4c_zca_cj_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.j-00.hex : {file_type : user, copyto : act4_c/Zca-c.j-00.hex}
+
+  files_act4c_zca_cjal_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.jal-00.hex : {file_type : user, copyto : act4_c/Zca-c.jal-00.hex}
+
+  files_act4c_zca_cjalr_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.jalr-00.hex : {file_type : user, copyto : act4_c/Zca-c.jalr-00.hex}
+
+  files_act4c_zca_cjr_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.jr-00.hex : {file_type : user, copyto : act4_c/Zca-c.jr-00.hex}
+
+  files_act4c_zca_cli_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.li-00.hex : {file_type : user, copyto : act4_c/Zca-c.li-00.hex}
+
+  files_act4c_zca_clui_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.lui-00.hex : {file_type : user, copyto : act4_c/Zca-c.lui-00.hex}
+
+  files_act4c_zca_clw_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.lw-00.hex : {file_type : user, copyto : act4_c/Zca-c.lw-00.hex}
+
+  files_act4c_zca_clwsp_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.lwsp-00.hex : {file_type : user, copyto : act4_c/Zca-c.lwsp-00.hex}
+
+  files_act4c_zca_cmv_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.mv-00.hex : {file_type : user, copyto : act4_c/Zca-c.mv-00.hex}
+
+  files_act4c_zca_cnop_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.nop-00.hex : {file_type : user, copyto : act4_c/Zca-c.nop-00.hex}
+
+  files_act4c_zca_cor_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.or-00.hex : {file_type : user, copyto : act4_c/Zca-c.or-00.hex}
+
+  files_act4c_zca_cslli_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.slli-00.hex : {file_type : user, copyto : act4_c/Zca-c.slli-00.hex}
+
+  files_act4c_zca_csrai_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.srai-00.hex : {file_type : user, copyto : act4_c/Zca-c.srai-00.hex}
+
+  files_act4c_zca_csrli_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.srli-00.hex : {file_type : user, copyto : act4_c/Zca-c.srli-00.hex}
+
+  files_act4c_zca_csub_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.sub-00.hex : {file_type : user, copyto : act4_c/Zca-c.sub-00.hex}
+
+  files_act4c_zca_csw_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.sw-00.hex : {file_type : user, copyto : act4_c/Zca-c.sw-00.hex}
+
+  files_act4c_zca_cswsp_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.swsp-00.hex : {file_type : user, copyto : act4_c/Zca-c.swsp-00.hex}
+
+  files_act4c_zca_cxor_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zca-c.xor-00.hex : {file_type : user, copyto : act4_c/Zca-c.xor-00.hex}
+
+  files_act4c_zicsr_csrrc_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zicsr-csrrc-00.hex : {file_type : user, copyto : act4_c/Zicsr-csrrc-00.hex}
+
+  files_act4c_zicsr_csrrci_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zicsr-csrrci-00.hex : {file_type : user, copyto : act4_c/Zicsr-csrrci-00.hex}
+
+  files_act4c_zicsr_csrrs_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zicsr-csrrs-00.hex : {file_type : user, copyto : act4_c/Zicsr-csrrs-00.hex}
+
+  files_act4c_zicsr_csrrsi_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zicsr-csrrsi-00.hex : {file_type : user, copyto : act4_c/Zicsr-csrrsi-00.hex}
+
+  files_act4c_zicsr_csrrw_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zicsr-csrrw-00.hex : {file_type : user, copyto : act4_c/Zicsr-csrrw-00.hex}
+
+  files_act4c_zicsr_csrrwi_00:
+    files:
+      - esw/compliance_act4/benchs_c/Zicsr-csrrwi-00.hex : {file_type : user, copyto : act4_c/Zicsr-csrrwi-00.hex}
+
 #=========================================
 targets:
 #=========================================
@@ -1484,6 +1663,14 @@ targets:
     description     : Synthesis check of WardRV_wrapper, ALU of 8 bits
     parameters      :
       - ALU_WIDTH=8
+
+  #---------------------------------------
+  lint_ghdl_synth_rf1 :
+  #---------------------------------------
+    << : *lint_ghdl_synth
+    description     : Synthesis check of WardRV_wrapper, register file with one read port
+    parameters      :
+      - RF_READ_PORTS=1
 
 
   #---------------------------------------
@@ -1669,11 +1856,30 @@ targets:
   syn_rv32e_nozicsr_alu8 :
   #---------------------------------------
     << : *syn
-    description     : Synthesis (sky130, ECP5) of WardRV_wrapper, RV32E core without Zicsr, ALU of 8 bits (smallest core)
+    description     : Synthesis (sky130, ECP5) of WardRV_wrapper, RV32E core without Zicsr, ALU of 8 bits
     parameters      :
       - RV32E=true
       - ZICSR=false
       - ALU_WIDTH=8
+
+  #---------------------------------------
+  syn_rf1 :
+  #---------------------------------------
+    << : *syn
+    description     : Synthesis (sky130, ECP5) of WardRV_wrapper, core with a register file of one read port
+    parameters      :
+      - RF_READ_PORTS=1
+
+  #---------------------------------------
+  syn_rv32e_nozicsr_alu8_rf1 :
+  #---------------------------------------
+    << : *syn
+    description     : Synthesis (sky130, ECP5) of WardRV_wrapper, RV32E core without Zicsr, ALU of 8 bits, register file of one read port (smallest core)
+    parameters      :
+      - RV32E=true
+      - ZICSR=false
+      - ALU_WIDTH=8
+      - RF_READ_PORTS=1
 
 
   #---------------------------------------
@@ -2182,6 +2388,53 @@ targets:
     description     : ALU_WIDTH 8 - C extension (esw/c)
     filesets_append : [files_sim, files_sim_c]
     parameters      : [FIRMWARE_FILE=c/c_fw.hex, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  # Register file with one read port (RF_READ_PORTS = 1) : rs2 read in S_RS2
+  sim_rf1_basic:
+    << : *sim
+    description     : RF_READ_PORTS 1 - Basic testcase
+    parameters      : [FIRMWARE_FILE=firmware.hex, RF_READ_PORTS=1, VERBOSE=false]
+
+  sim_rf1_irq:
+    << : *sim
+    description     : RF_READ_PORTS 1 - Interrupt (esw/irq)
+    filesets_append : [files_sim, files_sim_irq]
+    parameters      : [FIRMWARE_FILE=irq/irq_fw.hex, RF_READ_PORTS=1, VERBOSE=false]
+
+  sim_rf1_misalign:
+    << : *sim
+    description     : RF_READ_PORTS 1 - Misaligned addresses (esw/misalign)
+    filesets_append : [files_sim, files_sim_misalign]
+    parameters      : [FIRMWARE_FILE=misalign/misalign_fw.hex, RF_READ_PORTS=1, VERBOSE=false]
+
+  sim_rf1_m:
+    << : *sim
+    description     : RF_READ_PORTS 1 - M extension (esw/m)
+    filesets_append : [files_sim, files_sim_m]
+    parameters      : [FIRMWARE_FILE=m/m_fw.hex, M=true, RF_READ_PORTS=1, VERBOSE=false]
+
+  sim_rf1_c:
+    << : *sim
+    description     : RF_READ_PORTS 1 - C extension (esw/c)
+    filesets_append : [files_sim, files_sim_c]
+    parameters      : [FIRMWARE_FILE=c/c_fw.hex, C=true, RF_READ_PORTS=1, VERBOSE=false]
+
+  sim_alu8_rf1_basic:
+    << : *sim
+    description     : ALU_WIDTH 8, RF_READ_PORTS 1 - Basic testcase
+    parameters      : [FIRMWARE_FILE=firmware.hex, ALU_WIDTH=8, RF_READ_PORTS=1, VERBOSE=false]
+
+  sim_rf1_bench_coremark:
+    << : *sim
+    description     : RF_READ_PORTS 1 - Benchmark CoreMark, 1 iteration (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_coremark]
+    parameters      : [FIRMWARE_FILE=bench/coremark_fw.hex, TEST_ENV=BENCH, RF_READ_PORTS=1, VERBOSE=false]
+
+  sim_rf1_bench_dhrystone:
+    << : *sim
+    description     : RF_READ_PORTS 1 - Benchmark Dhrystone 2.1, 100 runs (esw/bench)
+    filesets_append : [files_sim, files_sim_bench_dhrystone]
+    parameters      : [FIRMWARE_FILE=bench/dhrystone_fw.hex, TEST_ENV=BENCH, RF_READ_PORTS=1, VERBOSE=false]
 
   #---------------------------------------
   # Misaligned addresses : mcause 0 / 4 / 6, mepc = the instruction
@@ -3974,6 +4227,503 @@ targets:
     description: ACT4 Zicsr-csrrwi-00 testcase
     parameters: [FIRMWARE_FILE=act4/Zicsr-csrrwi-00.hex, TEST_ENV=ACT4, VERBOSE=false]
 
+  #---------------------------------------
+  # Compliance Testcases : ACT4, M suite (tests of Zmmul on a core with
+  # ZMMUL, tests of M on a core with M) and C suite (core with C : tests
+  # of Zca, and of Zicsr built for a core with C)
+  #---------------------------------------
+  sim_zmmul_act4_zmmul_mul_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_zmmul_mul_00]
+    description: Zmmul - ACT4 Zmmul-mul-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/Zmmul-mul-00.hex, TEST_ENV=ACT4, ZMMUL=true, VERBOSE=false]
+
+  sim_alu8_zmmul_act4_zmmul_mul_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_zmmul_mul_00]
+    description: ALU_WIDTH 8 - Zmmul - ACT4 Zmmul-mul-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/Zmmul-mul-00.hex, TEST_ENV=ACT4, ZMMUL=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_zmmul_act4_zmmul_mulh_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_zmmul_mulh_00]
+    description: Zmmul - ACT4 Zmmul-mulh-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/Zmmul-mulh-00.hex, TEST_ENV=ACT4, ZMMUL=true, VERBOSE=false]
+
+  sim_alu8_zmmul_act4_zmmul_mulh_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_zmmul_mulh_00]
+    description: ALU_WIDTH 8 - Zmmul - ACT4 Zmmul-mulh-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/Zmmul-mulh-00.hex, TEST_ENV=ACT4, ZMMUL=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_zmmul_act4_zmmul_mulhsu_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_zmmul_mulhsu_00]
+    description: Zmmul - ACT4 Zmmul-mulhsu-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/Zmmul-mulhsu-00.hex, TEST_ENV=ACT4, ZMMUL=true, VERBOSE=false]
+
+  sim_alu8_zmmul_act4_zmmul_mulhsu_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_zmmul_mulhsu_00]
+    description: ALU_WIDTH 8 - Zmmul - ACT4 Zmmul-mulhsu-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/Zmmul-mulhsu-00.hex, TEST_ENV=ACT4, ZMMUL=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_zmmul_act4_zmmul_mulhu_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_zmmul_mulhu_00]
+    description: Zmmul - ACT4 Zmmul-mulhu-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/Zmmul-mulhu-00.hex, TEST_ENV=ACT4, ZMMUL=true, VERBOSE=false]
+
+  sim_alu8_zmmul_act4_zmmul_mulhu_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_zmmul_mulhu_00]
+    description: ALU_WIDTH 8 - Zmmul - ACT4 Zmmul-mulhu-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/Zmmul-mulhu-00.hex, TEST_ENV=ACT4, ZMMUL=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_m_act4_m_div_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_m_div_00]
+    description: M - ACT4 M-div-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/M-div-00.hex, TEST_ENV=ACT4, M=true, VERBOSE=false]
+
+  sim_alu8_m_act4_m_div_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_m_div_00]
+    description: ALU_WIDTH 8 - M - ACT4 M-div-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/M-div-00.hex, TEST_ENV=ACT4, M=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_m_act4_m_divu_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_m_divu_00]
+    description: M - ACT4 M-divu-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/M-divu-00.hex, TEST_ENV=ACT4, M=true, VERBOSE=false]
+
+  sim_alu8_m_act4_m_divu_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_m_divu_00]
+    description: ALU_WIDTH 8 - M - ACT4 M-divu-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/M-divu-00.hex, TEST_ENV=ACT4, M=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_m_act4_m_mul_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_m_mul_00]
+    description: M - ACT4 M-mul-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/M-mul-00.hex, TEST_ENV=ACT4, M=true, VERBOSE=false]
+
+  sim_alu8_m_act4_m_mul_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_m_mul_00]
+    description: ALU_WIDTH 8 - M - ACT4 M-mul-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/M-mul-00.hex, TEST_ENV=ACT4, M=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_m_act4_m_mulh_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_m_mulh_00]
+    description: M - ACT4 M-mulh-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/M-mulh-00.hex, TEST_ENV=ACT4, M=true, VERBOSE=false]
+
+  sim_alu8_m_act4_m_mulh_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_m_mulh_00]
+    description: ALU_WIDTH 8 - M - ACT4 M-mulh-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/M-mulh-00.hex, TEST_ENV=ACT4, M=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_m_act4_m_mulhsu_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_m_mulhsu_00]
+    description: M - ACT4 M-mulhsu-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/M-mulhsu-00.hex, TEST_ENV=ACT4, M=true, VERBOSE=false]
+
+  sim_alu8_m_act4_m_mulhsu_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_m_mulhsu_00]
+    description: ALU_WIDTH 8 - M - ACT4 M-mulhsu-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/M-mulhsu-00.hex, TEST_ENV=ACT4, M=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_m_act4_m_mulhu_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_m_mulhu_00]
+    description: M - ACT4 M-mulhu-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/M-mulhu-00.hex, TEST_ENV=ACT4, M=true, VERBOSE=false]
+
+  sim_alu8_m_act4_m_mulhu_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_m_mulhu_00]
+    description: ALU_WIDTH 8 - M - ACT4 M-mulhu-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/M-mulhu-00.hex, TEST_ENV=ACT4, M=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_m_act4_m_rem_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_m_rem_00]
+    description: M - ACT4 M-rem-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/M-rem-00.hex, TEST_ENV=ACT4, M=true, VERBOSE=false]
+
+  sim_alu8_m_act4_m_rem_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_m_rem_00]
+    description: ALU_WIDTH 8 - M - ACT4 M-rem-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/M-rem-00.hex, TEST_ENV=ACT4, M=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_m_act4_m_remu_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_m_remu_00]
+    description: M - ACT4 M-remu-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/M-remu-00.hex, TEST_ENV=ACT4, M=true, VERBOSE=false]
+
+  sim_alu8_m_act4_m_remu_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4m_m_remu_00]
+    description: ALU_WIDTH 8 - M - ACT4 M-remu-00 testcase
+    parameters: [FIRMWARE_FILE=act4_m/M-remu-00.hex, TEST_ENV=ACT4, M=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_cadd_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cadd_00]
+    description: C - ACT4 Zca-c.add-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.add-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_cadd_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cadd_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.add-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.add-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_caddi_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_caddi_00]
+    description: C - ACT4 Zca-c.addi-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.addi-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_caddi_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_caddi_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.addi-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.addi-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_caddi16sp_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_caddi16sp_00]
+    description: C - ACT4 Zca-c.addi16sp-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.addi16sp-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_caddi16sp_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_caddi16sp_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.addi16sp-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.addi16sp-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_caddi4spn_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_caddi4spn_00]
+    description: C - ACT4 Zca-c.addi4spn-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.addi4spn-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_caddi4spn_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_caddi4spn_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.addi4spn-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.addi4spn-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_cand_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cand_00]
+    description: C - ACT4 Zca-c.and-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.and-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_cand_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cand_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.and-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.and-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_candi_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_candi_00]
+    description: C - ACT4 Zca-c.andi-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.andi-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_candi_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_candi_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.andi-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.andi-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_cbeqz_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cbeqz_00]
+    description: C - ACT4 Zca-c.beqz-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.beqz-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_cbeqz_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cbeqz_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.beqz-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.beqz-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_cbnez_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cbnez_00]
+    description: C - ACT4 Zca-c.bnez-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.bnez-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_cbnez_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cbnez_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.bnez-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.bnez-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_cj_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cj_00]
+    description: C - ACT4 Zca-c.j-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.j-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_cj_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cj_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.j-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.j-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_cjal_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cjal_00]
+    description: C - ACT4 Zca-c.jal-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.jal-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_cjal_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cjal_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.jal-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.jal-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_cjalr_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cjalr_00]
+    description: C - ACT4 Zca-c.jalr-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.jalr-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_cjalr_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cjalr_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.jalr-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.jalr-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_cjr_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cjr_00]
+    description: C - ACT4 Zca-c.jr-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.jr-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_cjr_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cjr_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.jr-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.jr-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_cli_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cli_00]
+    description: C - ACT4 Zca-c.li-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.li-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_cli_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cli_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.li-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.li-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_clui_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_clui_00]
+    description: C - ACT4 Zca-c.lui-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.lui-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_clui_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_clui_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.lui-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.lui-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_clw_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_clw_00]
+    description: C - ACT4 Zca-c.lw-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.lw-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_clw_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_clw_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.lw-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.lw-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_clwsp_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_clwsp_00]
+    description: C - ACT4 Zca-c.lwsp-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.lwsp-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_clwsp_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_clwsp_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.lwsp-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.lwsp-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_cmv_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cmv_00]
+    description: C - ACT4 Zca-c.mv-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.mv-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_cmv_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cmv_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.mv-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.mv-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_cnop_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cnop_00]
+    description: C - ACT4 Zca-c.nop-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.nop-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_cnop_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cnop_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.nop-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.nop-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_cor_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cor_00]
+    description: C - ACT4 Zca-c.or-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.or-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_cor_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cor_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.or-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.or-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_cslli_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cslli_00]
+    description: C - ACT4 Zca-c.slli-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.slli-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_cslli_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cslli_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.slli-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.slli-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_csrai_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_csrai_00]
+    description: C - ACT4 Zca-c.srai-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.srai-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_csrai_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_csrai_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.srai-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.srai-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_csrli_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_csrli_00]
+    description: C - ACT4 Zca-c.srli-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.srli-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_csrli_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_csrli_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.srli-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.srli-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_csub_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_csub_00]
+    description: C - ACT4 Zca-c.sub-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.sub-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_csub_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_csub_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.sub-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.sub-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_csw_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_csw_00]
+    description: C - ACT4 Zca-c.sw-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.sw-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_csw_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_csw_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.sw-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.sw-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_cswsp_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cswsp_00]
+    description: C - ACT4 Zca-c.swsp-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.swsp-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_cswsp_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cswsp_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.swsp-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.swsp-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zca_cxor_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cxor_00]
+    description: C - ACT4 Zca-c.xor-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.xor-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_alu8_c_act4_zca_cxor_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zca_cxor_00]
+    description: ALU_WIDTH 8 - C - ACT4 Zca-c.xor-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zca-c.xor-00.hex, TEST_ENV=ACT4, C=true, ALU_WIDTH=8, VERBOSE=false]
+
+  sim_c_act4_zicsr_csrrc_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zicsr_csrrc_00]
+    description: C - ACT4 Zicsr-csrrc-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zicsr-csrrc-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_c_act4_zicsr_csrrci_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zicsr_csrrci_00]
+    description: C - ACT4 Zicsr-csrrci-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zicsr-csrrci-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_c_act4_zicsr_csrrs_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zicsr_csrrs_00]
+    description: C - ACT4 Zicsr-csrrs-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zicsr-csrrs-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_c_act4_zicsr_csrrsi_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zicsr_csrrsi_00]
+    description: C - ACT4 Zicsr-csrrsi-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zicsr-csrrsi-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_c_act4_zicsr_csrrw_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zicsr_csrrw_00]
+    description: C - ACT4 Zicsr-csrrw-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zicsr-csrrw-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
+  sim_c_act4_zicsr_csrrwi_00:
+    << : *sim
+    filesets_append : [files_sim, files_act4c_zicsr_csrrwi_00]
+    description: C - ACT4 Zicsr-csrrwi-00 testcase
+    parameters: [FIRMWARE_FILE=act4_c/Zicsr-csrrwi-00.hex, TEST_ENV=ACT4, C=true, VERBOSE=false]
+
 #=========================================
 scripts :
 #=========================================
@@ -4072,6 +4822,12 @@ parameters :
     description : Bits shifted per cycle (1, 2, 4, 8, 16 or 32 = one cycle), limited to ALU_WIDTH
     datatype    : int
     default     : 32
+    paramtype   : generic
+
+  RF_READ_PORTS :
+    description : Register file read ports (2 = rs1 and rs2 when the instruction arrives, 1 = rs2 in a cycle of its own)
+    datatype    : int
+    default     : 2
     paramtype   : generic
 
   ZICSR :

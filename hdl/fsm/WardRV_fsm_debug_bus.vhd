@@ -26,6 +26,11 @@
 -- 2026-12-19  1.1      mrosiere Instruction answer selected by the memory of
 --                               the request (imem_dbg_r) : no combinational
 --                               loop
+-- 2026-12-22  1.2      mrosiere Write flag of the debug memory : a valid data
+--                               request in its range (its write strobes do not
+--                               depend on the instruction request)
+-- 2026-12-22  1.3      mrosiere trig_kill_i : a load / store trigger keeps the
+--                               data request off the bus
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -43,6 +48,7 @@ entity WardRV_fsm_debug_bus is
     clk_i          : in  std_logic                       -- Clock
    ;arst_b_i       : in  std_logic                       -- Asynchronous reset, active low
    ;debug_mode_i   : in  std_logic
+   ;trig_kill_i    : in  std_logic := '0'               -- A load / store trigger fires : the data request stays off the bus
     -- Fetch and memory units of the core
    ;core_imem_ini_i: in  imem_ini_t
    ;core_imem_tgt_o: out imem_tgt_t
@@ -100,7 +106,7 @@ begin  -- architecture rtl
   core_imem_tgt_o.inst  <= dbg_mem_tgt_i.rdata when imem_dbg_r = '1' else imem_tgt_i.inst;
 
   -- Load / store
-  dmem_ini_o.valid      <= core_dmem_ini_i.valid and not dmem_dbg;
+  dmem_ini_o.valid      <= core_dmem_ini_i.valid and not dmem_dbg and not trig_kill_i;
   dmem_ini_o.addr       <= core_dmem_ini_i.addr;
   dmem_ini_o.wdata      <= core_dmem_ini_i.wdata;
   dmem_ini_o.we         <= core_dmem_ini_i.we;
@@ -111,7 +117,7 @@ begin  -- architecture rtl
   dbg_mem_ini_o.valid   <= (core_imem_ini_i.valid and imem_dbg) or (core_dmem_ini_i.valid and dmem_dbg);
   dbg_mem_ini_o.addr    <= core_dmem_ini_i.addr when core_dmem_ini_i.valid = '1' else core_imem_ini_i.addr;
   dbg_mem_ini_o.wdata   <= core_dmem_ini_i.wdata;
-  dbg_mem_ini_o.we      <= core_dmem_ini_i.we and core_dmem_ini_i.valid;  -- A fetch is a read
+  dbg_mem_ini_o.we      <= core_dmem_ini_i.we and core_dmem_ini_i.valid and dmem_dbg;  -- A fetch is a read
   dbg_mem_ini_o.be      <= core_dmem_ini_i.be;
 
 end architecture rtl;
