@@ -102,6 +102,9 @@ CAPI=2:
 #                               output debug_o (instruction retired) ; ACT3 C
 #                               suite, sim_c, benchmarks rv32ic / rv32imc,
 #                               sim_dbg_openocd_c ; ACT4 M and C suites
+#                               Maximum frequency and area : every state computes
+#                               from registers (states S_PC_SEQ, S_RS2, S_CSR,
+#                               S_BRANCH), generic RF_READ_PORTS
 #-----------------------------------------------------------------------------
 
 name        : asylum:processor:WardRV:1.8.15
