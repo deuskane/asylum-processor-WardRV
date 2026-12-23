@@ -4,7 +4,7 @@
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
-        <mxCell id="wrv-ov-1" value="generics: HARTID, RESET_ADDR, IADDR_WIDTH, IADDR_ALIGN_BITS, DEBUG_ENABLE, NB_TRIGGERS, EBREAK_EXCEPTION, RESETHALTREQ_ENABLE, TRIGGER_RANGE_ENABLE" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=center;" vertex="1" parent="1">
+        <mxCell id="wrv-ov-1" value="generics: HARTID, RESET_ADDR, RV32E, ZICSR, ZMMUL, M, C, ALU_WIDTH, SHIFT_STEP, RF_READ_PORTS, IADDR_WIDTH, IADDR_ALIGN_BITS, DEBUG_ENABLE, NB_TRIGGERS, EBREAK_EXCEPTION, RESETHALTREQ_ENABLE, TRIGGER_RANGE_ENABLE" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=center;" vertex="1" parent="1">
           <mxGeometry x="200" y="60" width="760" height="30" as="geometry"/>
         </mxCell>
         <mxCell id="wrv-ov-2" value="" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
@@ -19,7 +19,7 @@
         <mxCell id="wrv-ov-5" value="WardRV_fsm" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
           <mxGeometry x="220" y="140" width="90" height="20" as="geometry"/>
         </mxCell>
-        <mxCell id="wrv-ov-6" value="FSM&lt;br&gt;state_r (8 states)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+        <mxCell id="wrv-ov-6" value="FSM&lt;br&gt;state_r (11 states)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="240" y="180" width="130" height="50" as="geometry"/>
         </mxCell>
         <mxCell id="wrv-ov-7" value="sequences the shared ALU,&lt;br&gt;the registers and the buses" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=left;" vertex="1" parent="1">
@@ -40,7 +40,7 @@
         <mxCell id="wrv-ov-12" value="decode" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
           <mxGeometry x="240" y="380" width="60" height="20" as="geometry"/>
         </mxCell>
-        <mxCell id="wrv-ov-13" value="immediates, rd / rs1 / rs2,&lt;br&gt;control signals" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=center;" vertex="1" parent="1">
+        <mxCell id="wrv-ov-13" value="immediate, rd, control signals&lt;br&gt;(registers)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=center;" vertex="1" parent="1">
           <mxGeometry x="245" y="405" width="140" height="40" as="geometry"/>
         </mxCell>
         <mxCell id="wrv-ov-14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1">
@@ -55,7 +55,7 @@
         <mxCell id="wrv-ov-16" value="regfile" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
           <mxGeometry x="240" y="480" width="60" height="20" as="geometry"/>
         </mxCell>
-        <mxCell id="wrv-ov-17" value="32 x 32 bits&lt;br&gt;ram_2r1w, x0 = 0" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=center;" vertex="1" parent="1">
+        <mxCell id="wrv-ov-17" value="32 x 32 bits, x0 = 0&lt;br&gt;2 read ports (or 1)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=center;" vertex="1" parent="1">
           <mxGeometry x="245" y="505" width="140" height="40" as="geometry"/>
         </mxCell>
         <mxCell id="wrv-ov-18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1">
@@ -73,7 +73,7 @@
         <mxCell id="wrv-ov-21" value="" style="points=[];aspect=fixed;html=1;align=center;shadow=0;dashed=0;fillColor=#FF6A00;strokeColor=none;shape=mxgraph.alibaba_cloud.multi-cloud_finops;" vertex="1" parent="1">
           <mxGeometry x="485" y="410" width="50" height="35.7" as="geometry"/>
         </mxCell>
-        <mxCell id="wrv-ov-22" value="+ - &amp;lt;&amp;lt; &amp;gt;&amp;gt; &amp;lt; ^ | &amp;amp;&lt;br&gt;flags zero, carry, sign" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=center;" vertex="1" parent="1">
+        <mxCell id="wrv-ov-22" value="+ - &amp;lt;&amp;lt; &amp;gt;&amp;gt; &amp;lt; ^ | &amp;amp;&lt;br&gt;flags equal, carry" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=center;" vertex="1" parent="1">
           <mxGeometry x="445" y="450" width="130" height="35" as="geometry"/>
         </mxCell>
         <mxCell id="wrv-ov-23" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1">
@@ -100,7 +100,7 @@
         <mxCell id="wrv-ov-27" value="alu_res_r" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
           <mxGeometry x="610" y="380" width="90" height="26" as="geometry"/>
         </mxCell>
-        <mxCell id="wrv-ov-28" value="pc_seq_r" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+        <mxCell id="wrv-ov-28" value="pc_seq_next_r" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
           <mxGeometry x="610" y="416" width="90" height="26" as="geometry"/>
         </mxCell>
         <mxCell id="wrv-ov-29" value="branch_taken_r" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
@@ -154,11 +154,17 @@
         <mxCell id="wrv-ov-41" value="memory" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
           <mxGeometry x="610" y="520" width="60" height="20" as="geometry"/>
         </mxCell>
-        <mxCell id="wrv-ov-42" value="byte enables, store data&lt;br&gt;shift, load sign / zero ext." style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=center;" vertex="1" parent="1">
+        <mxCell id="wrv-ov-42" value="byte enables, store data on the&lt;br&gt;lanes, load sign / zero extension" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=center;" vertex="1" parent="1">
           <mxGeometry x="615" y="545" width="160" height="40" as="geometry"/>
         </mxCell>
-        <mxCell id="wrv-ov-43" value="dmem_rdata_r" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
-          <mxGeometry x="640" y="585" width="110" height="26" as="geometry"/>
+        <mxCell id="wrv-ov-43" value="rs2_r" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="610" y="488" width="90" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="wrv-ov-88" value="rs2, value of a CSR" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=left;" vertex="1" parent="1">
+          <mxGeometry x="705" y="488" width="100" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="wrv-ov-89" value="rs1, result, load data" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=left;" vertex="1" parent="1">
+          <mxGeometry x="705" y="380" width="100" height="26" as="geometry"/>
         </mxCell>
         <mxCell id="wrv-ov-44" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;dashed=1;" vertex="1" parent="1">
           <mxGeometry x="610" y="160" width="170" height="45" as="geometry"/>
@@ -333,118 +339,219 @@
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
-        <mxCell id="wrv-fsm-1" value="S_RESET" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
-          <mxGeometry x="60" y="300" width="150" height="50" as="geometry"/>
+        <mxCell id="wrv-fsm-1" value="One instruction : the request of the instruction goes out with the pc write (S_WRITEBACK, S_TRAP). S_FETCH_DECODE : the instruction arrives, it is decoded into registers, rs1 is read into alu_res_r, rs2 into rs2_r, the ALU computes pc + 4. S_EXECUTE : the ALU, from registers (value, address, jump target, comparison of a branch). S_BRANCH : target of the branch. S_MEMORY : load / store. S_WRITEBACK : rd, CSR, pc, from registers. 3 cycles at least (ALU_WIDTH = 32), 4 for a branch or a CSR instruction. Dashed : states of a generic (RF_READ_PORTS = 1, ALU_WIDTH = 8)." style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=left;" vertex="1" parent="1">
+          <mxGeometry x="60" y="20" width="1100" height="70" as="geometry"/>
         </mxCell>
-        <mxCell id="wrv-fsm-2" value="S_FETCH_DECODE" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
-          <mxGeometry x="300" y="300" width="220" height="50" as="geometry"/>
-        </mxCell>
-        <mxCell id="wrv-fsm-4" value="S_EXECUTE" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
-          <mxGeometry x="720" y="300" width="150" height="50" as="geometry"/>
-        </mxCell>
-        <mxCell id="wrv-fsm-6" value="S_MEMORY" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
-          <mxGeometry x="950" y="430" width="150" height="50" as="geometry"/>
-        </mxCell>
-        <mxCell id="wrv-fsm-7" value="S_WRITEBACK" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
-          <mxGeometry x="1180" y="300" width="150" height="50" as="geometry"/>
-        </mxCell>
-        <mxCell id="wrv-fsm-8" value="S_TRAP" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
-          <mxGeometry x="1180" y="560" width="150" height="50" as="geometry"/>
-        </mxCell>
-        <mxCell id="wrv-fsm-31" value="S_DEBUG" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
-          <mxGeometry x="335" y="130" width="150" height="50" as="geometry"/>
-        </mxCell>
-        <mxCell id="wrv-fsm-32" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-31" target="wrv-fsm-2">
-          <mxGeometry relative="1" as="geometry"/>
-        </mxCell>
-        <mxCell id="wrv-fsm-9" value="" style="ellipse;html=1;fillColor=#333333;strokeColor=#333333;" vertex="1" parent="1">
+        <mxCell id="wrv-fsm-2" value="" style="ellipse;html=1;fillColor=#333333;strokeColor=#333333;" vertex="1" parent="1">
           <mxGeometry x="-10" y="315" width="20" height="20" as="geometry"/>
         </mxCell>
-        <mxCell id="wrv-fsm-10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-9" target="wrv-fsm-1">
-          <mxGeometry relative="1" as="geometry"/>
-        </mxCell>
-        <mxCell id="wrv-fsm-11" value="reset" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=center;" vertex="1" parent="1">
+        <mxCell id="wrv-fsm-3" value="reset" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=center;" vertex="1" parent="1">
           <mxGeometry x="-30" y="291" width="60" height="20" as="geometry"/>
         </mxCell>
-        <mxCell id="wrv-fsm-12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-1" target="wrv-fsm-2">
-          <mxGeometry relative="1" as="geometry"/>
+        <mxCell id="wrv-fsm-4" value="S_RESET" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="60" y="300" width="150" height="50" as="geometry"/>
         </mxCell>
-        <mxCell id="wrv-fsm-13" value="instruction ready&lt;br&gt;(rs1 read)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-2" target="wrv-fsm-4">
-          <mxGeometry relative="1" as="geometry"/>
+        <mxCell id="wrv-fsm-5" value="S_FETCH_DECODE" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="290" y="300" width="220" height="50" as="geometry"/>
         </mxCell>
-        <mxCell id="wrv-fsm-15" value="branch, other instructions" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-4" target="wrv-fsm-7">
-          <mxGeometry relative="1" as="geometry"/>
+        <mxCell id="wrv-fsm-6" value="S_EXECUTE" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="900" y="300" width="150" height="50" as="geometry"/>
         </mxCell>
-        <mxCell id="wrv-fsm-18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-4" target="wrv-fsm-6">
+        <mxCell id="wrv-fsm-7" value="S_WRITEBACK" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="1440" y="300" width="150" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="wrv-fsm-8" value="S_RS2" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="630" y="400" width="150" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="wrv-fsm-9" value="S_CSR" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="630" y="490" width="150" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="wrv-fsm-10" value="S_PC_SEQ" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="630" y="580" width="150" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="wrv-fsm-11" value="S_BRANCH" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="1170" y="400" width="150" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="wrv-fsm-12" value="S_MEMORY" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="1170" y="490" width="150" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="wrv-fsm-13" value="S_TRAP" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="1170" y="640" width="150" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="wrv-fsm-14" value="S_DEBUG" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="630" y="130" width="150" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="wrv-fsm-15" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-2" target="wrv-fsm-4">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="wrv-fsm-16" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-4" target="wrv-fsm-5">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="wrv-fsm-17" value="instruction ready&lt;br&gt;(rs1 and rs2 read)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-5" target="wrv-fsm-6">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="wrv-fsm-18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-5" target="wrv-fsm-8">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="795" y="455"/>
+              <mxPoint x="455" y="425"/>
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="wrv-fsm-19" value="load / store" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;align=center;" vertex="1" parent="1">
-          <mxGeometry x="845" y="430" width="100" height="20" as="geometry"/>
-        </mxCell>
-        <mxCell id="wrv-fsm-20" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-6" target="wrv-fsm-7">
+        <mxCell id="wrv-fsm-19" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-5" target="wrv-fsm-9">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1255" y="455"/>
+              <mxPoint x="455" y="515"/>
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="wrv-fsm-21" value="dmem ready" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;align=center;" vertex="1" parent="1">
-          <mxGeometry x="1100" y="430" width="100" height="20" as="geometry"/>
-        </mxCell>
-        <mxCell id="wrv-fsm-22" value="interrupt pending&lt;br&gt;(trap_valid)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-7" target="wrv-fsm-8">
+        <mxCell id="wrv-fsm-20" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-5" target="wrv-fsm-10">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1400" y="325"/>
-              <mxPoint x="1400" y="585"/>
+              <mxPoint x="455" y="605"/>
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="wrv-fsm-23" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-7" target="wrv-fsm-2">
+        <mxCell id="wrv-fsm-21" value="one read port :&lt;br&gt;the instruction reads rs2" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=11;fontColor=#333333;align=center;" vertex="1" parent="1">
+          <mxGeometry x="462" y="393" width="165" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="wrv-fsm-22" value="CSR instruction, MRET" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=11;fontColor=#333333;align=center;" vertex="1" parent="1">
+          <mxGeometry x="462" y="493" width="165" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="wrv-fsm-23" value="ALU_WIDTH = 8" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=11;fontColor=#333333;align=center;" vertex="1" parent="1">
+          <mxGeometry x="462" y="583" width="165" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="wrv-fsm-24" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-8" target="wrv-fsm-6">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1217" y="520"/>
-              <mxPoint x="465" y="520"/>
+              <mxPoint x="937" y="425"/>
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="wrv-fsm-24" value="next instruction (pc &amp;lt;= next pc)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=center;" vertex="1" parent="1">
-          <mxGeometry x="560" y="495" width="260" height="20" as="geometry"/>
-        </mxCell>
-        <mxCell id="wrv-fsm-25" value="pc &amp;lt;= mtvec, mepc &amp;lt;= pc" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-8" target="wrv-fsm-2">
+        <mxCell id="wrv-fsm-25" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-9" target="wrv-fsm-6">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1255" y="640"/>
-              <mxPoint x="355" y="640"/>
+              <mxPoint x="937" y="515"/>
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="wrv-fsm-26" value="debug mode entry / exit, ebreak in debug mode (pc &amp;lt;= dbg_pc),&lt;br&gt;also at the end of S_RESET, S_WRITEBACK, S_TRAP" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-4" target="wrv-fsm-31">
-          <mxGeometry x="0.25" relative="1" as="geometry">
-            <mxPoint y="-24" as="offset"/>
-            <Array as="points">
-              <mxPoint x="795" y="155"/>
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="wrv-fsm-27" value="breakpoint exception&lt;br&gt;(EBREAK_EXCEPTION)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-4" target="wrv-fsm-8">
+        <mxCell id="wrv-fsm-26" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-10" target="wrv-fsm-6">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="832" y="585"/>
+              <mxPoint x="937" y="605"/>
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="wrv-fsm-28" value="S_FETCH_DECODE waits&lt;br&gt;for the instruction" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=center;" vertex="1" parent="1">
-          <mxGeometry x="160" y="355" width="110" height="30" as="geometry"/>
+        <mxCell id="wrv-fsm-27" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-10" target="wrv-fsm-9">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="wrv-fsm-29" value="waits dmem ready" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=center;" vertex="1" parent="1">
-          <mxGeometry x="950" y="485" width="150" height="30" as="geometry"/>
+        <mxCell id="wrv-fsm-28" value="rs2 read into rs2_r" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=center;" vertex="1" parent="1">
+          <mxGeometry x="630" y="452" width="150" height="20" as="geometry"/>
         </mxCell>
-        <mxCell id="wrv-fsm-30" value="One instruction : the request of the instruction goes out with the pc write (end of WRITEBACK), FETCH_DECODE (the instruction arrives, rs1 read into alu_res_r), EXECUTE (ALU on rs1 and rs2 or an immediate, result in alu_res_r ; a branch : rs1 - rs2), MEMORY (dmem request) for a load / store, WRITEBACK (ALU computes pc + 4, or the target of a taken branch ; rd, CSR, pc). 3 cycles at least with a synchronous instruction memory (ALU_WIDTH = 32). TRAP and DEBUG : one cycle more (rare)." style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=left;" vertex="1" parent="1">
-          <mxGeometry x="60" y="10" width="900" height="60" as="geometry"/>
+        <mxCell id="wrv-fsm-29" value="CSR read into rs2_r" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=center;" vertex="1" parent="1">
+          <mxGeometry x="783" y="518" width="150" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="wrv-fsm-30" value="other slices of pc + 4&lt;br&gt;(3 cycles)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=center;" vertex="1" parent="1">
+          <mxGeometry x="630" y="632" width="150" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="wrv-fsm-31" value="until the ALU is done&lt;br&gt;(slices, passes of a shift,&lt;br&gt;multiplication / division)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1052" y="255" width="160" height="42" as="geometry"/>
+        </mxCell>
+        <mxCell id="wrv-fsm-32" value="other instructions" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-6" target="wrv-fsm-7">
+          <mxGeometry x="0.35" y="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="wrv-fsm-33" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-6" target="wrv-fsm-11">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1012" y="425"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wrv-fsm-34" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-6" target="wrv-fsm-12">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1012" y="515"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wrv-fsm-35" value="branch" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=11;fontColor=#333333;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="403" width="145" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="wrv-fsm-36" value="load / store" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=11;fontColor=#333333;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="493" width="145" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="wrv-fsm-37" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-11" target="wrv-fsm-7">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1515" y="425"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wrv-fsm-38" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-12" target="wrv-fsm-7">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1515" y="515"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wrv-fsm-39" value="target computed&lt;br&gt;(taken or not)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1325" y="388" width="185" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="wrv-fsm-40" value="dmem ready" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=11;fontColor=#333333;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1325" y="493" width="185" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="wrv-fsm-41" value="breakpoint exception&lt;br&gt;(EBREAK_EXCEPTION)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-6" target="wrv-fsm-13">
+          <mxGeometry x="0.55" y="0" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="975" y="665"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wrv-fsm-42" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-12" target="wrv-fsm-13">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="wrv-fsm-43" value="exception of the instruction,&lt;br&gt;trigger (breakpoint exception)" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=11;fontColor=#333333;align=left;" vertex="1" parent="1">
+          <mxGeometry x="1250" y="572" width="190" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="wrv-fsm-44" value="interrupt pending,&lt;br&gt;exception of the instruction" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-7" target="wrv-fsm-13">
+          <mxGeometry x="0.3" y="0" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1552" y="665"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wrv-fsm-45" value="pc &lt;= mtvec, mepc &lt;= pc" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-13" target="wrv-fsm-5">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1245" y="730"/>
+              <mxPoint x="400" y="730"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wrv-fsm-46" value="next instruction (pc &lt;= next pc)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-7" target="wrv-fsm-5">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1660" y="325"/>
+              <mxPoint x="1660" y="780"/>
+              <mxPoint x="345" y="780"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wrv-fsm-47" value="debug mode entry / exit, exception in debug mode (pc &lt;= dbg_pc) ;&lt;br&gt;also from S_RESET, S_MEMORY (trigger), S_WRITEBACK, S_TRAP" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-6" target="wrv-fsm-14">
+          <mxGeometry x="-0.1" y="-24" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="975" y="155"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wrv-fsm-48" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jumpStyle=arc;jumpSize=10;endArrow=block;endFill=1;strokeColor=#4d4d4d;fontColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="wrv-fsm-14" target="wrv-fsm-5">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="400" y="155"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wrv-fsm-49" value="S_FETCH_DECODE waits&lt;br&gt;for the instruction" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=center;" vertex="1" parent="1">
+          <mxGeometry x="150" y="355" width="130" height="30" as="geometry"/>
         </mxCell>
       </root>
     </mxGraphModel>
