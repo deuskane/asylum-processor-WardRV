@@ -1553,9 +1553,10 @@ targets:
       - TRIGGER_RANGE_ENABLE=true
 
   #---------------------------------------
-  # Synthesis : size of WardRV_wrapper with the generics of the target,
-  # Xilinx Artix-7 (LUT, FF, BRAM, DSP) and sky130 (area), by Yosys and
-  # its GHDL plugin. Configurations of lint_ghdl_synth_* : the core
+  # Synthesis : area and maximum frequency of WardRV_wrapper with the
+  # generics of the target, sky130 and Lattice ECP5, each for an area and
+  # a speed objective, by Yosys and its GHDL plugin (OpenSTA,
+  # nextpnr-ecp5). Configurations of lint_ghdl_synth_* : the core
   # alone, with the debug unit, with the debug unit in its maximum
   # configuration.
   # The pre_run hook (yosys_synth.sh of asylum:utils:yosys_synth) adds
@@ -1563,7 +1564,7 @@ targets:
   #---------------------------------------
   syn_default : &syn
     << : *lint_ghdl
-    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core without debug unit (default generics)
+    description     : Synthesis (sky130, ECP5) of WardRV_wrapper, core without debug unit (default generics)
     filesets_append : [syn, syn_yosys]
     tools :
       ghdl :
@@ -1575,7 +1576,7 @@ targets:
   syn_rv32e :
   #---------------------------------------
     << : *syn
-    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without debug unit
+    description     : Synthesis (sky130, ECP5) of WardRV_wrapper, RV32E core without debug unit
     parameters      :
       - RV32E=true
 
@@ -1583,7 +1584,7 @@ targets:
   syn_zmmul :
   #---------------------------------------
     << : *syn
-    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with Zmmul (multi-cycle multiplier)
+    description     : Synthesis (sky130, ECP5) of WardRV_wrapper, core with Zmmul (multi-cycle multiplier)
     parameters      :
       - ZMMUL=true
 
@@ -1591,7 +1592,7 @@ targets:
   syn_m :
   #---------------------------------------
     << : *syn
-    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with the M extension (multi-cycle multiplier and divider)
+    description     : Synthesis (sky130, ECP5) of WardRV_wrapper, core with the M extension (multi-cycle multiplier and divider)
     parameters      :
       - M=true
 
@@ -1599,7 +1600,7 @@ targets:
   syn_c :
   #---------------------------------------
     << : *syn
-    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with the C extension (compressed instructions)
+    description     : Synthesis (sky130, ECP5) of WardRV_wrapper, core with the C extension (compressed instructions)
     parameters      :
       - C=true
 
@@ -1607,7 +1608,7 @@ targets:
   syn_alu8 :
   #---------------------------------------
     << : *syn
-    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits (reference of syn_alu8_zmmul / syn_alu8_m / syn_alu8_c)
+    description     : Synthesis (sky130, ECP5) of WardRV_wrapper, core with an ALU of 8 bits (reference of syn_alu8_zmmul / syn_alu8_m / syn_alu8_c)
     parameters      :
       - ALU_WIDTH=8
 
@@ -1615,7 +1616,7 @@ targets:
   syn_alu8_zmmul :
   #---------------------------------------
     << : *syn
-    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits and Zmmul
+    description     : Synthesis (sky130, ECP5) of WardRV_wrapper, core with an ALU of 8 bits and Zmmul
     parameters      :
       - ALU_WIDTH=8
       - ZMMUL=true
@@ -1624,7 +1625,7 @@ targets:
   syn_alu8_m :
   #---------------------------------------
     << : *syn
-    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits and the M extension
+    description     : Synthesis (sky130, ECP5) of WardRV_wrapper, core with an ALU of 8 bits and the M extension
     parameters      :
       - ALU_WIDTH=8
       - M=true
@@ -1633,7 +1634,7 @@ targets:
   syn_alu8_c :
   #---------------------------------------
     << : *syn
-    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core with an ALU of 8 bits and the C extension
+    description     : Synthesis (sky130, ECP5) of WardRV_wrapper, core with an ALU of 8 bits and the C extension
     parameters      :
       - ALU_WIDTH=8
       - C=true
@@ -1642,7 +1643,7 @@ targets:
   syn_nozicsr :
   #---------------------------------------
     << : *syn
-    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, core without Zicsr
+    description     : Synthesis (sky130, ECP5) of WardRV_wrapper, core without Zicsr
     parameters      :
       - ZICSR=false
 
@@ -1650,7 +1651,7 @@ targets:
   syn_rv32e_nozicsr :
   #---------------------------------------
     << : *syn
-    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr
+    description     : Synthesis (sky130, ECP5) of WardRV_wrapper, RV32E core without Zicsr
     parameters      :
       - RV32E=true
       - ZICSR=false
@@ -1659,7 +1660,7 @@ targets:
   syn_rv32e_nozicsr_shift1 :
   #---------------------------------------
     << : *syn
-    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr, shifts of one bit per cycle
+    description     : Synthesis (sky130, ECP5) of WardRV_wrapper, RV32E core without Zicsr, shifts of one bit per cycle
     parameters      :
       - RV32E=true
       - ZICSR=false
@@ -1668,7 +1669,7 @@ targets:
   syn_rv32e_nozicsr_alu8 :
   #---------------------------------------
     << : *syn
-    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, RV32E core without Zicsr, ALU of 8 bits (smallest core)
+    description     : Synthesis (sky130, ECP5) of WardRV_wrapper, RV32E core without Zicsr, ALU of 8 bits (smallest core)
     parameters      :
       - RV32E=true
       - ZICSR=false
@@ -1679,7 +1680,7 @@ targets:
   syn_debug :
   #---------------------------------------
     << : *syn
-    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, debug unit (generics of lint_ghdl_synth_debug)
+    description     : Synthesis (sky130, ECP5) of WardRV_wrapper, debug unit (generics of lint_ghdl_synth_debug)
     parameters      :
       - DEBUG_ENABLE=true
 
@@ -1687,7 +1688,7 @@ targets:
   syn_debug_max :
   #---------------------------------------
     << : *syn
-    description     : Synthesis (Artix-7, sky130) of WardRV_wrapper, debug unit, maximum configuration (generics of lint_ghdl_synth_debug_max)
+    description     : Synthesis (sky130, ECP5) of WardRV_wrapper, debug unit, maximum configuration (generics of lint_ghdl_synth_debug_max)
     parameters      :
       - DEBUG_ENABLE=true
       - NB_TRIGGERS=8

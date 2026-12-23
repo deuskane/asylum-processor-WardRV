@@ -37,6 +37,9 @@
 --                               that arrives (was in WardRV_fsm)
 -- 2026-12-21  1.3      mrosiere Generic C : compressed instructions (halfword
 --                               buffer, second read, expansion)
+-- 2026-12-21  1.4      mrosiere Without C : ready and rs1 from the answer of the
+--                               memory alone, as 1.2 (imem_valid_i in them
+--                               closed a combinational loop with ALU_WIDTH = 8)
 -------------------------------------------------------------------------------
 library ieee;
 use     ieee.std_logic_1164.all;
@@ -79,7 +82,8 @@ end entity WardRV_fsm_fetch;
 architecture behavioural of WardRV_fsm_fetch is
   signal inst_r     : std_logic_vector(31 downto 0);     -- Instruction register
   signal inst       : std_logic_vector(31 downto 0);     -- The instruction that arrives (32 bits)
-  signal ready      : std_logic;                         -- It arrives
+  signal ready      : std_logic;                         -- It arrives (rs1 is read)
+  signal inst_we    : std_logic;                         -- Write of the instruction register
 begin
 
   -- Instruction register
@@ -88,7 +92,7 @@ begin
     if arst_b_i = '0' then
       inst_r     <= (others => '0');
     elsif rising_edge(clk_i) then
-      if ready = '1' then
+      if inst_we = '1' then
         inst_r <= inst;
       end if;
     end if;
@@ -109,9 +113,14 @@ begin
   generate
     -- The request goes out in the cycle before S_FETCH_DECODE (the cycle that
     -- writes the pc), and is held until the instruction is ready
+    -- (ready : the answer of the memory alone, imem_valid_i only in the write
+    -- of inst_r : with ALU_WIDTH = 8, imem_valid_i depends on the end of the
+    -- ALU operation, which depends on rs2 : a combinational loop through the
+    -- read port of the register file)
     imem_ini_o.addr  <= addr_i;
     imem_ini_o.valid <= imem_valid_i;
-    ready            <= imem_valid_i and imem_tgt_i.ready;
+    ready            <= imem_tgt_i.ready;
+    inst_we          <= imem_valid_i and imem_tgt_i.ready;
     inst             <= imem_tgt_i.inst;
     compressed_o     <= '0';
   end generate gen_c_b;
@@ -163,6 +172,7 @@ begin
     -- the low half of a 32-bit one
     ready     <= fetch_i and imem_tgt_i.ready when second_r = '1' else
                  fetch_i and (hit or imem_tgt_i.ready) and (half_is_c or not pc_i(1));
+    inst_we   <= ready;
     inst      <= word(15 downto 0) & half_r when second_r  = '1' else
                  expand_c(half)             when half_is_c = '1' else
                  word;
