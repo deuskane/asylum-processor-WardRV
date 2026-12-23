@@ -31,18 +31,27 @@
 
 [![RISC-V](https://img.shields.io/badge/RISC--V-RV32I%20%7C%20RV32E-blue)](#instruction-set)
 [![Zicsr](https://img.shields.io/badge/extension-Zicsr-blue)](#instruction-set)
+[![Zmmul](https://img.shields.io/badge/extension-Zmmul-blue)](#instruction-set)
+[![M](https://img.shields.io/badge/extension-M-blue)](#instruction-set)
+[![C](https://img.shields.io/badge/extension-C-blue)](#instruction-set)
 [![Privileged](https://img.shields.io/badge/privileged-machine%20mode-blue)](#traps-and-csrs)
 [![Debug](https://img.shields.io/badge/debug-1.0%20(Sdext%2C%20Sdtrig)-blue)](#debug-unit)
 
 [![ACT3 RV32I](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdeuskane%2Fasylum-processor-WardRV%2Fbadges%2Fact3_rv32i.json)](#architecture-tests)
 [![ACT3 RV32E](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdeuskane%2Fasylum-processor-WardRV%2Fbadges%2Fact3_rv32e.json)](#architecture-tests)
+[![ACT3 Zmmul](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdeuskane%2Fasylum-processor-WardRV%2Fbadges%2Fact3_zmmul.json)](#architecture-tests)
+[![ACT3 M](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdeuskane%2Fasylum-processor-WardRV%2Fbadges%2Fact3_m.json)](#architecture-tests)
+[![ACT3 C](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdeuskane%2Fasylum-processor-WardRV%2Fbadges%2Fact3_c.json)](#architecture-tests)
 [![ACT4 RV32I](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdeuskane%2Fasylum-processor-WardRV%2Fbadges%2Fact4_rv32i.json)](#architecture-tests)
 [![ACT4 RV32E](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdeuskane%2Fasylum-processor-WardRV%2Fbadges%2Fact4_rv32e.json)](#architecture-tests)
 [![ACT4 Zicsr](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdeuskane%2Fasylum-processor-WardRV%2Fbadges%2Fact4_zicsr.json)](#architecture-tests)
+[![ACT4 Zmmul](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdeuskane%2Fasylum-processor-WardRV%2Fbadges%2Fact4_zmmul.json)](#architecture-tests)
+[![ACT4 M](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdeuskane%2Fasylum-processor-WardRV%2Fbadges%2Fact4_m.json)](#architecture-tests)
+[![ACT4 C](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdeuskane%2Fasylum-processor-WardRV%2Fbadges%2Fact4_c.json)](#architecture-tests)
 
 # WardRV
 
-**A small, readable 32-bit RISC-V processor in VHDL: RV32I + Zicsr in machine mode (optional Zmmul or M), one multi-cycle FSM around a single shared ALU, an optional RISC-V Debug 1.0 unit for GDB + OpenOCD, verified with the RISC-V architecture tests.**
+**A small, readable 32-bit RISC-V processor in VHDL: RV32I or RV32E + Zicsr in machine mode, optional extensions Zmmul, M and C, one multi-cycle FSM around a single shared ALU, an optional RISC-V Debug 1.0 unit for GDB + OpenOCD, verified with the RISC-V architecture tests.**
 
 Part of the [Asylum project](https://github.com/deuskane/asylum-project), a collection of small IP cores, written to be read and learned from.
 
