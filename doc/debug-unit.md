@@ -60,7 +60,7 @@ from this memory, not from the current address: there is no combinational loop t
 |---------|------|---------|-------------|
 | `IDCODE_VALUE` | std_logic_vector(31 downto 0) | `x"10000001"` | JTAG IDCODE. Bit 0 must be 1, and the manufacturer 0x7F is forbidden |
 | `TRST_ENABLE` | boolean | `true` | Use the TRST* pin |
-| `DTM_IDLE_CYCLES` | natural | `5` | Idle TCK cycles that the debugger leaves between two accesses |
+| `DTM_IDLE_CYCLES` | natural | `5` | Idle TCK cycles that the debugger leaves between two accesses, 0 to 7 |
 | `RV32E` | boolean | `false` | Same value as the core |
 | `PROGBUF_SIZE` | natural | `2` | Words of the program buffer, 0 to 16. 0: no memory access without `SBA_ENABLE` |
 | `DATA_COUNT` | positive | `2` | Data registers, 1 to 12 |
@@ -134,8 +134,11 @@ configuration.
 - "no" is an error message of GDB.
 - `load`, `break`, `stepi` and `next` write the program memory through the data bus: GDB sets its
   breakpoints and steps with `ebreak` instructions. They work when the core executes from a RAM that
-  its data bus also sees, as in the co-simulation. With a program in ROM, use `hbreak` and
-  `monitor step`.
+  its data bus also sees, as in the co-simulation.
+- With a program in a ROM that the data bus does not see, use `hbreak` and `monitor step`. There,
+  `break` and `stepi` give no error: the core runs on. Before a `continue` from an `hbreak`, run
+  `monitor step` and `maintenance flush register-cache`: else GDB misses the next hits. A `watch`
+  stops on the same store again at each `continue`.
 - With `C`, OpenOCD 0.12 does not decode a compressed store: a `watch` hit by one stops the core, but
   GDB shows a SIGTRAP.
 - OpenOCD 0.12 uses neither `aarpostincrement` nor the range triggers.
@@ -205,7 +208,7 @@ before a misaligned load / store exception. An illegal instruction of the LOAD o
 | `dpc` | `0x7B1` | `0` | Debug mode | pc of the resume. Bits 1..0 read 0, bit 0 only with `C` |
 | `dscratch0` | `0x7B2` | `0` | Debug mode | `s0` of the program while the core is halted |
 | `tselect` | `0x7A0` | `0` | Machine and debug mode | Trigger seen through `tdata1` to `tinfo` |
-| `tdata1` | `0x7A1` | `0x60000000` | Machine and debug mode | mcontrol6: type 6, `dmode`, match, `chain`, execute, store, load |
+| `tdata1` | `0x7A1` | `0x60000000` | Machine and debug mode | mcontrol6: type 6 (31:28), `dmode` (27), `action` (12, read-only, same as `dmode`), `chain` (11), match (10:7), `m` (6), execute (2), store (1), load (0). A trigger fires only with `m` = 1 |
 | `tdata2` | `0x7A2` | `0` | Machine and debug mode | Address to compare |
 | `tdata3` | `0x7A3` | `0` | Machine and debug mode | Read-only 0 |
 | `tinfo` | `0x7A4` | `0x01000040` | Machine and debug mode | Read-only |

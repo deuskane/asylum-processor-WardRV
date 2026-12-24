@@ -30,7 +30,7 @@ co-simulation with OpenOCD and GDB. How to run a target, a list of scenarios, an
 The shared code is in [common/](common/): the memory model (4 GB address space, allocated page by
 page), the program loader, the comparison of the signatures, the DTM procedures of a debugger.
 
-`tb_WardRV` answers each request in one cycle. Its generic `TEST_ENV` selects the environment of the
+`tb_WardRV` answers each request in the next cycle. Its generic `TEST_ENV` selects the environment of the
 program. The timeouts are multiplied by 4 with `ALU_WIDTH = 8`.
 
 | `TEST_ENV` | Program at | Verdict | Timeout |

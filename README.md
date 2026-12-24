@@ -128,18 +128,18 @@ Top-level entity: **`sbi_WardRV_fsm`** ([hdl/fsm/sbi_WardRV_fsm.vhd](hdl/fsm/sbi
 | | `dbg_mem_tgt_i` | in | dmem_tgt_t | Response of the debug memory. Default: no response |
 
 > [!IMPORTANT]
-> The instruction memory must be synchronous (ROM with a registered output, block RAM): an asynchronous one closes a combinational loop. The interrupts are not synchronized inside: they must be synchronous to `clk_i`.
+> Use a synchronous instruction memory (ROM with a registered output, block RAM): with `C`, an asynchronous one closes a combinational loop. The interrupts are not synchronized inside: they must be synchronous to `clk_i`. Hold them until the handler clears the source: a short pulse can be lost, or give the wrong `mcause`.
 
 The debug unit `WardRV_debug` connects to the debug ports of a core with `DEBUG_ENABLE = true`. Its generics, its ports and the connection are in [doc/debug-unit.md](doc/debug-unit.md).
 
 ### WardRV_fsm: the core without bus bridge
 
-`WardRV_fsm` ([hdl/fsm/WardRV_fsm.vhd](hdl/fsm/WardRV_fsm.vhd)) is the core alone, with 32-bit request / ready ports. It has the generics of `sbi_WardRV_fsm` but `IADDR_WIDTH` and `IADDR_ALIGN_BITS`. `VERBOSE` (default `true`) writes a trace of the execution to `exec_fsm.log`, in simulation only.
+`WardRV_fsm` ([hdl/fsm/WardRV_fsm.vhd](hdl/fsm/WardRV_fsm.vhd)) is the core alone, with 32-bit request / ready ports. It has the generics of `sbi_WardRV_fsm` but `IADDR_WIDTH` and `IADDR_ALIGN_BITS`. `VERBOSE` (default `true`, always `true` in `sbi_WardRV_fsm`) writes a trace of the execution to `exec_fsm.log`, in simulation only.
 
 | Name | Direction | Description |
 |------|-----------|-------------|
 | `clk_i`, `arst_b_i` | in | Clock, asynchronous reset active low |
-| `imem_ini_o`, `imem_tgt_i` | out, in | Instruction request (`valid`, `addr`) and answer (`ready`, `inst`) |
+| `imem_ini_o`, `imem_tgt_i` | out, in | Instruction request (`valid`, `addr`) and answer (`ready`, `inst`), one cycle after the request or later |
 | `dmem_ini_o`, `dmem_tgt_i` | out, in | Data request (`valid`, `addr`, `we`, `be`, `wdata`), held until `ready`, and answer (`ready`, `rdata`) |
 | `meip_i`, `mtip_i` | in | External and timer interrupts |
 | `dbg_hart_req_i`, `dbg_mem_ini_o`, `dbg_mem_tgt_i` | in, out, in | The debug ports above |
@@ -152,7 +152,7 @@ The debug unit `WardRV_debug` connects to the debug ports of a core with `DEBUG_
 | `HARTID` | std_logic_vector(31 downto 0) | `(others => '0')` | Value of the CSR `mhartid` |
 | `RESET_ADDR` | std_logic_vector(31 downto 0) | `(others => '0')` | Address of the first instruction |
 | `RV32E` | boolean | `false` | RV32E: 16 registers instead of 32 |
-| `ZICSR` | boolean | `true` | Zicsr: CSRs, interrupts and exceptions. `false`: no trap, and the CSR instructions, MRET and ECALL are NOPs |
+| `ZICSR` | boolean | `true` | Zicsr: CSRs, interrupts and exceptions. `false`: no trap. The CSR instructions, MRET and ECALL are NOPs, an illegal instruction or a misaligned access gives a wrong result |
 | `ZMMUL` | boolean | `false` | Zmmul: multiplications |
 | `M` | boolean | `false` | M: multiplications and divisions |
 | `C` | boolean | `false` | C: compressed instructions |
@@ -221,7 +221,7 @@ The debug unit `WardRV_debug` connects to the debug ports of a core with `DEBUG_
 
 ### Performance
 
-The testbench answers each request in one cycle, so these figures are those of the core alone. Compiler: GCC 13.2, `-march=rv32i_zicsr -mabi=ilp32 -O2` unless the row says otherwise.
+The testbench runs `WardRV_fsm` alone and answers each request in the next cycle. With `ALU_WIDTH = 32`, a load or a store takes 5 cycles there, and 9 in `sbi_WardRV_fsm`: the scores of a SoC are lower. Compiler: GCC 13.2, `-march=rv32i_zicsr -mabi=ilp32 -O2` unless the row says otherwise.
 
 **Version 1.8.15**
 
@@ -302,7 +302,7 @@ Every state computes from registers and uses the ALU at most once. This keeps th
 | C (Zca) | 1.0 | `C` | The compressed instructions of RV32, without floating point |
 | Machine mode | | `ZICSR` | ECALL, MRET. No user nor supervisor mode |
 
-- With `RV32E`, an instruction that names `x16` to `x31` does not trap: the core ignores bit 4 of the register number. A simulation reports an error.
+- With `RV32E`, an instruction that names `x16` to `x31` does not trap: `x17` to `x31` are `x1` to `x15`, and `x16` is one more register. A simulation reports an error.
 - FENCE.I (Zifencei) is not implemented: it is an illegal instruction.
 
 ### Machine CSRs
@@ -322,7 +322,7 @@ The bits that are not listed read 0 and ignore the writes.
 | `mip` | `0x344` | `0` | Read-only: MEIP (bit 11), MTIP (bit 7), the interrupt inputs one cycle later |
 | `mhartid` | `0xF14` | `HARTID` | Read-only |
 
-`mstatush`, `mvendorid`, `marchid`, `mimpid` and `mconfigptr` read 0. There are no counters (`mcycle`, `minstret`). An access to another CSR is an illegal instruction. The debug and trigger CSRs are in [doc/debug-unit.md](doc/debug-unit.md#debug-and-trigger-csrs).
+`mstatush`, `mvendorid`, `marchid`, `mimpid` and `mconfigptr` read 0. There are no counters (`mcycle`, `minstret`). A write to `misa`, `mtval`, `mip` or `mstatush` is ignored. A write to `mhartid`, `mvendorid`, `marchid`, `mimpid` or `mconfigptr`, or an access to another CSR, is an illegal instruction. The debug and trigger CSRs are in [doc/debug-unit.md](doc/debug-unit.md#debug-and-trigger-csrs).
 
 | `mcause` | Trap |
 |----------|------|
@@ -333,6 +333,8 @@ The bits that are not listed read 0 and ignore the writes.
 | 3 | Breakpoint, with `EBREAK_EXCEPTION` |
 | 4, 6 | Misaligned load, misaligned store |
 | 11 | ECALL |
+
+There is no access fault: the data bus has no error signal.
 
 ### Cycles per instruction
 
@@ -346,7 +348,7 @@ With memories that answer at once. `P` is the number of passes of a shift, `ceil
 | Shift of `n` bits | `2 + P` | `5 + 4P`, `SHIFT_STEP` limited to 8 |
 | Load, store | 9 (4 for `WardRV_fsm` alone) | `8 + 2k` |
 | Multiplication, division | `2 + K`: 35 to 38 | `5 + 4K`: 137 to 149 |
-| Exception | 4 or 5 | 10, 11 or 14 |
+| Exception | 4 or 5 (breakpoint: 3) | 10, 11 or 14 (breakpoint: 9) |
 | Interrupt, after an instruction | + 1 | + 1 |
 | `RF_READ_PORTS = 1`, instruction that reads `rs2` | + 1 | + 0 |
 | `C`, 32-bit instruction across two words | + 1, or + 2 after a jump | + 1, or + 2 after a jump |
@@ -354,7 +356,7 @@ With memories that answer at once. `P` is the number of passes of a shift, `ceil
 ## Programmer's Guide
 
 1. Compile for the extensions of your core: `-march=rv32i_zicsr -mabi=ilp32`, with the extensions of your generics, for example `rv32imc_zicsr`. For `RV32E`: `-march=rv32e_zicsr -mabi=ilp32e`. Add `-ffreestanding`.
-2. Link with a `start.S` that sets the stack pointer and clears `.bss`, and a `link.ld` that follows the memory map of your SoC. [esw/testcase/](esw/testcase/) is an example.
+2. Link with a `start.S` that sets the stack pointer and clears `.bss`, and a `link.ld` that follows the memory map of your SoC. [esw/openocd/](esw/openocd/) is an example, with the program and the data in one RAM.
 3. Write `mtvec` first. Then enable the source in `mie`, and `mstatus.MIE` last. [esw/irq/irq.S](esw/irq/irq.S) tests the corner cases of these enables.
 4. In the handler, read `mcause`. For an interrupt, clear the source before MRET: it is a level, so the trap is taken again at once otherwise. For an exception, add 4 to `mepc` to skip the instruction (2 for a compressed one).
 5. Access the 8-bit registers of the peripherals with `volatile uint8_t *`. A wider access makes one bus access per byte, the low address first.
@@ -370,6 +372,7 @@ generate:
       type         : c
       entity       : ROM_user
       logical_name : asylum
+      stack_size   : 64      # default 128: the whole RAM, no global variable
 ```
 
 > [!WARNING]
