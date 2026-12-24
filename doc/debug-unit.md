@@ -106,7 +106,7 @@ from this memory, not from the current address: there is no combinational loop t
    `IDCODE_VALUE`.
 2. If TCK is fast compared to `clk_i`, raise `DTM_IDLE_CYCLES`. OpenOCD also scans again when the
    debug unit is busy.
-3. Start GDB:
+3. Start OpenOCD with this file (`openocd -f wardrv.cfg`), then GDB in another terminal:
 
 ```
 gdb-multiarch firmware.elf

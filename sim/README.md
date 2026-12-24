@@ -126,8 +126,8 @@ committed.
 | `sim_*bench_dhrystone` | [dhrystone](../esw/bench/dhrystone/) | Dhrystone 2.1, 100 runs: the final values, cycles and instructions |
 | `sim_*bench_coremark` | [coremark](../esw/bench/coremark/) | CoreMark, 1 iteration: the CRCs, cycles and instructions |
 
-The prefixes `alu8_`, `rf1_` and `shift1_` run the same programs on a core with `ALU_WIDTH = 8`,
-`RF_READ_PORTS = 1` and `SHIFT_STEP = 1`.
+The prefixes `alu8_`, `rf1_` and `shift1_` run a part of these programs on a core with
+`ALU_WIDTH = 8`, `RF_READ_PORTS = 1` and `SHIFT_STEP = 1` (`sim_shift1_basic` only).
 
 ## Scenarios
 

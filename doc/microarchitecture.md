@@ -164,7 +164,8 @@ The instruction is abandoned: no register, CSR nor memory write. By priority:
 1. Illegal instruction (`mcause = 2`):
    - an opcode, a `funct3` or a `funct7` that the core does not implement, FENCE.I included;
    - a compressed instruction without `C`, a multiplication or a division without its generic;
-   - a SYSTEM instruction other than ECALL, EBREAK, MRET, WFI, or DRET in debug mode;
+   - a SYSTEM instruction other than the CSR instructions, ECALL, EBREAK, MRET, WFI, or DRET in
+     debug mode;
    - an access to a CSR that does not exist, or a write to a read-only CSR (address bits 11..10 = 11).
 2. ECALL (`mcause = 11`), or misaligned target of a jump or of a taken branch (`mcause = 0`). Never
    with `C`.
