@@ -16,6 +16,8 @@
 -- Date        Version  Author   Description
 -- 2026-11-20  1.0      mrosiere Created (TESTS_LIST)
 -- 2026-12-18  1.1      mrosiere Scenario byte
+-- 2027-01-01  1.2      mrosiere Scenarios hartsel, hart_halt, hart_command,
+--                               hart_reset (NB_HART = 3)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -32,12 +34,13 @@ use     work.tb_WardRV_dbg_dm_bfm_pkg.all;
 package tb_WardRV_dbg_dm_tests_pkg is
 
   -- Names of the scenarios (valid items of TESTS_LIST)
-  constant C_TESTS : string := "reset,dmcontrol,halt_resume,abstract,cmderr,autoexec,resethaltreq,sba,progbuf0,postincrement,rv32e,byte,exception";
+  constant C_TESTS : string := "reset,dmcontrol,halt_resume,abstract,cmderr,autoexec,resethaltreq,sba,progbuf0,postincrement,rv32e,byte,exception,hartsel,hart_halt,hart_command,hart_reset";
 
   -- progbuf0 needs PROGBUF_SIZE = 0, postincrement AARPOSTINCREMENT_ENABLE,
-  -- rv32e RV32E, the other scenarios the default generics
+  -- rv32e RV32E, hart* NB_HART = 3, the other scenarios the default generics
   function test_applies
     (constant name                    : string
+    ;constant nb_hart                 : positive
     ;constant progbuf_size            : natural
     ;constant aarpostincrement_enable : boolean
     ;constant rv32e                   : boolean
@@ -57,12 +60,15 @@ package body tb_WardRV_dbg_dm_tests_pkg is
 
   function test_applies
     (constant name                    : string
+    ;constant nb_hart                 : positive
     ;constant progbuf_size            : natural
     ;constant aarpostincrement_enable : boolean
     ;constant rv32e                   : boolean
     ) return boolean is
   begin
-    return string_eq(name, "progbuf0"     ) = (progbuf_size = 0) and
+    return (nb_hart = 3) = (string_eq(name, "hartsel"     ) or string_eq(name, "hart_halt" ) or
+                            string_eq(name, "hart_command") or string_eq(name, "hart_reset")) and
+           string_eq(name, "progbuf0"     ) = (progbuf_size = 0) and
            string_eq(name, "postincrement") = aarpostincrement_enable and
            string_eq(name, "rv32e"        ) = rv32e;
   end function;
@@ -113,6 +119,18 @@ package body tb_WardRV_dbg_dm_tests_pkg is
     elsif string_eq(name, "byte")
     then
       work.tb_WardRV_dbg_dm_byte_pkg.run         (clk, ini, tgt);
+    elsif string_eq(name, "hartsel")
+    then
+      work.tb_WardRV_dbg_dm_hartsel_pkg.run      (clk, ini, tgt);
+    elsif string_eq(name, "hart_halt")
+    then
+      work.tb_WardRV_dbg_dm_hart_halt_pkg.run    (clk, ini, tgt);
+    elsif string_eq(name, "hart_command")
+    then
+      work.tb_WardRV_dbg_dm_hart_command_pkg.run (clk, ini, tgt);
+    elsif string_eq(name, "hart_reset")
+    then
+      work.tb_WardRV_dbg_dm_hart_reset_pkg.run   (clk, ini, tgt);
     else
       alert(TB_ERROR, "Unknown test " & name, C_TB_SCOPE);
     end if;

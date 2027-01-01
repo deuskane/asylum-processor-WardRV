@@ -43,13 +43,13 @@ package body tb_WardRV_dbg_dm_halt_resume_pkg is
 
     log(ID_LOG_HDR, "Halt", C_TB_SCOPE);
     dmi_write (clk, ini, tgt, DM_DMCONTROL, x"80000001");
-    check_value(tgt.hart_req.haltreq, '1', ERROR, "haltreq to the hart", C_TB_SCOPE);
+    check_value(tgt.hart_req(0).haltreq, '1', ERROR, "haltreq to the hart", C_TB_SCOPE);
     dmi_check (clk, ini, tgt, DM_DMSTATUS , x"00400CA3", "running until HALTED");
     hart_write(clk, ini, tgt, DBG_HALTED);
     dmi_check (clk, ini, tgt, DM_DMSTATUS , x"004003A3", "allhalted");
     dmi_check (clk, ini, tgt, DM_HALTSUM0 , x"00000001", "haltsum0");
     dmi_write (clk, ini, tgt, DM_DMCONTROL, x"00000001");
-    check_value(tgt.hart_req.haltreq, '0', ERROR, "haltreq cleared", C_TB_SCOPE);
+    check_value(tgt.hart_req(0).haltreq, '0', ERROR, "haltreq cleared", C_TB_SCOPE);
     hart_check(clk, ini, tgt, DBG_GO    , x"00000000", "GO");
     hart_check(clk, ini, tgt, DBG_RESUME, x"00000000", "RESUME");
 

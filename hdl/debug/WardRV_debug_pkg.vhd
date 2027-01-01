@@ -20,6 +20,8 @@
 -- 2026-11-17  2.0      mrosiere Rewrite : Debug Spec 1.0
 -- 2026-12-20  2.1      mrosiere DBG_EXCEPTION, DBG_ROM_EXCEPTION : exception in
 --                               debug mode (abstractcs.cmderr 3)
+-- 2027-01-01  2.2      mrosiere Arrays dbg_hart_reqs_t, dmem_inis_t, dmem_tgts_t :
+--                               one element per hart
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -89,6 +91,11 @@ package WardRV_debug_pkg is
   end record dbg_hart_req_t;
 
   constant DBG_HART_REQ_NULL : dbg_hart_req_t := (haltreq => '0', resethaltreq => '0');
+
+  -- Ports of WardRV_debug : one element per hart
+  type dbg_hart_reqs_t is array (natural range <>) of dbg_hart_req_t;
+  type dmem_inis_t     is array (natural range <>) of dmem_ini_t;
+  type dmem_tgts_t     is array (natural range <>) of dmem_tgt_t;
 
   -- ===========================================================================
   -- Debug memory : 2 KB at 0xFFFF_F800, seen by the core in debug mode only

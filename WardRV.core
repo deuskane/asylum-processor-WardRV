@@ -105,9 +105,14 @@ CAPI=2:
 #                               Maximum frequency and area : every state computes
 #                               from registers (states S_PC_SEQ, S_RS2, S_CSR,
 #                               S_BRANCH), generic RF_READ_PORTS
+# 2027-01-01  1.8.16   mrosiere debug : generic NB_HART of WardRV_debug (1 to 32
+#                               harts, dmcontrol.hartsel), its ports of the
+#                               harts are arrays (hart_rst_b_i, dbg_hart_req_o,
+#                               dbg_mem_ini_i, dbg_mem_tgt_o : element 0 with
+#                               one hart) ; sim_dbg_dm_hart*
 #-----------------------------------------------------------------------------
 
-name        : asylum:processor:WardRV:1.8.15
+name        : asylum:processor:WardRV:1.8.16
 description : WardRV - Academic RISCV processor
 
 #=========================================
@@ -347,6 +352,10 @@ filesets:
       - sim/dbg_dm/tb_WardRV_dbg_dm_postincrement_pkg.vhd
       - sim/dbg_dm/tb_WardRV_dbg_dm_rv32e_pkg.vhd
       - sim/dbg_dm/tb_WardRV_dbg_dm_byte_pkg.vhd
+      - sim/dbg_dm/tb_WardRV_dbg_dm_hartsel_pkg.vhd
+      - sim/dbg_dm/tb_WardRV_dbg_dm_hart_halt_pkg.vhd
+      - sim/dbg_dm/tb_WardRV_dbg_dm_hart_command_pkg.vhd
+      - sim/dbg_dm/tb_WardRV_dbg_dm_hart_reset_pkg.vhd
       - sim/dbg_dm/tb_WardRV_dbg_dm_tests_pkg.vhd
       - sim/dbg_dm/tb_WardRV_dbg_dm.vhd
       # System test
@@ -1740,6 +1749,17 @@ targets:
       - TRIGGER_RANGE_ENABLE=true
 
   #---------------------------------------
+  lint_ghdl_synth_debug_4h :
+  #---------------------------------------
+    << : *lint_ghdl_synth
+    description     : Synthesis check of WardRV_debug alone, 4 harts
+    toplevel        : asylum.WardRV_debug
+    parameters      :
+      - NB_HART=4
+      - SBA_ENABLE=true
+      - RESETHALTREQ_ENABLE=true
+
+  #---------------------------------------
   # Synthesis : area and maximum frequency of WardRV_wrapper with the
   # generics of the target, sky130 and Lattice ECP5, each for an area and
   # a speed objective, by Yosys and its GHDL plugin (OpenSTA,
@@ -2573,6 +2593,26 @@ targets:
     << : *sim_dbg_dm
     description     : Debug - Debug Module of an RV32E core - x16 to x31 do not exist (cmderr 3)
     parameters      : [TESTS_LIST=rv32e, RV32E=true]
+
+  sim_dbg_dm_hartsel:
+    << : *sim_dbg_dm
+    description     : Debug - Debug Module of 3 harts - dmcontrol.hartsel (WARL), dmstatus of each hart, hart that does not exist
+    parameters      : [TESTS_LIST=hartsel, NB_HART=3]
+
+  sim_dbg_dm_hart_halt:
+    << : *sim_dbg_dm
+    description     : Debug - Debug Module of 3 harts - halt and resume of one hart, the others keep their state, haltsum0
+    parameters      : [TESTS_LIST=hart_halt, NB_HART=3]
+
+  sim_dbg_dm_hart_command:
+    << : *sim_dbg_dm
+    description     : Debug - Debug Module of 3 harts - abstract command executed and ended by the selected hart only, exception, hart not halted
+    parameters      : [TESTS_LIST=hart_command, NB_HART=3]
+
+  sim_dbg_dm_hart_reset:
+    << : *sim_dbg_dm
+    description     : Debug - Debug Module of 3 harts - reset of one hart (unavail, havereset, resethaltreq), the command of another hart continues
+    parameters      : [TESTS_LIST=hart_reset, NB_HART=3]
 
   #---------------------------------------
   sim_dbg_system: &sim_dbg_system
@@ -4888,6 +4928,12 @@ parameters :
     description : Debug Module - System Bus Access
     datatype    : bool
     default     : true
+    paramtype   : generic
+
+  NB_HART :
+    description : WardRV_debug - number of harts of the debug unit
+    datatype    : int
+    default     : 1
     paramtype   : generic
 
   NB_TRIGGERS :

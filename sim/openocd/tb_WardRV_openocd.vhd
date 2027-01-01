@@ -18,6 +18,8 @@
 --              - RAM of 64 KB at C_FIRMWARE_ADDR loaded with FIRMWARE_FILE,
 --                shared by the core and the System Bus Access, answer in one
 --                cycle. ndmreset resets the core, not the debug unit.
+--              - NB_HART > 1 : the cores share the RAM and the debug unit
+--                (sim/openocd/scenario_2h.py).
 --              - End when OpenOCD quits, error after C_TIMEOUT.
 -------------------------------------------------------------------------------
 -- Copyright (c) 2026
@@ -28,6 +30,7 @@
 -- 2026-11-24  1.1      mrosiere JTAG pins driven by rbb_jtag of the co-simulation
 -- 2026-12-21  1.2      mrosiere Generic C (cosim.cfg : C)
 --                               kit asylum:verification:openocd
+-- 2027-01-01  1.3      mrosiere Generic NB_HART
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -49,7 +52,8 @@ use     work.tb_WardRV_pkg.all;
 
 entity tb_WardRV_openocd is
   generic (
-    RV32E                   : boolean  := false
+    NB_HART                 : positive := 1                      -- mhartid C_HARTID + h, one RAM for all
+   ;RV32E                   : boolean  := false
    ;C                       : boolean  := false
    ;ALU_WIDTH               : positive := 32
    ;PROGBUF_SIZE            : natural  := 2
@@ -79,19 +83,22 @@ architecture sim of tb_WardRV_openocd is
   signal   rbb_quit    : std_logic;
   signal   rbb_tdo     : std_logic;
 
+  type     imem_inis_t is array (natural range <>) of imem_ini_t;
+  type     imem_tgts_t is array (natural range <>) of imem_tgt_t;
+
   signal   mem         : ram_t(0 to C_RAM_SIZE-1);
-  signal   imem_ini    : imem_ini_t;
-  signal   imem_tgt    : imem_tgt_t;
-  signal   dmem_ini    : dmem_ini_t;
-  signal   dmem_tgt    : dmem_tgt_t;
+  signal   imem_ini    : imem_inis_t(NB_HART-1 downto 0);
+  signal   imem_tgt    : imem_tgts_t(NB_HART-1 downto 0);
+  signal   dmem_ini    : dmem_inis_t(NB_HART-1 downto 0);
+  signal   dmem_tgt    : dmem_tgts_t(NB_HART-1 downto 0);
   signal   sba_ini     : dmem_ini_t;
   signal   sba_tgt     : dmem_tgt_t;
 
   signal   jtag_ini    : jtag_ini_t := (tck => '0', trst_n => '1', tms => '1', tdi => '0');
   signal   jtag_tgt    : jtag_tgt_t;
-  signal   dbg_hart_req: dbg_hart_req_t;
-  signal   dbg_mem_ini : dmem_ini_t;
-  signal   dbg_mem_tgt : dmem_tgt_t;
+  signal   dbg_hart_req: dbg_hart_reqs_t(NB_HART-1 downto 0);
+  signal   dbg_mem_ini : dmem_inis_t(NB_HART-1 downto 0);
+  signal   dbg_mem_tgt : dmem_tgts_t(NB_HART-1 downto 0);
 
 begin  -- architecture sim
 
@@ -102,35 +109,39 @@ begin  -- architecture sim
   -----------------------------------------------------------------------------
   -- DUT
   -----------------------------------------------------------------------------
-  ins_core : entity asylum.WardRV_fsm
-    generic map
-    (HARTID              => C_HARTID
-    ,RESET_ADDR          => C_FIRMWARE_ADDR
-    ,RV32E               => RV32E
-    ,C                   => C
-    ,ALU_WIDTH           => ALU_WIDTH
-    ,VERBOSE             => VERBOSE
-    ,DEBUG_ENABLE        => true
-    ,NB_TRIGGERS         => NB_TRIGGERS
-    ,RESETHALTREQ_ENABLE => true
-    ,TRIGGER_RANGE_ENABLE => TRIGGER_RANGE_ENABLE
-    )
-    port map
-    (clk_i               => clk_i
-    ,arst_b_i            => hart_rst_b
-    ,imem_ini_o          => imem_ini
-    ,imem_tgt_i          => imem_tgt
-    ,dmem_ini_o          => dmem_ini
-    ,dmem_tgt_i          => dmem_tgt
-    ,meip_i              => '0'
-    ,dbg_hart_req_i      => dbg_hart_req
-    ,dbg_mem_ini_o       => dbg_mem_ini
-    ,dbg_mem_tgt_i       => dbg_mem_tgt
-    );
+  gen_core : for h in 0 to NB_HART-1
+  generate
+    ins_core : entity asylum.WardRV_fsm
+      generic map
+      (HARTID              => std_logic_vector(unsigned(C_HARTID) + h)
+      ,RESET_ADDR          => C_FIRMWARE_ADDR
+      ,RV32E               => RV32E
+      ,C                   => C
+      ,ALU_WIDTH           => ALU_WIDTH
+      ,VERBOSE             => VERBOSE
+      ,DEBUG_ENABLE        => true
+      ,NB_TRIGGERS         => NB_TRIGGERS
+      ,RESETHALTREQ_ENABLE => true
+      ,TRIGGER_RANGE_ENABLE => TRIGGER_RANGE_ENABLE
+      )
+      port map
+      (clk_i               => clk_i
+      ,arst_b_i            => hart_rst_b
+      ,imem_ini_o          => imem_ini(h)
+      ,imem_tgt_i          => imem_tgt(h)
+      ,dmem_ini_o          => dmem_ini(h)
+      ,dmem_tgt_i          => dmem_tgt(h)
+      ,meip_i              => '0'
+      ,dbg_hart_req_i      => dbg_hart_req(h)
+      ,dbg_mem_ini_o       => dbg_mem_ini(h)
+      ,dbg_mem_tgt_i       => dbg_mem_tgt(h)
+      );
+  end generate gen_core;
 
   ins_debug : entity asylum.WardRV_debug
     generic map
-    (IDCODE_VALUE            => C_IDCODE
+    (NB_HART                 => NB_HART
+    ,IDCODE_VALUE            => C_IDCODE
     ,RV32E                   => RV32E
     ,PROGBUF_SIZE            => PROGBUF_SIZE
     ,DATA_COUNT              => DATA_COUNT
@@ -143,7 +154,7 @@ begin  -- architecture sim
     ,jtag_tgt_o              => jtag_tgt
     ,clk_i                   => clk_i
     ,arst_b_i                => arst_b_i
-    ,hart_rst_b_i            => hart_rst_b
+    ,hart_rst_b_i            => (NB_HART-1 downto 0 => hart_rst_b)
     ,dbg_hart_req_o          => dbg_hart_req
     ,dbg_mem_ini_i           => dbg_mem_ini
     ,dbg_mem_tgt_o           => dbg_mem_tgt
@@ -153,7 +164,7 @@ begin  -- architecture sim
     );
 
   -----------------------------------------------------------------------------
-  -- RAM : core (imem, dmem) and System Bus Access, answer in one cycle
+  -- RAM : cores (imem, dmem) and System Bus Access, answer in one cycle
   -----------------------------------------------------------------------------
   p_mem : process
     variable v_rdata : std_logic_vector(32-1 downto 0);
@@ -161,23 +172,25 @@ begin  -- architecture sim
     init_ram(FIRMWARE_FILE, mem);
     loop
       wait until rising_edge(clk_i);
-      imem_tgt <= (ready => '0', inst  => (others => '0'));
-      dmem_tgt <= DMEM_TGT_NULL;
       sba_tgt  <= DMEM_TGT_NULL;
-      if imem_ini.valid = '1'
-      then
-        read_mem(mem, imem_ini.addr, v_rdata, VERBOSE);
-        imem_tgt <= (ready => '1', inst => v_rdata);
-      end if;
-      if dmem_ini.valid = '1' and dmem_ini.we = '1'
-      then
-        write_mem(mem, dmem_ini.addr, dmem_ini.wdata, dmem_ini.be, VERBOSE);
-        dmem_tgt.ready <= '1';
-      elsif dmem_ini.valid = '1'
-      then
-        read_mem(mem, dmem_ini.addr, v_rdata, VERBOSE);
-        dmem_tgt <= (ready => '1', rdata => v_rdata, err => '0');
-      end if;
+      for h in 0 to NB_HART-1 loop
+        imem_tgt(h) <= (ready => '0', inst  => (others => '0'));
+        dmem_tgt(h) <= DMEM_TGT_NULL;
+        if imem_ini(h).valid = '1'
+        then
+          read_mem(mem, imem_ini(h).addr, v_rdata, VERBOSE);
+          imem_tgt(h) <= (ready => '1', inst => v_rdata);
+        end if;
+        if dmem_ini(h).valid = '1' and dmem_ini(h).we = '1'
+        then
+          write_mem(mem, dmem_ini(h).addr, dmem_ini(h).wdata, dmem_ini(h).be, VERBOSE);
+          dmem_tgt(h).ready <= '1';
+        elsif dmem_ini(h).valid = '1'
+        then
+          read_mem(mem, dmem_ini(h).addr, v_rdata, VERBOSE);
+          dmem_tgt(h) <= (ready => '1', rdata => v_rdata, err => '0');
+        end if;
+      end loop;
       if sba_ini.valid = '1' and sba_tgt.ready = '0' and sba_ini.we = '1'
       then
         write_mem(mem, sba_ini.addr, sba_ini.wdata, sba_ini.be, VERBOSE);
@@ -231,7 +244,7 @@ begin  -- architecture sim
     write(v_line, "SBA_ENABLE="   & integer'image(boolean'pos(SBA_ENABLE)));    writeline(f_cfg, v_line);
     write(v_line, "NB_TRIGGERS="  & integer'image(NB_TRIGGERS));                writeline(f_cfg, v_line);
     file_close(f_cfg);
-    log(ID_LOG_HDR, "Co-simulation : RV32E " & boolean'image(RV32E) & ", C " & boolean'image(C) & ", PROGBUF_SIZE " & integer'image(PROGBUF_SIZE) &
+    log(ID_LOG_HDR, "Co-simulation : NB_HART " & integer'image(NB_HART) & ", RV32E " & boolean'image(RV32E) & ", C " & boolean'image(C) & ", PROGBUF_SIZE " & integer'image(PROGBUF_SIZE) &
         ", DATA_COUNT " & integer'image(DATA_COUNT) & ", SBA_ENABLE " & boolean'image(SBA_ENABLE) &
         ", NB_TRIGGERS " & integer'image(NB_TRIGGERS) & ", AARPOSTINCREMENT_ENABLE " & boolean'image(AARPOSTINCREMENT_ENABLE) &
         ", TRIGGER_RANGE_ENABLE " & boolean'image(TRIGGER_RANGE_ENABLE), C_SCOPE);

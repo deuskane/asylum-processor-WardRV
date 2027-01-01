@@ -7,12 +7,13 @@
 -------------------------------------------------------------------------------
 -- Description:
 -- WardRV debug unit (RISC-V Debug Spec 1.0, figure 2.1) : the part outside
--- the core, to connect to WardRV_fsm / sbi_WardRV_fsm with DEBUG_ENABLE.
+-- the cores, to connect to NB_HART WardRV_fsm / sbi_WardRV_fsm with
+-- DEBUG_ENABLE (one core : NB_HART = 1, connect the element 0 of the ports).
 --   WardRV_dbg_jtag : JTAG TAP + DTM + DMI CDC (TCK domain -> clk domain)
---   WardRV_dbg_dm   : Debug Module (clk domain, shared with the core)
+--   WardRV_dbg_dm   : Debug Module (clk domain, shared with the cores)
 -- arst_b_i     : power-on reset of the debug unit, never ndmreset_o
--- hart_rst_b_i : reset of the core (havereset, unavail)
--- ndmreset_o   : reset of the core and of the system, not of the debug unit
+-- hart_rst_b_i : reset of each core (havereset, unavail)
+-- ndmreset_o   : reset of the cores and of the system, not of the debug unit
 -------------------------------------------------------------------------------
 -- Copyright (c) 2026
 -------------------------------------------------------------------------------
@@ -21,6 +22,7 @@
 -- 2026-02-01  1.0      mrosiere Created
 -- 2026-11-17  2.0      mrosiere Rewrite : JTAG transport + Debug Module
 -- 2026-12-17  2.1      mrosiere Generic RV32E
+-- 2027-01-01  2.2      mrosiere Generic NB_HART, ports of the harts : arrays
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -33,7 +35,8 @@ use     asylum.WardRV_debug_pkg.all;
 
 entity WardRV_debug is
   generic (
-    IDCODE_VALUE            : std_logic_vector(32-1 downto 0) := x"10000001"
+    NB_HART                 : positive range 1 to 32          := 1     -- Number of harts
+   ;IDCODE_VALUE            : std_logic_vector(32-1 downto 0) := x"10000001"
    ;TRST_ENABLE             : boolean                         := true  -- Use TRST*
    ;DTM_IDLE_CYCLES         : natural                         := 5     -- dtmcs.idle
    ;RV32E                   : boolean                         := false -- As the core : x16 to x31 do not exist
@@ -50,11 +53,11 @@ entity WardRV_debug is
     -- Clock and Reset
    ;clk_i                   : in  std_logic
    ;arst_b_i                : in  std_logic
-    -- Hart
-   ;hart_rst_b_i            : in  std_logic
-   ;dbg_hart_req_o          : out dbg_hart_req_t
-   ;dbg_mem_ini_i           : in  dmem_ini_t
-   ;dbg_mem_tgt_o           : out dmem_tgt_t
+    -- Harts : element h = hart h of the debugger (hartsel)
+   ;hart_rst_b_i            : in  std_logic_vector(NB_HART-1 downto 0)
+   ;dbg_hart_req_o          : out dbg_hart_reqs_t (NB_HART-1 downto 0)
+   ;dbg_mem_ini_i           : in  dmem_inis_t     (NB_HART-1 downto 0)
+   ;dbg_mem_tgt_o           : out dmem_tgts_t     (NB_HART-1 downto 0)
     -- System
    ;ndmreset_o              : out std_logic
    ;sba_dmem_ini_o          : out dmem_ini_t
@@ -86,7 +89,8 @@ begin  -- architecture rtl
 
   ins_dm : entity asylum.WardRV_dbg_dm
     generic map
-    (RV32E                   => RV32E
+    (NB_HART                 => NB_HART
+    ,RV32E                   => RV32E
     ,PROGBUF_SIZE            => PROGBUF_SIZE
     ,DATA_COUNT              => DATA_COUNT
     ,SBA_ENABLE              => SBA_ENABLE

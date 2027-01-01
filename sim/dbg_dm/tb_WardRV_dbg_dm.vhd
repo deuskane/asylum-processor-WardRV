@@ -12,7 +12,8 @@
 --              chosen at run time with TESTS_LIST (names in
 --              tb_WardRV_dbg_dm_tests_pkg, one package per scenario), each
 --              one after a reset pulse. PROGBUF_SIZE : 2, or 0 for the
---              scenario progbuf0.
+--              scenario progbuf0. NB_HART : 1, or 3 for the scenarios of
+--              several harts.
 -------------------------------------------------------------------------------
 -- Copyright (c) 2026
 -------------------------------------------------------------------------------
@@ -22,6 +23,7 @@
 -- 2026-11-20  1.1      mrosiere TESTS_LIST, one package per scenario, reset
 --                               pulse before each scenario
 --                               generic VERBOSE removed (unused)
+-- 2027-01-01  1.2      mrosiere Generic NB_HART
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -43,6 +45,7 @@ use     work.tb_WardRV_dbg_dm_tests_pkg.all;
 entity tb_WardRV_dbg_dm is
   generic (
     TESTS_LIST              : string  := ""                     -- Scenarios, "" : build only
+   ;NB_HART                 : positive := 1                     -- 3 for the scenarios hart*
    ;PROGBUF_SIZE            : natural := 2
    ;AARPOSTINCREMENT_ENABLE : boolean := false
    ;RV32E                   : boolean := false
@@ -71,7 +74,8 @@ begin  -- architecture sim
   -----------------------------------------------------------------------------
   dut : entity asylum.WardRV_dbg_dm
     generic map
-    (RV32E                   => RV32E
+    (NB_HART                 => NB_HART
+    ,RV32E                   => RV32E
     ,PROGBUF_SIZE            => PROGBUF_SIZE
     ,DATA_COUNT              => 2
     ,SBA_ENABLE              => true
@@ -83,10 +87,10 @@ begin  -- architecture sim
     ,arst_b_i                => arst_b_i
     ,dmi_req_i               => ini.dmi_req
     ,dmi_rdata_o             => tgt.dmi_rdata
-    ,hart_rst_b_i            => ini.hart_rst_b
-    ,dbg_hart_req_o          => tgt.hart_req
-    ,dbg_mem_ini_i           => ini.mem_ini
-    ,dbg_mem_tgt_o           => tgt.mem_tgt
+    ,hart_rst_b_i            => ini.hart_rst_b(NB_HART-1 downto 0)
+    ,dbg_hart_req_o          => tgt.hart_req(NB_HART-1 downto 0)
+    ,dbg_mem_ini_i           => ini.mem_ini(NB_HART-1 downto 0)
+    ,dbg_mem_tgt_o           => tgt.mem_tgt(NB_HART-1 downto 0)
     ,ndmreset_o              => tgt.ndmreset
     ,sba_dmem_ini_o          => sba_ini
     ,sba_dmem_tgt_i          => sba_tgt
@@ -124,16 +128,16 @@ begin  -- architecture sim
     report_global_ctrl(VOID);
     enable_log_msg(ALL_MESSAGES);
 
-    log(ID_LOG_HDR, "PROGBUF_SIZE " & integer'image(PROGBUF_SIZE) & ", AARPOSTINCREMENT_ENABLE " & boolean'image(AARPOSTINCREMENT_ENABLE) & ", RV32E " & boolean'image(RV32E) & ", TESTS_LIST : " & TESTS_LIST, C_SCOPE);
+    log(ID_LOG_HDR, "NB_HART " & integer'image(NB_HART) & ", PROGBUF_SIZE " & integer'image(PROGBUF_SIZE) & ", AARPOSTINCREMENT_ENABLE " & boolean'image(AARPOSTINCREMENT_ENABLE) & ", RV32E " & boolean'image(RV32E) & ", TESTS_LIST : " & TESTS_LIST, C_SCOPE);
 
     -- Every name is checked before the first scenario
     for i in 1 to list_length(TESTS_LIST) loop
       if not list_contains(C_TESTS, list_item(TESTS_LIST, i))
       then
         alert(TB_ERROR, "Unknown test """ & list_item(TESTS_LIST, i) & """ (tests : " & C_TESTS & ")", C_SCOPE);
-      elsif not test_applies(list_item(TESTS_LIST, i), PROGBUF_SIZE, AARPOSTINCREMENT_ENABLE, RV32E)
+      elsif not test_applies(list_item(TESTS_LIST, i), NB_HART, PROGBUF_SIZE, AARPOSTINCREMENT_ENABLE, RV32E)
       then
-        alert(TB_ERROR, "Test " & list_item(TESTS_LIST, i) & " : progbuf0 needs PROGBUF_SIZE = 0, postincrement AARPOSTINCREMENT_ENABLE, rv32e RV32E, the others the defaults", C_SCOPE);
+        alert(TB_ERROR, "Test " & list_item(TESTS_LIST, i) & " : progbuf0 needs PROGBUF_SIZE = 0, postincrement AARPOSTINCREMENT_ENABLE, rv32e RV32E, hart* NB_HART = 3, the others the defaults", C_SCOPE);
       end if;
     end loop;
 
