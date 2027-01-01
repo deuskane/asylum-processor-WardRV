@@ -27,6 +27,7 @@
 -- 2026-12-20  1.5      mrosiere Generic M
 -- 2026-12-21  1.6      mrosiere Generic C
 -- 2026-12-21  1.7      mrosiere Generic RF_READ_PORTS
+-- 2027-01-01  1.8      mrosiere Ports of the harts of WardRV_debug : arrays
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -194,10 +195,10 @@ begin  -- architecture rtl
       ,jtag_tgt_o.tdo_en       => tdo_en_o
       ,clk_i                   => clk_i
       ,arst_b_i                => arst_b_i
-      ,hart_rst_b_i            => hart_rst_b
-      ,dbg_hart_req_o          => dbg_hart_req
-      ,dbg_mem_ini_i           => dbg_mem_ini
-      ,dbg_mem_tgt_o           => dbg_mem_tgt
+      ,hart_rst_b_i(0)         => hart_rst_b
+      ,dbg_hart_req_o(0)       => dbg_hart_req
+      ,dbg_mem_ini_i(0)        => dbg_mem_ini
+      ,dbg_mem_tgt_o(0)        => dbg_mem_tgt
       ,ndmreset_o              => ndmreset
       ,sba_dmem_ini_o          => sba_dmem_ini
       ,sba_dmem_tgt_i          => sba_dmem_tgt

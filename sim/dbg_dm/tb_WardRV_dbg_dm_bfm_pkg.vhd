@@ -18,6 +18,8 @@
 -- 2026-12-18  1.1      mrosiere hart_access / hart_write : byte enables (be)
 -- 2026-12-19  1.2      mrosiere hart_access : one wait state
 -- 2026-12-22  1.3      mrosiere hart_access : two wait states
+-- 2027-01-01  1.4      mrosiere C_NB_HART_MAX harts (parameter hart), dmcontrol,
+--                               check_dmstatus
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -33,24 +35,26 @@ use     asylum.WardRV_debug_pkg.all;
 
 package tb_WardRV_dbg_dm_bfm_pkg is
 
+  constant C_NB_HART_MAX : positive := 3;
+
   -- Driven by the sequencer
   type dm_ini_t is record
     dmi_req    : dmi_req_t;
-    mem_ini    : dmem_ini_t;                                      -- Hart : debug memory
-    hart_rst_b : std_logic;
+    mem_ini    : dmem_inis_t(C_NB_HART_MAX-1 downto 0);           -- Harts : debug memory
+    hart_rst_b : std_logic_vector(C_NB_HART_MAX-1 downto 0);
   end record dm_ini_t;
 
   -- Observed by the sequencer
   type dm_tgt_t is record
     dmi_rdata  : std_logic_vector(32-1 downto 0);
-    mem_tgt    : dmem_tgt_t;
-    hart_req   : dbg_hart_req_t;
+    mem_tgt    : dmem_tgts_t(C_NB_HART_MAX-1 downto 0);
+    hart_req   : dbg_hart_reqs_t(C_NB_HART_MAX-1 downto 0);
     ndmreset   : std_logic;
   end record dm_tgt_t;
 
   constant DM_INI_IDLE : dm_ini_t := (dmi_req    => (valid => '0', we => '0', addr => (others => '0'), wdata => (others => '0')),
-                                      mem_ini    => (valid => '0', addr => (others => '0'), wdata => (others => '0'), we => '0', be => "1111"),
-                                      hart_rst_b => '1');
+                                      mem_ini    => (others => (valid => '0', addr => (others => '0'), wdata => (others => '0'), we => '0', be => "1111")),
+                                      hart_rst_b => (others => '1'));
 
   constant C_TB_SCOPE : string := "tb_WardRV_dbg_dm";
 
@@ -88,14 +92,14 @@ package tb_WardRV_dbg_dm_bfm_pkg is
 
   procedure hart_access(signal clk : in std_logic; signal ini : out dm_ini_t; signal tgt : in dm_tgt_t;
                         we : std_logic; offset : natural; wdata : std_logic_vector; variable rdata : out std_logic_vector;
-                        be : std_logic_vector(4-1 downto 0) := "1111");
+                        be : std_logic_vector(4-1 downto 0) := "1111"; hart : natural := 0);
 
   procedure hart_write(signal clk : in std_logic; signal ini : out dm_ini_t; signal tgt : in dm_tgt_t;
                        offset : natural; data : std_logic_vector := x"00000000";
-                       be : std_logic_vector(4-1 downto 0) := "1111");
+                       be : std_logic_vector(4-1 downto 0) := "1111"; hart : natural := 0);
 
   procedure hart_check(signal clk : in std_logic; signal ini : out dm_ini_t; signal tgt : in dm_tgt_t;
-                       offset : natural; exp : std_logic_vector; msg : string);
+                       offset : natural; exp : std_logic_vector; msg : string; hart : natural := 0);
 
   -- dmactive, then the hart halts (HALTED written by the debug ROM)
   procedure activate_and_halt(signal clk : in std_logic; signal ini : out dm_ini_t; signal tgt : in dm_tgt_t);
@@ -103,14 +107,28 @@ package tb_WardRV_dbg_dm_bfm_pkg is
   -- Abstract command program executed by the hart
   type words_t is array (0 to DBG_ABSTRACT_SIZE-1) of std_logic_vector(32-1 downto 0);
   procedure check_program(signal clk : in std_logic; signal ini : out dm_ini_t; signal tgt : in dm_tgt_t;
-                          exp : words_t; msg : string);
+                          exp : words_t; msg : string; hart : natural := 0);
 
   -- Command completed : the hart is back in the ROM
   procedure end_command(signal clk : in std_logic; signal ini : out dm_ini_t; signal tgt : in dm_tgt_t;
-                        cmderr : std_logic_vector(2 downto 0); msg : string);
+                        cmderr : std_logic_vector(2 downto 0); msg : string; hart : natural := 0);
 
   procedure check_cmderr(signal clk : in std_logic; signal ini : out dm_ini_t; signal tgt : in dm_tgt_t;
                          cmderr : std_logic_vector(2 downto 0); msg : string);
+
+  -- Several harts : flags of dmcontrol
+  constant HALTREQ          : std_logic_vector(32-1 downto 0) := x"80000000";
+  constant RESUMEREQ        : std_logic_vector(32-1 downto 0) := x"40000000";
+  constant ACKHAVERESET     : std_logic_vector(32-1 downto 0) := x"10000000";
+  constant SETRESETHALTREQ  : std_logic_vector(32-1 downto 0) := x"00000008";
+  constant CLRRESETHALTREQ  : std_logic_vector(32-1 downto 0) := x"00000004";
+
+  -- dmcontrol : dmactive, hartsel, flags for this hart
+  function dmcontrol(hart : natural; flags : std_logic_vector(32-1 downto 0) := x"00000000") return std_logic_vector;
+
+  -- Select hart (no request), check dmstatus
+  procedure check_dmstatus(signal clk : in std_logic; signal ini : out dm_ini_t; signal tgt : in dm_tgt_t;
+                           hart : natural; exp : std_logic_vector; msg : string);
 
 end package tb_WardRV_dbg_dm_bfm_pkg;
 
@@ -147,32 +165,32 @@ package body tb_WardRV_dbg_dm_bfm_pkg is
 
   procedure hart_access(signal clk : in std_logic; signal ini : out dm_ini_t; signal tgt : in dm_tgt_t;
                         we : std_logic; offset : natural; wdata : std_logic_vector; variable rdata : out std_logic_vector;
-                        be : std_logic_vector(4-1 downto 0) := "1111") is
+                        be : std_logic_vector(4-1 downto 0) := "1111"; hart : natural := 0) is
   begin
-    ini.mem_ini <= (valid => '1', addr => std_logic_vector(unsigned(DBG_MEM_BASE) + offset), wdata => wdata, we => we, be => be);
+    ini.mem_ini(hart) <= (valid => '1', addr => std_logic_vector(unsigned(DBG_MEM_BASE) + offset), wdata => wdata, we => we, be => be);
     wait until rising_edge(clk);   -- Request (address registered)
     wait until rising_edge(clk);   -- Read
-    check_value(tgt.mem_tgt.ready, '0', ERROR, "Debug memory with two wait states : not ready after one", C_TB_SCOPE);
+    check_value(tgt.mem_tgt(hart).ready, '0', ERROR, "Debug memory with two wait states : not ready after one", C_TB_SCOPE);
     wait until rising_edge(clk);   -- Access (ready)
-    check_value(tgt.mem_tgt.ready, '1', ERROR, "Debug memory with two wait states", C_TB_SCOPE);
-    rdata       := tgt.mem_tgt.rdata;
-    ini.mem_ini.valid <= '0';
+    check_value(tgt.mem_tgt(hart).ready, '1', ERROR, "Debug memory with two wait states", C_TB_SCOPE);
+    rdata       := tgt.mem_tgt(hart).rdata;
+    ini.mem_ini(hart).valid <= '0';
     wait for 1 ns;
   end procedure;
 
   procedure hart_write(signal clk : in std_logic; signal ini : out dm_ini_t; signal tgt : in dm_tgt_t;
                        offset : natural; data : std_logic_vector := x"00000000";
-                       be : std_logic_vector(4-1 downto 0) := "1111") is
+                       be : std_logic_vector(4-1 downto 0) := "1111"; hart : natural := 0) is
     variable v_rdata : std_logic_vector(32-1 downto 0);
   begin
-    hart_access(clk, ini, tgt, '1', offset, data, v_rdata, be);
+    hart_access(clk, ini, tgt, '1', offset, data, v_rdata, be, hart);
   end procedure;
 
   procedure hart_check(signal clk : in std_logic; signal ini : out dm_ini_t; signal tgt : in dm_tgt_t;
-                       offset : natural; exp : std_logic_vector; msg : string) is
+                       offset : natural; exp : std_logic_vector; msg : string; hart : natural := 0) is
     variable v_rdata : std_logic_vector(32-1 downto 0);
   begin
-    hart_access(clk, ini, tgt, '0', offset, x"00000000", v_rdata);
+    hart_access(clk, ini, tgt, '0', offset, x"00000000", v_rdata, hart => hart);
     check_value(v_rdata, exp, ERROR, msg, C_TB_SCOPE);
   end procedure;
 
@@ -184,21 +202,21 @@ package body tb_WardRV_dbg_dm_bfm_pkg is
   end procedure;
 
   procedure check_program(signal clk : in std_logic; signal ini : out dm_ini_t; signal tgt : in dm_tgt_t;
-                          exp : words_t; msg : string) is
+                          exp : words_t; msg : string; hart : natural := 0) is
   begin
-    hart_check(clk, ini, tgt, DBG_GO, x"00000001", "GO " & msg);
+    hart_check(clk, ini, tgt, DBG_GO, x"00000001", "GO " & msg, hart);
     for i in exp'range loop
-      hart_check(clk, ini, tgt, DBG_ABSTRACT + 4*i, exp(i), msg & " : word " & integer'image(i));
+      hart_check(clk, ini, tgt, DBG_ABSTRACT + 4*i, exp(i), msg & " : word " & integer'image(i), hart);
     end loop;
   end procedure;
 
   -- Command completed : the hart is back in the ROM
   procedure end_command(signal clk : in std_logic; signal ini : out dm_ini_t; signal tgt : in dm_tgt_t;
-                        cmderr : std_logic_vector(2 downto 0); msg : string) is
+                        cmderr : std_logic_vector(2 downto 0); msg : string; hart : natural := 0) is
     variable v_cs : std_logic_vector(32-1 downto 0);
   begin
-    hart_write(clk, ini, tgt, DBG_HALTED);
-    hart_check(clk, ini, tgt, DBG_GO, x"00000000", "GO cleared " & msg);
+    hart_write(clk, ini, tgt, DBG_HALTED, hart => hart);
+    hart_check(clk, ini, tgt, DBG_GO, x"00000000", "GO cleared " & msg, hart);
     dmi_access(clk, ini, tgt, '0', DM_ABSTRACTCS, x"00000000", v_cs);
     check_value(v_cs(12)         , '0'   , ERROR, "abstractcs.busy "   & msg, C_TB_SCOPE);
     check_value(v_cs(10 downto 8), cmderr, ERROR, "abstractcs.cmderr " & msg, C_TB_SCOPE);
@@ -211,6 +229,18 @@ package body tb_WardRV_dbg_dm_bfm_pkg is
     dmi_access(clk, ini, tgt, '0', DM_ABSTRACTCS, x"00000000", v_cs);
     check_value(v_cs(10 downto 8), cmderr, ERROR, "abstractcs.cmderr " & msg, C_TB_SCOPE);
     dmi_write(clk, ini, tgt, DM_ABSTRACTCS, x"00000700");         -- W1C
+  end procedure;
+
+  function dmcontrol(hart : natural; flags : std_logic_vector(32-1 downto 0) := x"00000000") return std_logic_vector is
+  begin
+    return flags or std_logic_vector(shift_left(to_unsigned(hart, 32), 16)) or x"00000001";
+  end function;
+
+  procedure check_dmstatus(signal clk : in std_logic; signal ini : out dm_ini_t; signal tgt : in dm_tgt_t;
+                           hart : natural; exp : std_logic_vector; msg : string) is
+  begin
+    dmi_write(clk, ini, tgt, DM_DMCONTROL, dmcontrol(hart));
+    dmi_check(clk, ini, tgt, DM_DMSTATUS , exp, "dmstatus of hart " & integer'image(hart) & " : " & msg);
   end procedure;
 
 end package body tb_WardRV_dbg_dm_bfm_pkg;

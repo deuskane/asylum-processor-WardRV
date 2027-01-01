@@ -47,7 +47,7 @@ package body tb_WardRV_dbg_dm_reset_pkg is
     dmi_check(clk, ini, tgt, DM_SBCS      , x"20040407", "sbcs : sbversion 1, sbaccess 32, sbasize 32, sbaccess 8 / 16 / 32");
     dmi_check(clk, ini, tgt, DM_HARTINFO  , x"00112B00", "hartinfo : nscratch 1, dataaccess, datasize 2, dataaddr 0xB00");
     dmi_check(clk, ini, tgt, DM_HALTSUM0  , x"00000000", "haltsum0 : running");
-    check_value(tgt.hart_req.haltreq, '0', ERROR, "no haltreq to the hart", C_TB_SCOPE);
+    check_value(tgt.hart_req(0).haltreq, '0', ERROR, "no haltreq to the hart", C_TB_SCOPE);
   end procedure;
 
 end package body tb_WardRV_dbg_dm_reset_pkg;

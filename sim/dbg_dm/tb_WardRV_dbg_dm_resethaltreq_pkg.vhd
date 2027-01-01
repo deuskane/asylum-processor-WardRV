@@ -45,21 +45,21 @@ package body tb_WardRV_dbg_dm_resethaltreq_pkg is
 
     log(ID_LOG_HDR, "setresethaltreq / clrresethaltreq", C_TB_SCOPE);
     dmi_write(clk, ini, tgt, DM_DMCONTROL, x"00000009");
-    check_value(tgt.hart_req.resethaltreq, '1', ERROR, "resethaltreq", C_TB_SCOPE);
+    check_value(tgt.hart_req(0).resethaltreq, '1', ERROR, "resethaltreq", C_TB_SCOPE);
     dmi_write(clk, ini, tgt, DM_DMCONTROL, x"00000001");
-    check_value(tgt.hart_req.resethaltreq, '1', ERROR, "resethaltreq kept", C_TB_SCOPE);
+    check_value(tgt.hart_req(0).resethaltreq, '1', ERROR, "resethaltreq kept", C_TB_SCOPE);
     dmi_write(clk, ini, tgt, DM_DMCONTROL, x"00000005");
-    check_value(tgt.hart_req.resethaltreq, '0', ERROR, "resethaltreq cleared", C_TB_SCOPE);
+    check_value(tgt.hart_req(0).resethaltreq, '0', ERROR, "resethaltreq cleared", C_TB_SCOPE);
 
     log(ID_LOG_HDR, "Hart reset : unavail, havereset, leaves debug mode", C_TB_SCOPE);
     hart_write(clk, ini, tgt, DBG_HALTED);
     dmi_check (clk, ini, tgt, DM_DMSTATUS, x"004003A3", "halted");
-    ini.hart_rst_b <= '0';
+    ini.hart_rst_b(0) <= '0';
     for i in 1 to 4 loop
       wait until rising_edge(clk);
     end loop;
     dmi_check (clk, ini, tgt, DM_DMSTATUS, x"004C30A3", "unavail, havereset");
-    ini.hart_rst_b <= '1';
+    ini.hart_rst_b(0) <= '1';
     for i in 1 to 4 loop
       wait until rising_edge(clk);
     end loop;

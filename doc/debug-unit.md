@@ -1,8 +1,8 @@
 # Debug unit of WardRV
 
-The debug unit connects GDB and OpenOCD to the core through a JTAG port. It follows the RISC-V
-Debug Specification 1.0. It is optional: with `DEBUG_ENABLE = false` (default), the core has no
-debug logic.
+The debug unit connects GDB and OpenOCD to one core, or to several cores (harts), through a JTAG
+port. It follows the RISC-V Debug Specification 1.0. It is optional: with `DEBUG_ENABLE = false`
+(default), the core has no debug logic.
 
 The debug options of the core are in the [README](../README.md#configuration). This page gives the
 generics and the ports of `WardRV_debug`, and explains how the debug unit works, how to connect it and
@@ -13,14 +13,15 @@ how to use it.
 1. [Parts](#parts)
 2. [Generics and ports](#generics-and-ports)
 3. [Connect the debug unit](#connect-the-debug-unit)
-4. [Use OpenOCD and GDB](#use-openocd-and-gdb)
-5. [Halt, access, resume](#halt-access-resume)
-6. [Debug mode](#debug-mode)
-7. [Triggers](#triggers)
-8. [Debug and trigger CSRs](#debug-and-trigger-csrs)
-9. [Debug Module](#debug-module)
-10. [JTAG transport](#jtag-transport)
-11. [Debug memory](#debug-memory)
+4. [Several harts](#several-harts)
+5. [Use OpenOCD and GDB](#use-openocd-and-gdb)
+6. [Halt, access, resume](#halt-access-resume)
+7. [Debug mode](#debug-mode)
+8. [Triggers](#triggers)
+9. [Debug and trigger CSRs](#debug-and-trigger-csrs)
+10. [Debug Module](#debug-module)
+11. [JTAG transport](#jtag-transport)
+12. [Debug memory](#debug-memory)
 
 ## Parts
 
@@ -58,10 +59,11 @@ from this memory, not from the current address: there is no combinational loop t
 
 | Generic | Type | Default | Description |
 |---------|------|---------|-------------|
+| `NB_HART` | positive | `1` | Number of harts, 1 to 32 |
 | `IDCODE_VALUE` | std_logic_vector(31 downto 0) | `x"10000001"` | JTAG IDCODE. Bit 0 must be 1, and the manufacturer 0x7F is forbidden |
 | `TRST_ENABLE` | boolean | `true` | Use the TRST* pin |
 | `DTM_IDLE_CYCLES` | natural | `5` | Idle TCK cycles that the debugger leaves between two accesses, 0 to 7 |
-| `RV32E` | boolean | `false` | Same value as the core |
+| `RV32E` | boolean | `false` | Same value as the cores |
 | `PROGBUF_SIZE` | natural | `2` | Words of the program buffer, 0 to 16. 0: no memory access without `SBA_ENABLE` |
 | `DATA_COUNT` | positive | `2` | Data registers, 1 to 12 |
 | `SBA_ENABLE` | boolean | `false` | System Bus Access: memory access without the core, also while it runs |
@@ -73,9 +75,9 @@ from this memory, not from the current address: there is no combinational loop t
 | `jtag_ini_i`, `jtag_tgt_o` | in, out | JTAG pins, records of [asylum-debug-jtag](https://github.com/deuskane/asylum-debug-jtag): TCK, TMS, TDI, TRST*, and TDO with its output enable |
 | `clk_i` | in | Clock of the core |
 | `arst_b_i` | in | Power-on reset, active low. Never `ndmreset_o` |
-| `hart_rst_b_i` | in | Reset of the core, active low |
-| `dbg_hart_req_o`, `dbg_mem_ini_i`, `dbg_mem_tgt_o` | out, in, out | To and from the debug ports of the core |
-| `ndmreset_o` | out | Reset request for the core and the peripherals, active high |
+| `hart_rst_b_i` | in | Reset of each core, active low. One bit per hart |
+| `dbg_hart_req_o`, `dbg_mem_ini_i`, `dbg_mem_tgt_o` | out, in, out | To and from the debug ports of each core. Arrays, one element per hart |
+| `ndmreset_o` | out | Reset request for the cores and the peripherals, active high |
 | `sba_dmem_ini_o`, `sba_dmem_tgt_i` | out, in | System Bus Access. Connect them to an SBI bus through `dmem2sbi` |
 
 ## Connect the debug unit
@@ -87,7 +89,9 @@ from this memory, not from the current address: there is no combinational loop t
    `RESETHALTREQ_ENABLE`, `TRIGGER_RANGE_ENABLE`.
 2. Instantiate `WardRV_debug` with the same `clk_i`. Give the same value to `RV32E` and
    `RESETHALTREQ_ENABLE` in both units.
-3. Connect `dbg_hart_req`, `dbg_mem_ini` and `dbg_mem_tgt` between the two units.
+3. Connect `dbg_hart_req`, `dbg_mem_ini` and `dbg_mem_tgt` between the two units. The ports of
+   `WardRV_debug` are arrays: with one core, connect their element 0
+   (`dbg_hart_req_o(0) => dbg_hart_req`).
 4. Connect the resets:
    - `arst_b_i` of `WardRV_debug` takes the power-on reset alone, never `ndmreset_o`;
    - the core and the peripherals are reset by the power-on reset or by `ndmreset_o`;
@@ -98,6 +102,37 @@ from this memory, not from the current address: there is no combinational loop t
    when `jtag_tgt_o.tdo_en = '1'`.
 7. Constrain TCK as a clock of its own. The paths between TCK and `clk_i` are quasi-static: declare
    them as false paths or give them a maximum delay.
+
+## Several harts
+
+One `WardRV_debug` debugs up to 32 cores with one JTAG port. Set `NB_HART` and connect the core `h` to
+the element `h` of the ports:
+
+```vhdl
+gen_hart : for h in 0 to NB_HART-1 generate
+  ins_core : entity asylum.sbi_WardRV_fsm
+    generic map
+    (HARTID          => std_logic_vector(to_unsigned(h, 32))
+    ,DEBUG_ENABLE    => true
+    )
+    port map
+    (arstn_i         => hart_rst_b(h)
+    ,dbg_hart_req_i  => dbg_hart_req(h)     -- dbg_hart_reqs_t(NB_HART-1 downto 0)
+    ,dbg_mem_ini_o   => dbg_mem_ini(h)      -- dmem_inis_t    (NB_HART-1 downto 0)
+    ,dbg_mem_tgt_i   => dbg_mem_tgt(h)      -- dmem_tgts_t    (NB_HART-1 downto 0)
+    -- ... the other ports
+    );
+end generate gen_hart;
+```
+
+- The types of the arrays are in `WardRV_debug_pkg`.
+- The index `h` is the number of the hart for the debugger (`hartsel`, `-coreid` of OpenOCD). `mhartid`
+  can have another value.
+- The cores use the same `clk_i`, and the same values of `RV32E` and `RESETHALTREQ_ENABLE`.
+- The debugger selects one hart. Halt, resume and reset requests are for this hart. `ndmreset` is for
+  all.
+- Each hart has its state bits and its debug memory. The command, the data registers and the program
+  buffer are shared: one command at a time, executed by the selected hart.
 
 ## Use OpenOCD and GDB
 
@@ -142,6 +177,16 @@ configuration.
 - With `C`, OpenOCD 0.12 does not decode a compressed store: a `watch` hit by one stops the core, but
   GDB shows a SIGTRAP.
 - OpenOCD 0.12 uses neither `aarpostincrement` nor the range triggers.
+
+With several harts, start from [sim/openocd/wardrv_2h.cfg](../sim/openocd/wardrv_2h.cfg): one OpenOCD
+target per hart (`-coreid`), grouped by `target smp`. GDB shows one thread per hart.
+
+- All harts halt and resume together, also with `set scheduler-locking on`: OpenOCD 0.12 resumes the
+  whole group.
+- `stepi` and `next` are a temporary breakpoint and a resume: the other harts run meanwhile. To step
+  one hart alone: `monitor targets riscv.hart1`, then `monitor step`.
+- A software breakpoint is in the shared memory: every hart that executes it stops. OpenOCD sets a
+  hardware breakpoint in the triggers of all harts.
 
 ## Halt, access, resume
 
@@ -218,20 +263,20 @@ trigger CSRs exist only with `NB_TRIGGERS > 0`.
 
 ## Debug Module
 
-One hart. The registers of the DMI (7 address bits):
+The registers of the DMI (7 address bits):
 
 | Register | Address | Notes |
 |----------|---------|-------|
 | `data0` ... | `0x04` ... | `DATA_COUNT` data registers |
-| `dmcontrol` | `0x10` | `dmactive = 0` resets the Debug Module, not the core. The other fields are ignored until `dmactive = 1` is written |
-| `dmstatus` | `0x11` | Version 1.0, `impebreak = 1`: an `ebreak` always follows the program buffer |
+| `dmcontrol` | `0x10` | `hartsel` selects the hart of the requests and of the commands. It keeps the bits that `NB_HART` needs, and `hasel` is 0. `dmactive = 0` resets the Debug Module, not the cores. The other fields are ignored until `dmactive = 1` is written |
+| `dmstatus` | `0x11` | State of the selected hart. `anynonexistent = 1` when it does not exist. Version 1.0, `impebreak = 1`: an `ebreak` always follows the program buffer |
 | `hartinfo` | `0x12` | Read-only |
 | `abstractcs` | `0x16` | `cmderr`, sizes of the program buffer and of the data registers |
 | `command` | `0x17` | Access Register command |
 | `abstractauto` | `0x18` | Runs the last command again on an access to a data or a program buffer register |
 | `progbuf0` ... | `0x20` ... | `PROGBUF_SIZE` words |
 | `sbcs`, `sbaddress0`, `sbdata0` | `0x38`, `0x39`, `0x3C` | System Bus Access, with `SBA_ENABLE` |
-| `haltsum0` | `0x40` | Read-only |
+| `haltsum0` | `0x40` | Read-only. Bit `h`: the hart `h` is halted |
 
 The Access Register command reads or writes a register of 32 bits (`aarsize = 2`): the CSRs
 (`0x0000` to `0x0FFF`) and the general registers (`0x1000` to `0x101F`). `abstractcs.cmderr` keeps
@@ -242,7 +287,7 @@ the first error, and no command runs until the debugger clears it (write 7):
 | 1 | Access to a register of the command during a command |
 | 2 | Not supported: another command type or `aarsize`, `aarpostincrement` without `AARPOSTINCREMENT_ENABLE`, `postexec` without program buffer |
 | 3 | Exception during the command, or a register that does not exist (`x16` to `x31` with `RV32E`) |
-| 4 | The core is not halted |
+| 4 | The selected hart is not halted, or does not exist |
 
 System Bus Access reads and writes the memory without the core, also while the core runs. The
 accesses have 8, 16 or 32 bits, with `sbautoincrement`, `sbreadonaddr` and `sbreadondata`.
@@ -268,7 +313,7 @@ this status.
 
 ## Debug memory
 
-2 KB at `0xFFFF_F800`. The core sees it in debug mode only. An access takes two wait states.
+2 KB at `0xFFFF_F800`, one for each hart. The core sees it in debug mode only. An access takes two wait states.
 
 | Offset | Content | Access of the core |
 |--------|---------|--------------------|

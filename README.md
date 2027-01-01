@@ -62,7 +62,7 @@ WardRV is a RISC-V processor for teaching and for small SoCs. It executes one in
 - External and timer interrupts, precise exceptions
 - ALU of 32 or 8 bits, shifter of 1 to 32 bits per cycle: choose between speed and area
 - Register file with one or two read ports
-- Optional debug unit, RISC-V Debug Specification 1.0: halt, step, breakpoints, watchpoints, memory access while the core runs
+- Optional debug unit for 1 to 32 cores, RISC-V Debug Specification 1.0: halt, step, breakpoints, watchpoints, memory access while the core runs
 - Verified with the RISC-V architecture tests (ACT3 and ACT4) and a co-simulation with OpenOCD and GDB
 
 ## Block Diagram
@@ -423,9 +423,9 @@ void irq_wait(uint32_t n)
 |-----------|-------------------|-------|
 | [tb_WardRV](sim/wardrv/tb_WardRV.vhd) | `WardRV_fsm` | RISC-V architecture tests: ACT3 (RV32I, RV32E, M, C) and ACT4 (RV32I, RV32E, Zicsr, Zmmul, M, C). Programs for the registers, the interrupts, the exceptions and each extension. Dhrystone and CoreMark |
 | [tb_WardRV_dbg_jtag](sim/dbg_jtag/tb_WardRV_dbg_jtag.vhd) | `WardRV_dbg_jtag` | TAP, DTM, clock domain crossing with a fast and a slow `clk_i` |
-| [tb_WardRV_dbg_dm](sim/dbg_dm/tb_WardRV_dbg_dm.vhd) | `WardRV_dbg_dm` | Debug Module, abstract commands, System Bus Access |
+| [tb_WardRV_dbg_dm](sim/dbg_dm/tb_WardRV_dbg_dm.vhd) | `WardRV_dbg_dm` | Debug Module, abstract commands, System Bus Access, several harts |
 | [tb_WardRV_debug](sim/dbg_system/tb_WardRV_debug.vhd) | `WardRV_fsm` and `WardRV_debug` | Halt, step, breakpoints, triggers, exceptions, driven by the JTAG BFM |
-| [tb_WardRV_openocd](sim/openocd/tb_WardRV_openocd.vhd) | `WardRV_fsm` and `WardRV_debug` | A GDB script through OpenOCD, in 12 configurations |
+| [tb_WardRV_openocd](sim/openocd/tb_WardRV_openocd.vhd) | `WardRV_fsm` and `WardRV_debug` | A GDB script through OpenOCD, in 13 configurations, one of them with 2 harts |
 | [tb_imem2sbi](sim/bridge/tb_imem2sbi.vhd) | `imem2sbi` | Aligned, unaligned and out-of-range reads |
 | [tb_pkg](sim/pkg/tb_pkg.vhd) | `WardRV_pkg` | Majority vote of the interface records |
 

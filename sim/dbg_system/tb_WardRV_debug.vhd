@@ -26,6 +26,7 @@
 -- 2026-11-22  1.2      mrosiere JTAG BFM of asylum-verification-uvvm
 -- 2026-11-22  1.3      mrosiere jtag_trst and jtag_ir_capture_monitor of the
 --                               BFM
+-- 2027-01-01  1.4      mrosiere Ports of the harts of WardRV_debug : arrays
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -132,10 +133,10 @@ begin  -- architecture sim
     ,jtag_tgt_o          => jtag_tgt
     ,clk_i               => clk_i
     ,arst_b_i            => arst_b_i
-    ,hart_rst_b_i        => hart_rst_b
-    ,dbg_hart_req_o      => dbg_hart_req
-    ,dbg_mem_ini_i       => dbg_mem_ini
-    ,dbg_mem_tgt_o       => dbg_mem_tgt
+    ,hart_rst_b_i(0)     => hart_rst_b
+    ,dbg_hart_req_o(0)   => dbg_hart_req
+    ,dbg_mem_ini_i(0)    => dbg_mem_ini
+    ,dbg_mem_tgt_o(0)    => dbg_mem_tgt
     ,ndmreset_o          => ndmreset
     ,sba_dmem_ini_o      => open
     );

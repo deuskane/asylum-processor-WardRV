@@ -63,11 +63,11 @@ package body tb_WardRV_dbg_dm_dmcontrol_pkg is
     dmi_write(clk, ini, tgt, DM_DATA0    , x"0000CAFE");
     dmi_check(clk, ini, tgt, DM_DATA0    , x"0000CAFE", "data0");
     dmi_write(clk, ini, tgt, DM_DMCONTROL, x"80000001");          -- haltreq
-    check_value(tgt.hart_req.haltreq, '1', ERROR, "haltreq", C_TB_SCOPE);
+    check_value(tgt.hart_req(0).haltreq, '1', ERROR, "haltreq", C_TB_SCOPE);
     dmi_write(clk, ini, tgt, DM_DMCONTROL, x"00000000");
     dmi_write(clk, ini, tgt, DM_DMCONTROL, x"00000001");
     dmi_check(clk, ini, tgt, DM_DATA0    , x"00000000", "data0 reset by dmactive = 0");
-    check_value(tgt.hart_req.haltreq, '0', ERROR, "haltreq reset by dmactive = 0", C_TB_SCOPE);
+    check_value(tgt.hart_req(0).haltreq, '0', ERROR, "haltreq reset by dmactive = 0", C_TB_SCOPE);
   end procedure;
 
 end package body tb_WardRV_dbg_dm_dmcontrol_pkg;

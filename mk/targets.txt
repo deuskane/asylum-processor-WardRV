@@ -5,6 +5,7 @@ lint_ghdl_synth_alu8                  : Synthesis check of WardRV_wrapper, ALU o
 lint_ghdl_synth_byte_addr             : Synthesis check of WardRV_wrapper, byte address on 32 bits
 lint_ghdl_synth_c                     : Synthesis check of WardRV_wrapper, core with the C extension
 lint_ghdl_synth_debug                 : Synthesis check of WardRV_wrapper, debug unit, abstract commands and program buffer of 2 words, no trigger
+lint_ghdl_synth_debug_4h              : Synthesis check of WardRV_debug alone, 4 harts
 lint_ghdl_synth_debug_full            : Synthesis check of WardRV_wrapper, debug unit, 2 triggers, SBA, EBREAK_EXCEPTION, RESETHALTREQ_ENABLE
 lint_ghdl_synth_debug_large           : Synthesis check of WardRV_wrapper, debug unit, 4 triggers, program buffer of 8 words, 12 data registers
 lint_ghdl_synth_debug_max             : Synthesis check of WardRV_wrapper, debug unit, maximum configuration (program buffer of 16 words, 12 data registers, 8 triggers with ranges, SBA, EBREAK_EXCEPTION, RESETHALTREQ_ENABLE, aarpostincrement)
@@ -377,6 +378,10 @@ sim_dbg_dm_cmderr                     : Debug - Debug Module - abstractcs.cmderr
 sim_dbg_dm_dmcontrol                  : Debug - Debug Module - dmactive, ackhavereset, ndmreset, dmactive = 0 resets the DM
 sim_dbg_dm_exception                  : Debug - Debug Module - EXCEPTION written by the hart (exception entry of the debug ROM) ends the command with cmderr 3, still halted
 sim_dbg_dm_halt_resume                : Debug - Debug Module - haltreq, halted, resumereq, resumeack
+sim_dbg_dm_hart_command               : Debug - Debug Module of 3 harts - abstract command executed and ended by the selected hart only, exception, hart not halted
+sim_dbg_dm_hart_halt                  : Debug - Debug Module of 3 harts - halt and resume of one hart, the others keep their state, haltsum0
+sim_dbg_dm_hart_reset                 : Debug - Debug Module of 3 harts - reset of one hart (unavail, havereset, resethaltreq), the command of another hart continues
+sim_dbg_dm_hartsel                    : Debug - Debug Module of 3 harts - dmcontrol.hartsel (WARL), dmstatus of each hart, hart that does not exist
 sim_dbg_dm_postincrement              : Debug - Debug Module with AARPOSTINCREMENT_ENABLE - aarpostincrement with abstractauto
 sim_dbg_dm_progbuf0                   : Debug - Debug Module without program buffer - progbufsize 0, postexec not supported, abstract register access
 sim_dbg_dm_reset                      : Debug - Debug Module - after reset, dmcontrol, dmstatus, abstractcs, sbcs, hartinfo, haltsum0
@@ -389,6 +394,7 @@ sim_dbg_jtag_dmi                      : Debug - JTAG DTM - DMI reads and writes 
 sim_dbg_jtag_reset                    : Debug - JTAG - after reset, IDCODE selected, dtmcs
 sim_dbg_jtag_slow_dmi                 : Debug - JTAG DTM - DMI reads and writes through the CDC (clk 40x slower than TCK, busy retries, requests in the end of the handshake)
 sim_dbg_jtag_tap                      : Debug - JTAG TAP - Test-Logic-Reset (TRST*, TMS), Capture-IR, IDCODE, BYPASS
+sim_dbg_openocd_2h                    : Debug - OpenOCD + GDB - 2 harts (2 threads of GDB), program buffer 2, SBA, 2 triggers
 sim_dbg_openocd_alu8                  : Debug - OpenOCD + GDB - ALU of 8 bits, program buffer 2, SBA, 2 triggers
 sim_dbg_openocd_c                     : Debug - OpenOCD + GDB - C extension and firmware rv32ic (c.ebreak breakpoints, dpc and steps on halfwords), program buffer 2, SBA, 2 triggers
 sim_dbg_openocd_pb0_sba0_tr0          : Debug - OpenOCD + GDB - program buffer 0, no SBA, 0 triggers

@@ -165,6 +165,10 @@ The debug targets write no waveform. To get one, add `--fst=dut.fst` to the `run
 | `rv32e` | `RV32E`: a command on `x16` or `x31` fails (`cmderr` 3), `x15` works |
 | `byte` | Byte writes of the core: HALTED and RESUMING react to byte 0 only, the data registers keep the other bytes |
 | `exception` | EXCEPTION ends the command (`cmderr` 3), the core stays halted, the next command runs |
+| `hartsel` | 3 harts: implemented bits of `hartsel`, `dmstatus` of each hart, hart 3 does not exist |
+| `hart_halt` | 3 harts: halt and resume of one hart, the others keep their state and their requests, `haltsum0` |
+| `hart_command` | 3 harts: only the selected hart executes the command and ends it. Exception, hart not halted |
+| `hart_reset` | 3 harts: reset of one hart, `ackhavereset`, `resethaltreq`. The command of another hart continues |
 
 ### tb_WardRV_debug
 
@@ -223,6 +227,7 @@ GDB -> OpenOCD (remote_bitbang) -> TCP, port 9824 -> rbb_jtag -> JTAG pins of tb
 | `pb<0\|2>_sba<0\|1>_tr<0\|2>` (8 targets) | `PROGBUF_SIZE`, `SBA_ENABLE`, `NB_TRIGGERS` |
 | `pb16_sba1_tr8` | 16 words of program buffer, 12 data registers, 8 triggers with ranges, `aarpostincrement` |
 | `rv32e`, `c`, `alu8` | `RV32E`, `C` with a compressed firmware, `ALU_WIDTH = 8` |
+| `2h` | `NB_HART = 2`, its own files [scenario_2h.py](openocd/scenario_2h.py) and [wardrv_2h.cfg](openocd/wardrv_2h.cfg) |
 
 What GDB can do in each configuration is in
 [debug-unit.md](../doc/debug-unit.md#use-openocd-and-gdb). `dbg_openocd` is the base of these targets. It has
@@ -275,3 +280,6 @@ unit. 46 were killed: the core ones mostly by the architecture tests, the trap a
   case today;
 - a debug memory window twice as large (`0xFFFF_F000`): no test accesses the memory just below the
   debug memory in debug mode.
+
+21 mutants of the Debug Module with several harts (request, command, status or reset of the wrong hart)
+were added in January 2027: the scenarios `hartsel` and `hart_*` kill all of them.
