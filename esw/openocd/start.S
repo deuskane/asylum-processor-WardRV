@@ -17,6 +17,8 @@
 // 2026-11-17  1.0      mrosiere Created
 // 2026-12-21  1.1      mrosiere step_test : 32-bit instructions with C (the
 //                               scenario checks pc + 4)
+// 2027-01-01  1.2      mrosiere Second hart (bit 0 of mhartid) : its own stack,
+//                               other_main
 //-----------------------------------------------------------------------------
 
     .section .text.init
@@ -24,6 +26,9 @@
     .type   _start, @function
 _start:
     la    sp, _stack_top
+    csrr  t0, mhartid
+    andi  t0, t0, 1
+    bnez  t0, 4f
     la    t0, _bss_start
     la    t1, _bss_end
 1:  bgeu  t0, t1, 2f
@@ -32,6 +37,10 @@ _start:
     j     1b
 2:  call  main
 3:  j     3b
+4:  li    t0, -0x1000           // Second hart : stack 4 KB below
+    add   sp, sp, t0
+    call  other_main
+    j     3b
     .size _start, . - _start
 
     .section .text

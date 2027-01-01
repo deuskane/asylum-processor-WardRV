@@ -109,7 +109,7 @@ CAPI=2:
 #                               harts, dmcontrol.hartsel), its ports of the
 #                               harts are arrays (hart_rst_b_i, dbg_hart_req_o,
 #                               dbg_mem_ini_i, dbg_mem_tgt_o : element 0 with
-#                               one hart) ; sim_dbg_dm_hart*
+#                               one hart) ; sim_dbg_dm_hart*, sim_dbg_openocd_2h
 #-----------------------------------------------------------------------------
 
 name        : asylum:processor:WardRV:1.8.16
@@ -393,6 +393,8 @@ filesets:
       - sim/openocd/tb_WardRV_openocd.vhd
       - sim/openocd/wardrv.cfg                                       : {file_type : user, copyto : openocd/wardrv.cfg}
       - sim/openocd/scenario.py                                      : {file_type : user, copyto : openocd/scenario.py}
+      - sim/openocd/wardrv_2h.cfg                                    : {file_type : user, copyto : openocd/wardrv_2h.cfg}
+      - sim/openocd/scenario_2h.py                                   : {file_type : user, copyto : openocd/scenario_2h.py}
       - esw/openocd/start.S                                          : {file_type : user, copyto : openocd/fw/start.S}
       - esw/openocd/main.c                                           : {file_type : user, copyto : openocd/fw/main.c}
       - esw/openocd/link.ld                                          : {file_type : user, copyto : openocd/fw/link.ld}
@@ -2821,6 +2823,18 @@ targets:
     description     : Debug - OpenOCD + GDB - maximum configuration, program buffer 16, 12 data, SBA, 8 triggers with ranges, aarpostincrement
     parameters      : [PROGBUF_SIZE=16, DATA_COUNT=12, SBA_ENABLE=true, NB_TRIGGERS=8, AARPOSTINCREMENT_ENABLE=true, TRIGGER_RANGE_ENABLE=true]
 
+  # Two harts, two threads of GDB : its own OpenOCD configuration and scenario
+  sim_dbg_openocd_2h:
+    << : *sim_dbg_jtag
+    description     : Debug - OpenOCD + GDB - 2 harts (2 threads of GDB), program buffer 2, SBA, 2 triggers
+    toplevel        : tb_WardRV_openocd
+    filesets_append : [files_sim, files_sim_openocd]
+    parameters      : [NB_HART=2, PROGBUF_SIZE=2, SBA_ENABLE=true, NB_TRIGGERS=2]
+    hooks :
+      pre_build     : [cosim_build, fw_build]
+      pre_run       : [cosim_start_2h]
+      post_run      : [cosim_check]
+
   #---------------------------------------
   # Compliance Testcases : ACT3 (riscv-arch-test 3.10.0, signature)
   #---------------------------------------
@@ -4799,6 +4813,9 @@ scripts :
 
   cosim_start :
     cmd : [bash, rbb/cosim.sh, start, openocd/wardrv.cfg, openocd/scenario.py]
+
+  cosim_start_2h :
+    cmd : [bash, rbb/cosim.sh, start, openocd/wardrv_2h.cfg, openocd/scenario_2h.py]
 
   cosim_check :
     cmd : [bash, rbb/cosim.sh, check]

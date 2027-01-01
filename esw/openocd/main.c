@@ -22,6 +22,7 @@
 // Revisions  :
 // Date        Version  Author   Description
 // 2026-11-17  1.0      mrosiere Created
+// 2027-01-01  1.1      mrosiere other_main : second hart (scenario_2h.py)
 //-----------------------------------------------------------------------------
 
 //--------------------------------------
@@ -41,6 +42,8 @@ volatile unsigned int pattern[PATTERN_SIZE] =          // Read (x/) and changed 
 volatile unsigned int result;                          // Sum of pattern[0 .. limit-1]
 volatile unsigned int finished;                        // Written by end_marker
 volatile unsigned int ticks;                           // Incremented after the end
+
+volatile unsigned int other_ticks;                     // Incremented by the second hart
 
 extern unsigned int step_test (void);
 
@@ -79,6 +82,18 @@ void __attribute__((noinline)) end_marker (unsigned int r)
   finished = r;
   while (1)
     ticks++;
+}
+
+// Second hart (sim_dbg_openocd_2h) : runs forever, never in the code above
+void __attribute__((noinline)) other_func (void)
+{
+  other_ticks++;
+}
+
+void other_main (void)
+{
+  while (1)
+    other_func();
 }
 
 //--------------------------------------
